@@ -1,0 +1,81 @@
+{
+  "format": "CG2Scene",
+  "version": 2,
+  "name": "Title",
+  "hierarchyDrawOrder": true,
+  "uiCanvas": {"version":1,"width":1280,"height":720,"scaleMode":0},
+  "lighting": {
+    "mode": "Current",
+    "specularStrength": 1,
+    "specularShininess": 32,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "toneMapping": "ACES",
+    "exposure": 0,
+    "antiAliasing": "FXAA",
+    "ssaoEnabled": false,
+    "ssaoStrength": 0.699999988,
+    "bloomEnabled": false,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1
+  },
+  "gameObjects": [
+    {
+      "id": 1,
+      "authoringId": "2b4026cb-4fc8-4f4f-813b-14316a68dc93",
+      "siblingOrder": 0,
+      "name": "説明",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "9995D666-D017-4DBD-8EA8-18AA2E45B4A2",
+          "type":"UIElement","enabled":true,"kind":0,"position":[40, 50, 0],"size":[1160, 160, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"2Dアクション — WASD / Space でゴールへ","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":28,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "authoringId": "acfe44a3-1f95-4b92-ae7f-e116263634a5",
+      "siblingOrder": 1,
+      "name": "Start",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "9B2B0262-4C31-4785-B272-1D92FC5982AC",
+          "type":"UIElement","enabled":true,"kind":1,"position":[480, 300, 0],"size":[320, 64, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"ゲーム開始","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":24,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        },
+        {
+          "prefabComponentId": "6128F642-7D01-456D-ADD1-FE591256342C",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"0B4891DE-C7AF-44ED-85B9-064788FF7B8B\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ボタンクリック\",\"stringValue\":\"Click\",\"type\":\"EventButtonClick\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"B93F9880-BE70-4326-B48F-16F9A9ECC24A\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"指定シーンへ\",\"stringValue\":\"8CEB8AD0-D4F7-47AF-93F1-9FFC6F4E1033\",\"type\":\"GoToScene\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":0}],\"variables\":[]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        }
+      ]
+    }
+  ]
+}

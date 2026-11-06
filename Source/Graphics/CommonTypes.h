@@ -161,9 +161,9 @@ enum class AntiAliasingMode : int32_t
 
 // GPU定数バッファは固定長配列にする。
 // CPU側とObject3d.hlsli側で、この個数を必ず一致させること。
-constexpr uint32_t kMaxDirectionalLights = 4;
-constexpr uint32_t kMaxPointLights = 16;
-constexpr uint32_t kMaxSpotLights = 8;
+constexpr uint32_t kMaxDirectionalLights = 8;
+constexpr uint32_t kMaxPointLights = 64;
+constexpr uint32_t kMaxSpotLights = 32;
 constexpr uint32_t kMaxBounceLights = 3;
 constexpr uint32_t kMaxSkinningBones = 128;
 
@@ -217,6 +217,11 @@ struct LightingData
     BounceLight bounceLights[kMaxBounceLights];
     int32_t bounceLightCount;
     float bounceLightPadding[3];
+    Matrix4x4 spotShadowMatrices[4];
+    int32_t spotShadowIndices[4]{-1, -1, -1, -1};
+    float spotShadowBias = .0015f, spotShadowTexelSize = 1.f / 1024;
+    int32_t spotShadowCount = 0;
+    float spotShadowPadding = 0;
 };
 
 static_assert(sizeof(DirectionalLight) == 48);
@@ -224,4 +229,4 @@ static_assert(sizeof(PointLight) == 48);
 static_assert(sizeof(SpotLight) == 64);
 static_assert(sizeof(BounceLight) == 48);
 // HLSLのLightBufferも同じ配置にする。
-static_assert(sizeof(LightingData) == 2032);
+static_assert(sizeof(LightingData) == 6352);

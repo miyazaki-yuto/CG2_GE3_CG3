@@ -1,0 +1,96 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "Lineraito.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": true,
+  "featureId": "c667f8a5-05bd-42d0-9936-86daab4c2f9c",
+  "graph": true,
+  "name": "Lineraito",
+  "parameters": [
+    {
+      "aliases": [
+        "Vector33"
+      ],
+      "default": [
+        0.10000000149011612,
+        0.5,
+        1,
+        0
+      ],
+      "displayName": "リムの色",
+      "id": "e0782175-7bf3-428b-b678-d18006c18fcf",
+      "name": "Parameter3",
+      "offset": 0,
+      "type": "float3",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.10000000149011612,
+          0.5,
+          1,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "XYZの値を出力します。",
+        "displayName": "リムの色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Color5"
+      ],
+      "default": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "displayName": "表面の色",
+      "id": "80cdee9f-b854-43dd-8caa-990ef23540e8",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.02500000037252903,
+          0.039999999105930328,
+          0.079999998211860657,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "RGBAカラー。マテリアルごとに上書きできます。",
+        "displayName": "表面の色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "Lineraito.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "Lineraito.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "Lineraito.generated.VS.hlsl"
+}

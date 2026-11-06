@@ -1,0 +1,55 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_BlurComposite.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": true,
+  "enabled": false,
+  "featureId": "d5f9c3d0-10a9-489f-9fb6-a145f348b79f",
+  "graph": true,
+  "name": "CG2_BlurComposite",
+  "parameters": [
+    {
+      "aliases": [
+        "Float7"
+      ],
+      "default": 0.69999998807907104,
+      "displayName": "ぼかしの強さ",
+      "id": "34e28947-f515-4f2e-8bcb-628dc1bab9dc",
+      "name": "Parameter7",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.69999998807907104,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "元映像と2段階のぼかし結果を混ぜます。",
+        "displayName": "",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_BlurComposite.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "scope": 0,
+  "shadowPixelShader": "CG2_BlurComposite.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_BlurComposite.generated.VS.hlsl"
+}

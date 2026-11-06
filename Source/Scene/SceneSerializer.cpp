@@ -1,4 +1,12 @@
+﻿#include "PlayerControlsGraph.h"
 #include "SceneSerializer.h"
+#include "TeamWorkspace.h"
+#include "Source/Rendering/RenderPipeline.h"
+#include "VisualScriptAuthoring.h"
+#include "CharacterMotorComponent.h"
+#include "PlayerCameraRig.h"
+
+#include "VisualScriptJson.h"
 
 #include "AssetManager.h"
 #include "CameraComponent.h"
@@ -16,12 +24,16 @@
 #include "ParticleEmitterComponent.h"
 #include "PrimitiveRendererComponent.h"
 #include "PrefabInstanceComponent.h"
+#include "PrefabOverrideService.h"
 #include "RendererComponent.h"
 #include "RigidbodyComponent.h"
 #include "Scene.h"
 #include "SpriteRendererComponent.h"
 #include "TransformComponent.h"
 #include "VisualScriptComponent.h"
+#include "AssetGuideComponent.h"
+#include "NativeScriptComponent.h"
+#include "UIElementComponent.h"
 
 #include <algorithm>
 #include <cctype>
@@ -32,6 +44,7 @@
 #include <iomanip>
 #include <limits>
 #include <sstream>
+#include <set>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -541,13 +554,15 @@ void WriteUVTransform(
 }
 
 bool IsSerializableComponent(const Component& component) {
-    return dynamic_cast<const ModelRendererComponent*>(&component) != nullptr ||
+    return dynamic_cast<const AssetGuideComponent*>(&component)!=nullptr || dynamic_cast<const CharacterMotorComponent*>(&component)!=nullptr || dynamic_cast<const PlayerCameraRig*>(&component)!=nullptr || dynamic_cast<const UIElementComponent*>(&component) != nullptr ||
+        dynamic_cast<const ModelRendererComponent*>(&component) != nullptr ||
         dynamic_cast<const SpriteRendererComponent*>(&component) != nullptr ||
         dynamic_cast<const PrimitiveRendererComponent*>(&component) != nullptr ||
         dynamic_cast<const ParticleEmitterComponent*>(&component) != nullptr ||
         dynamic_cast<const ColliderComponent*>(&component) != nullptr ||
         dynamic_cast<const RigidbodyComponent*>(&component) != nullptr ||
         dynamic_cast<const VisualScriptComponent*>(&component) != nullptr ||
+        dynamic_cast<const EngineAPI::NativeScriptComponent*>(&component) != nullptr ||
         dynamic_cast<const PrefabInstanceComponent*>(&component) != nullptr ||
         dynamic_cast<const LightComponent*>(&component) != nullptr ||
         dynamic_cast<const CameraComponent*>(&component) != nullptr;
@@ -559,7 +574,7 @@ void WriteRendererCommon(
     int indent) {
     output << ",\n";
     WriteIndent(output, indent);
-    output << "\"renderOrder\": " << renderer.GetRenderOrder() << ",\n";
+    output << "\"renderOrder\": " << renderer.RendererComponent::GetRenderOrder() << ",\n";
     WriteIndent(output, indent);
     output << "\"blendMode\": ";
     WriteString(output, GetBlendModeName(renderer.GetBlendMode()));
@@ -568,11 +583,12 @@ void WriteRendererCommon(
 void WriteComponent(
     std::ostream& output,
     const Component& component,
-    int indent) {
+    int indent, bool prefabExport = false) {
     WriteIndent(output, indent);
     output << "{\n";
     WriteIndent(output, indent + 2);
 
+    output << "\"prefabComponentId\": ";WriteString(output,component.GetPrefabComponentId());output<<",\n";WriteIndent(output,indent+2);
     if (const auto* modelRenderer =
         dynamic_cast<const ModelRendererComponent*>(&component)) {
         output << "\"type\": \"ModelRenderer\",\n";
@@ -600,25 +616,32 @@ void WriteComponent(
         WriteString(output, modelRenderer->GetModelGuid());
         output << ",\n";
         WriteIndent(output, indent + 2);
+        output << "\"animationSettings\": ";
+        WriteString(output, modelRenderer->GetAnimationInitialSettings().ToJson());
+        output << ",\n";
+        WriteIndent(output, indent + 2);
         output << "\"skySphere\": "
             << (modelRenderer->GetModel() != nullptr &&
                 modelRenderer->GetModel()->IsSkySphere() ? "true" : "false")
             << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"animationName\": ";
-        WriteString(output, modelRenderer->GetCurrentAnimationName());
+        WriteString(output, modelRenderer->GetAnimationInitialSettings().clip.empty() &&
+                                    modelRenderer->GetModel() &&
+                                    modelRenderer->GetModel()->GetAnimationCount()
+                                ? modelRenderer->GetModel()->GetAnimation(0)->name
+                                : modelRenderer->GetAnimationInitialSettings().clip);
         output << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"animationLoop\": "
-            << (modelRenderer->IsAnimationLooping() ? "true" : "false")
-            << ",\n";
+               << (modelRenderer->GetAnimationInitialSettings().loop ? "true" : "false") << ",\n";
         WriteIndent(output, indent + 2);
-        output << "\"animationSpeed\": "
-            << modelRenderer->GetAnimationPlaybackSpeed() << ",\n";
+        output << "\"animationSpeed\": " << modelRenderer->GetAnimationInitialSettings().speed
+               << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"animationPlayOnStart\": "
-            << (modelRenderer->IsAnimationPlaying() ? "true" : "false")
-            << ",\n";
+               << (modelRenderer->GetAnimationInitialSettings().autoPlay ? "true" : "false")
+               << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"fallbackTextureGuid\": ";
         WriteString(output, modelRenderer->GetFallbackTextureGuid());
@@ -769,7 +792,7 @@ void WriteComponent(
                 materialIndex < model->GetMaterialCount();
                 ++materialIndex) {
                 const std::shared_ptr<Material> shaderMaterial =
-                    modelRenderer->GetShaderMaterial(materialIndex);
+                    modelRenderer->GetAuthoredShaderMaterial(materialIndex);
                 const ModelMaterial* modelMaterial =
                     model->GetMaterial(materialIndex);
                 if (shaderMaterial == nullptr || modelMaterial == nullptr) {
@@ -781,19 +804,28 @@ void WriteComponent(
                     << ", \"materialName\": ";
                 WriteString(output, modelMaterial->name);
                 output << ", \"shader\": ";
-                WriteString(output, shaderMaterial->GetShaderName());
+                WriteString(output, shaderMaterial->AssetGuid().empty()
+                                        ? shaderMaterial->GetShaderName()
+                                        : std::string{});
+                if (!shaderMaterial->AssetGuid().empty()) {
+                    output << ", \"binding\": "
+                           << VisualScriptJson::Dump(shaderMaterial->BindingJson());
+                }
+
                 output << ", \"parameters\": [";
                 bool wroteParameter = false;
                 for (const ShaderParameterDefinition& definition :
                     shaderMaterial->GetParameterDefinitions()) {
                     const ShaderParameterValue* value =
                         shaderMaterial->GetParameter(definition.name);
-                    if (value == nullptr) {
+                    if (value == nullptr || !shaderMaterial->AssetGuid().empty()) {
                         continue;
                     }
                     output << (wroteParameter ? ", " : "");
                     output << "{\"name\": ";
                     WriteString(output, definition.name);
+                    output << ", \"id\": ";
+                    WriteString(output, definition.id);
                     output << ", \"type\": "
                         << static_cast<int>(definition.type)
                         << ", \"values\": ["
@@ -803,6 +835,21 @@ void WriteComponent(
                         << value->floats[3] << "], \"integer\": "
                         << value->integer << '}';
                     wroteParameter = true;
+                }
+                output << "], \"textures\": [";
+                bool firstTexture = true;
+                std::map<std::string, MaterialTextureOverride> textureOverrides(
+                    shaderMaterial->TextureOverrides().begin(),
+                    shaderMaterial->TextureOverrides().end());
+                for (const auto& [id, texture] : textureOverrides) {
+                    if (!firstTexture)
+                        output << ", ";
+                    firstTexture = false;
+                    output << "{\"id\":";
+                    WriteString(output, id);
+                    output << ",\"guid\":";
+                    WriteString(output, texture.guid);
+                    output << ",\"srgb\":" << (texture.srgb ? "true" : "false") << '}';
                 }
                 output << "]}";
                 wroteShaderMaterial = true;
@@ -832,6 +879,10 @@ void WriteComponent(
         output << "\"textureGuid\": ";
         WriteString(output, spriteRenderer->GetTextureGuid());
         output << '\n';
+    } else if (const auto* motor=dynamic_cast<const CharacterMotorComponent*>(&component)) {
+        output<<"\"type\": \"CharacterMotor\", \"enabled\": "<<(motor->IsEnabled()?"true":"false")<<", \"settingsJson\": ";WriteString(output,motor->settings.ToJson());output<<", \"graphDriven\": "<<(motor->graphDriven?"true":"false");output<<", \"referenceId\": "<<motor->referenceId<<'\n';
+    } else if (const auto* rig=dynamic_cast<const PlayerCameraRig*>(&component)) {
+        output<<"\"type\": \"PlayerCameraRig\", \"enabled\": "<<(rig->IsEnabled()?"true":"false")<<", \"settingsJson\": ";WriteString(output,rig->settings.ToJson());output<<", \"targetId\": "<<rig->targetId<<", \"cameraId\": "<<rig->cameraId<<", \"visualId\": "<<rig->visualId<<'\n';
     } else if (const auto* primitiveRenderer =
         dynamic_cast<const PrimitiveRendererComponent*>(&component)) {
         output << "\"type\": \"PrimitiveRenderer\",\n";
@@ -839,6 +890,8 @@ void WriteComponent(
         output << "\"enabled\": " << (primitiveRenderer->IsEnabled() ? "true" : "false");
         WriteRendererCommon(output, *primitiveRenderer, indent + 2);
         output << ",\n";
+        WriteIndent(output, indent + 2);
+        output << "\"lightingEnabled\": " << (primitiveRenderer->IsLightingEnabled() ? "true" : "false") << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"primitiveType\": ";
         WriteString(output,
@@ -933,6 +986,35 @@ void WriteComponent(
         output << "\"endColor\": ";
         WriteColor4(output, particleEmitter->GetEndColor());
         output << '\n';
+    } else if (const auto* ui = dynamic_cast<const UIElementComponent*>(&component)) {
+        output << R"("type":"UIElement","enabled":)" << (ui->IsEnabled() ? "true" : "false");
+        output << R"(,"kind":)" << static_cast<int>(ui->kind) << R"(,"position":)"; WriteVector3(output,ui->position);
+        output << R"(,"size":)"; WriteVector3(output,ui->size);
+        output << R"(,"anchorMin":)";
+        WriteVector3(output, ui->anchorMin);
+        output << R"(,"anchorMax":)";
+        WriteVector3(output, ui->anchorMax);
+        output << R"(,"pivot":)";
+        WriteVector3(output, ui->pivot);
+        output << R"(,"color":)"; WriteVector4(output,ui->color);
+        output << R"(,"textColor":)"; WriteVector4(output,ui->textColor);
+        output << R"(,"text":)"; WriteString(output,ui->text);
+        output << R"(,"clickEvent":)"; WriteString(output,ui->clickEvent);
+        const auto& appearance=ui->textAppearance;
+        output << R"(,"fontGuid":)"; WriteString(output,appearance.fontGuid);
+        output << R"(,"fontWeight":)" << appearance.fontWeight << R"(,"fontItalic":)" << (appearance.italic?"true":"false");
+        output << R"(,"outlineEnabled":)" << (appearance.outlineEnabled?"true":"false") << R"(,"outlineColor":)";WriteVector4(output,appearance.outlineColor);
+        output << R"(,"outlineWidth":)" << appearance.outlineWidth << R"(,"shadowEnabled":)" << (appearance.shadowEnabled?"true":"false") << R"(,"shadowColor":)";WriteVector4(output,appearance.shadowColor);
+        output << R"(,"shadowOffset":)";WriteVector3(output,{appearance.shadowOffsetX,appearance.shadowOffsetY,0});
+        output << R"(,"shadowSoftness":)" << appearance.shadowSoftness;
+
+        output << R"(,"fontSize":)" << ui->fontSize << R"(,"value":)" << ui->value << R"(,"maximum":)" << ui->maximum
+            << R"(,"order":)" << ui->order << R"(,"visible":)" << (ui->visible ? "true" : "false") << R"(,"interactable":)" << (ui->interactable ? "true" : "false") << '\n';
+    } else if (const auto* native = dynamic_cast<const EngineAPI::NativeScriptComponent*>(&component)) {
+        output << "\"type\": \"NativeScript\",\n";
+        WriteIndent(output, indent + 2); output << "\"enabled\": " << (native->IsEnabled() ? "true" : "false") << ",\n";
+        WriteIndent(output, indent + 2); output << "\"scriptType\": "; WriteString(output, native->GetScriptType()); output << ",\n";
+        WriteIndent(output, indent + 2); output << "\"propertiesJson\": "; WriteString(output, native->GetProperties().ToJson()); output << '\n';
     } else if (const auto* visualScript =
         dynamic_cast<const VisualScriptComponent*>(&component)) {
         output << "\"type\": \"VisualScript\",\n";
@@ -940,9 +1022,48 @@ void WriteComponent(
         output << "\"enabled\": "
             << (visualScript->IsEnabled() ? "true" : "false") << ",\n";
         WriteIndent(output, indent + 2);
+        output << "\"customizationJson\": ";WriteString(output,visualScript->CustomizationJson());output << ",\n";WriteIndent(output,indent+2);
+        output << "\"scriptGuid\": ";WriteString(output,visualScript->GetScriptGuid());output << ",\n";WriteIndent(output,indent+2);
+        if(visualScript->GetScriptPath().empty()||visualScript->IsGraphDirty()){output << "\"graphJson\": ";WriteString(output,visualScript->GetGraph().ToJson());output << ",\n";WriteIndent(output,indent+2);}
         output << "\"scriptPath\": ";
         WriteString(output, visualScript->GetScriptPath());
-        output << '\n';
+        output << ",\n";
+        WriteIndent(output, indent + 2);
+        output << "\"breakpoints\": [";
+        bool firstBreakpoint = true;
+        for (int id : visualScript->GetBreakpoints()) {
+            if (visualScript->GetGraph().FindNode(id) == nullptr) { continue; }
+            if (!firstBreakpoint) { output << ", "; }
+            firstBreakpoint = false; output << id;
+        }
+        output << "],\n";
+        WriteIndent(output, indent + 2);
+        output << "\"functionBreakpoints\": {";
+        bool firstFunction=true;
+        for(const auto& [graph,points]:visualScript->GetFunctionBreakpoints()) {
+            const auto* body=visualScript->GetGraph().FindGraph(graph);if(!body)continue;
+            if(!firstFunction)output<<", ";firstFunction=false;WriteString(output,graph);output<<": [";bool firstPoint=true;
+            for(int id:points)if(body->FindNode(id)){if(!firstPoint)output<<", ";firstPoint=false;output<<id;}output<<"]";
+        }
+        output<<"},\n";WriteIndent(output,indent+2);
+        output << "\"parametersJson\": ";
+        auto parameters=visualScript->GetParameterState();
+        if(prefabExport){for(const auto& [id,value]:parameters.overrides)parameters.prefabDefaults[id]=value;parameters.overrides=parameters.prefabDefaults;parameters.prefabDefaults.clear();parameters.prefabGuid.clear();}
+        WriteString(output,VisualScriptParameters::Serialize(parameters));output << ",\n";
+        WriteIndent(output,indent+2);
+        output << "\"objectReferences\": [";
+        bool firstReference = true;
+        for (const auto& [name, id] : visualScript->GetObjectReferences()) {
+            if (id == 0) { continue; }
+            if (!firstReference) { output << ", "; }
+            firstReference = false;
+            output << "{\"name\": ";
+            WriteString(output, name);
+            output << ", \"id\": " << id << '}';
+        }
+        output << "]\n";
+    } else if(const auto* guide=dynamic_cast<const AssetGuideComponent*>(&component)){
+        output << "\"type\": \"AssetGuide\", \"enabled\": " << (guide->IsEnabled()?"true":"false") << ", \"guideGuid\": ";WriteString(output,guide->guideGuid);output << ", \"roles\": {";bool first=true;for(const auto& [role,key]:guide->roles){if(!first)output << ",";first=false;WriteString(output,role);output << ":";WriteString(output,key);}output << "}\n";
     } else if (const auto* rigidbody =
         dynamic_cast<const RigidbodyComponent*>(&component)) {
         output << "\"type\": \"Rigidbody\",\n";
@@ -998,8 +1119,31 @@ void WriteComponent(
         } else if (collider->GetColliderType() ==
             ColliderComponent::ColliderType::Obb) {
             colliderType = "OBB";
+        } else if (collider->GetColliderType() == ColliderComponent::ColliderType::Mesh) {
+            colliderType = "Mesh";
+        } else if (collider->GetColliderType() == ColliderComponent::ColliderType::Capsule) {
+            colliderType = "Capsule";
         }
         WriteString(output, colliderType);
+        if (collider->GetColliderType() == ColliderComponent::ColliderType::Mesh) {
+            output << ",\n";
+            WriteIndent(output, indent + 2);
+            output << "\"meshTriangles\": [";
+            bool first = true;
+            for (const auto& triangle : collider->GetMeshTriangles()) {
+                if (!first)
+                    output << ',';
+                first = false;
+                output << '[';
+                for (size_t i = 0; i < 3; ++i) {
+                    if (i)
+                        output << ',';
+                    WriteVector3(output, triangle[i]);
+                }
+                output << ']';
+            }
+            output << ']';
+        }
         output << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"center\": ";
@@ -1007,6 +1151,8 @@ void WriteComponent(
         output << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"radius\": " << collider->GetRadius() << ",\n";
+        WriteIndent(output, indent + 2);
+        output << "\"height\": " << collider->GetHeight() << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"halfExtents\": ";
         WriteVector3(output, collider->GetHalfExtents());
@@ -1026,6 +1172,9 @@ void WriteComponent(
         WriteIndent(output, indent + 2);
         output << "\"prefabGuid\": ";
         WriteString(output, prefab->GetPrefabGuid());
+        output<<",\n";WriteIndent(output,indent+2);output<<"\"baselineJson\": ";WriteString(output,prefab->GetBaselineJson());
+        output<<",\n";WriteIndent(output,indent+2);output<<"\"overridesJson\": ";WriteString(output,prefab->GetOverridesJson());
+        output<<",\n";WriteIndent(output,indent+2);output<<"\"sourceRevision\": ";WriteString(output,prefab->GetSourceRevision());
         output << ",\n";
         WriteIndent(output, indent + 2);
         output << "\"autoUpdate\": "
@@ -1088,6 +1237,10 @@ void WriteComponent(
         WriteIndent(output, indent + 2);
         output << "\"nearClip\": " << camera->GetNearClip() << ",\n";
         WriteIndent(output, indent + 2);
+        output << "\"renderFeaturesJson\": ";
+        WriteString(output, camera->GetRenderFeatureOverrides());
+        output << ",\n";
+        WriteIndent(output, indent + 2);
         output << "\"farClip\": " << camera->GetFarClip() << '\n';
     }
 
@@ -1101,6 +1254,19 @@ bool SetReadError(
     const std::string& expected) {
     error = "Field '" + field + "' must be " + expected + ".";
     return false;
+}
+
+VisualScriptJson::JsonValue SharedMaterialJson(const JsonValue& source) {
+    VisualScriptJson::JsonValue j;
+    j.type = static_cast<VisualScriptJson::JsonValue::Type>(source.type);
+    j.boolean = source.boolean;
+    j.number = source.number;
+    j.string = source.string;
+    for (const auto& v : source.array)
+        j.array.push_back(SharedMaterialJson(v));
+    for (const auto& [k, v] : source.object)
+        j.object[k] = SharedMaterialJson(v);
+    return j;
 }
 
 bool ReadString(
@@ -1326,10 +1492,93 @@ bool ReadTransform(
     return true;
 }
 
+bool ReadTextAppearance(const JsonValue& source,UITextAppearance& appearance,std::string& error) {
+    if(source.Find("fontGuid")!=nullptr&&!ReadString(source,"fontGuid",appearance.fontGuid,error)) { return false; }
+    if(source.Find("fontWeight")!=nullptr) { float value=0;if(!ReadFloat(source,"fontWeight",value,error)||value<100||value>900||std::floor(value)!=value) { error="Invalid UI font weight.";return false; }appearance.fontWeight=static_cast<int>(value); }
+    if(source.Find("fontItalic")!=nullptr&&!ReadBool(source,"fontItalic",appearance.italic,error)) { return false; }
+    if(source.Find("outlineEnabled")!=nullptr&&!ReadBool(source,"outlineEnabled",appearance.outlineEnabled,error)) { return false; }
+    if(const auto* value=source.Find("outlineColor");value!=nullptr&&!ReadVector4Value(*value,appearance.outlineColor,error,"outlineColor")) { return false; }
+    if(source.Find("outlineWidth")!=nullptr&&!ReadFloat(source,"outlineWidth",appearance.outlineWidth,error)) { return false; }
+    if(source.Find("shadowEnabled")!=nullptr&&!ReadBool(source,"shadowEnabled",appearance.shadowEnabled,error)) { return false; }
+    if(const auto* value=source.Find("shadowColor");value!=nullptr&&!ReadVector4Value(*value,appearance.shadowColor,error,"shadowColor")) { return false; }
+    if(const auto* value=source.Find("shadowOffset")) { Vector3 offset{};if(!ReadVector3Value(*value,offset,error,"shadowOffset")||offset.z!=0) { error="UI shadow offset requires [x,y,0].";return false; }appearance.shadowOffsetX=offset.x;appearance.shadowOffsetY=offset.y; }
+    if(source.Find("shadowSoftness")!=nullptr&&!ReadFloat(source,"shadowSoftness",appearance.shadowSoftness,error)) { return false; }
+    return appearance.Validate(error);
+}
+
+bool ReadColliderMesh(const JsonValue& component,
+                      std::vector<ColliderComponent::Triangle>& triangles, std::string& error) {
+    const auto* mesh = component.Find("meshTriangles");
+    if (!mesh || mesh->type != JsonValue::Type::Array || mesh->array.empty() ||
+        mesh->array.size() > 1000000) {
+        error = "Mesh ColliderのmeshTrianglesが不正です。";
+        return false;
+    }
+    triangles.clear();
+    triangles.reserve(mesh->array.size());
+    for (const auto& face : mesh->array) {
+        if (face.type != JsonValue::Type::Array || face.array.size() != 3) {
+            error = "Mesh Colliderは三角形の頂点を3つ指定してください。";
+            return false;
+        }
+        ColliderComponent::Triangle triangle{};
+        for (size_t i = 0; i < 3; ++i)
+            if (!ReadVector3Value(face.array[i], triangle[i], error, "meshTriangles"))
+                return false;
+        triangles.push_back(triangle);
+    }
+    ColliderComponent check(nullptr, -1, ColliderComponent::ColliderType::Mesh);
+    return check.SetMeshTriangles(triangles, error);
+}
+
+bool ReadHierarchyDrawOrder(const JsonValue& root, bool& enabled, std::string& error) {
+    enabled = true;
+    if (const auto* value = root.Find("hierarchyDrawOrder")) {
+        if (value->type != JsonValue::Type::Boolean) {
+            error = "hierarchyDrawOrder must be Boolean.";
+            return false;
+        }
+        enabled = value->boolean;
+    }
+    return true;
+}
+bool ReadUICanvas(const JsonValue& root, UICanvasSettings& settings, std::string& error) {
+    if (const auto* canvas = root.Find("uiCanvas")) {
+        int version = 0;
+        if (canvas->type != JsonValue::Type::Object ||
+            !ReadInt(*canvas, "version", version, error) || version != 1 ||
+            !ReadInt(*canvas, "width", settings.width, error) ||
+            !ReadInt(*canvas, "height", settings.height, error) ||
+            !ReadInt(*canvas, "scaleMode", settings.scaleMode, error) || !settings.IsValid()) {
+            error = "UI Canvas settings are invalid.";
+            return false;
+        }
+    }
+    return true;
+}
+bool ReadUILayout(const JsonValue& source, UIElementComponent& ui, std::string& error) {
+    for (const auto& pair : std::vector<std::pair<const char*, Vector3*>>{
+             {"anchorMin", &ui.anchorMin}, {"anchorMax", &ui.anchorMax}, {"pivot", &ui.pivot}})
+        if (const auto* v = source.Find(pair.first)) {
+            if (!ReadVector3Value(*v, *pair.second, error, pair.first))
+                return false;
+            const auto& p = *pair.second;
+            if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1 || p.z != 0) {
+                error = "UI anchor/pivot must be in [0,1].";
+                return false;
+            }
+        }
+    if (ui.anchorMin.x > ui.anchorMax.x || ui.anchorMin.y > ui.anchorMax.y) {
+        error = "UI anchor ranges are reversed.";
+        return false;
+    }
+    return true;
+}
 bool ValidateComponent(const JsonValue& component, std::string& error) {
     if (component.type != JsonValue::Type::Object) {
         return SetReadError(error, "components[]", "an object");
     }
+    if(component.Find("prefabComponentId")){std::string id;if(!ReadString(component,"prefabComponentId",id,error)||id.empty()||id.size()>128)return SetReadError(error,"prefabComponentId","a nonempty ID of at most 128 bytes");}
     std::string type;
     bool enabled = false;
     if (!ReadString(component, "type", type, error) ||
@@ -1360,6 +1609,13 @@ bool ValidateComponent(const JsonValue& component, std::string& error) {
         (void)uv;
 
         if (type == "ModelRenderer") {
+            if (component.Find("animationSettings")) {
+                std::string text;
+                AnimationInitialSettings settings;
+                if (!ReadString(component, "animationSettings", text, error) ||
+                    !AnimationInitialSettings::FromJson(text, settings, error))
+                    return false;
+            }
             bool lighting = false;
             bool skySphere = false;
             bool frustumCulling = true;
@@ -1541,6 +1797,8 @@ bool ValidateComponent(const JsonValue& component, std::string& error) {
             return false;
         }
         if (type == "PrimitiveRenderer") {
+            bool lightingEnabled = true;
+            if (component.Find("lightingEnabled") && !ReadBool(component,"lightingEnabled",lightingEnabled,error)) return false;
             std::string primitiveType;
             const JsonValue* vertices = component.Find("triangleVertices");
             if (!ReadString(
@@ -1578,6 +1836,12 @@ bool ValidateComponent(const JsonValue& component, std::string& error) {
     }
 
     if (type == "PrefabInstance") {
+        for(const auto* field:{"baselineJson","overridesJson","sourceRevision"})if(component.Find(field)){std::string value;if(!ReadString(component,field,value,error))return false;}
+        if(const auto* ledger=component.Find("overridesJson")){std::vector<PrefabOverrideService::Patch> patches;if(!PrefabOverrideService::Deserialize(ledger->string,patches,error))return false;}
+        if(const auto* baseline=component.Find("baselineJson");baseline&&!baseline->string.empty()){
+            VisualScriptJson::JsonValue model;if(!VisualScriptJson::JsonParser(baseline->string).Parse(model,error))return false;
+            if(!model.Find("root")||model.Find("root")->type!=VisualScriptJson::JsonValue::Type::String||!model.Find("objects")||model.Find("objects")->type!=VisualScriptJson::JsonValue::Type::Object)return SetReadError(error,"baselineJson","a canonical prefab model");
+        }
         std::string prefabGuid;
         bool autoUpdate = true;
         return ReadString(component, "prefabGuid", prefabGuid, error) &&
@@ -1645,10 +1909,90 @@ bool ValidateComponent(const JsonValue& component, std::string& error) {
                 error);
     }
 
+    if(type=="CharacterMotor"||type=="PlayerCameraRig"){
+        std::string text;if(!ReadString(component,"settingsJson",text,error))return false;
+        if(type=="CharacterMotor"){if(const auto* flag=component.Find("graphDriven");flag&&flag->type!=JsonValue::Type::Boolean){error="graphDriven must be a boolean.";return false;}CharacterMotorSettings s;if(!CharacterMotorSettings::FromJson(text,s,error))return false;}
+        else {PlayerCameraSettings s;if(!PlayerCameraSettings::FromJson(text,s,error))return false;}
+        for(const auto* key:type=="CharacterMotor"?std::vector<const char*>{"referenceId"}:std::vector<const char*>{"targetId","cameraId","visualId"}){const auto* value=component.Find(key);if(!value||value->type!=JsonValue::Type::Number||value->number<0||value->number>9007199254740991.0||std::floor(value->number)!=value->number){error="Character object reference is invalid.";return false;}}
+        return true;
+    }
+    if (type == "UIElement") {
+        float kind = 0, font = 0, value = 0, maximum = 0, order = 0;
+        Vector3 position{}, size{}; Vector4 color{}, textColor{}; std::string text, event; bool visible = true, interactable = true;
+        const auto* p = component.Find("position"); const auto* z = component.Find("size");
+        const auto* c = component.Find("color"); const auto* t = component.Find("textColor");
+        UITextAppearance appearance;
+        UIElementComponent layout;
+        if (!ReadUILayout(component, layout, error))
+            return false;
+        return ReadTextAppearance(component, appearance, error) &&
+               ReadFloat(component, "kind", kind, error) && kind >= 0 && kind <= 3 &&
+               std::floor(kind) == kind && p != nullptr && z != nullptr && c != nullptr &&
+               t != nullptr && ReadVector3Value(*p, position, error, "position") &&
+               ReadVector3Value(*z, size, error, "size") && size.x >= -10000 && size.y >= -10000 &&
+               (size.x > 0 || layout.anchorMax.x > layout.anchorMin.x) &&
+               (size.y > 0 || layout.anchorMax.y > layout.anchorMin.y) && size.x <= 10000 &&
+               size.y <= 10000 && ReadVector4Value(*c, color, error, "color") &&
+               ReadVector4Value(*t, textColor, error, "textColor") &&
+               ReadString(component, "text", text, error) && text.size() <= 8192 &&
+               ReadString(component, "clickEvent", event, error) && event.size() <= 128 &&
+               ReadFloat(component, "fontSize", font, error) && font >= 8 && font <= 128 &&
+               ReadFloat(component, "value", value, error) &&
+               ReadFloat(component, "maximum", maximum, error) && maximum > 0 &&
+               ReadFloat(component, "order", order, error) && order >= -10000 && order <= 10000 &&
+               std::floor(order) == order && ReadBool(component, "visible", visible, error) &&
+               ReadBool(component, "interactable", interactable, error);
+    }
+
+    if (type == "NativeScript") {
+        std::string id, json;
+        EngineAPI::ScriptProperties properties;
+        if (!ReadString(component, "scriptType", id, error) || id.empty() || id.size() > 128 ||
+            !ReadString(component, "propertiesJson", json, error) || !properties.LoadJson(json, error)) { return false; }
+        const auto* registered = EngineAPI::ScriptRegistry::Find(id);
+        return registered == nullptr || properties.MergeDefaults(registered->defaults, error);
+    }
+
+    if(type=="AssetGuide"){std::string guid;if(!ReadString(component,"guideGuid",guid,error))return false;const auto* roles=component.Find("roles");if(!roles||roles->type!=JsonValue::Type::Object||roles->object.size()>32){error="Invalid guide roles.";return false;}for(const auto& [key,value]:roles->object)if(key.empty()||value.type!=JsonValue::Type::String){error="Invalid guide role identity.";return false;}return true;}
     if (type == "VisualScript") {
         std::string scriptPath;
-        return ReadString(component, "scriptPath", scriptPath, error) &&
-            !scriptPath.empty();
+        if (!ReadString(component, "scriptPath", scriptPath, error)) {return false;}
+        if(const auto* custom=component.Find("customizationJson")){if(custom->type!=JsonValue::Type::String){error="customizationJson must be a string.";return false;}if(!custom->string.empty()){JsonValue data;if(!JsonParser(custom->string).Parse(data,error))return false;}}
+        std::string scriptGuid;if(component.Find("scriptGuid")&&!ReadString(component,"scriptGuid",scriptGuid,error))return false;
+        if(const auto* embedded=component.Find("graphJson")){VisualScriptGraph graph;if(embedded->type!=JsonValue::Type::String||!graph.LoadFromJson(embedded->string,error)||graph.GetGraphId()!="main")return SetReadError(error,"graphJson","a valid main graph");const auto issues=VisualScriptAuthoring::Validate(graph,false);if(!issues.empty()){error=issues.front();return false;}}
+        if(scriptPath.empty()&&scriptGuid.empty()&&!component.Find("graphJson"))return SetReadError(error,"scriptPath/scriptGuid/graphJson","a script path, GUID or embedded graph");
+        if (const JsonValue* points = component.Find("breakpoints")) {
+            if (points->type != JsonValue::Type::Array || points->array.size() > 1024) { return SetReadError(error, "breakpoints", "array of at most 1024 node IDs"); }
+            std::set<uint64_t> ids;
+            for (const auto& point : points->array) {
+                uint64_t id = 0;
+                if (!ReadIdValue(point, id, error, "breakpoints") || id == 0 || id > 2147483647 || !ids.insert(id).second) {
+                    error = "Invalid or duplicate breakpoint node ID."; return false;
+                }
+            }
+        }
+        if(const auto* functions=component.Find("functionBreakpoints")) {
+            if(functions->type!=JsonValue::Type::Object||functions->object.size()>128){error="Invalid function breakpoint map.";return false;}
+            for(const auto& [graph,points]:functions->object) {
+                if(graph.empty()||graph=="main"||graph.size()>128||points.type!=JsonValue::Type::Array||points.array.size()>1024){error="Invalid function breakpoint graph/array.";return false;}
+                std::set<uint64_t> unique;for(const auto& point:points.array){uint64_t id=0;if(!ReadIdValue(point,id,error,"functionBreakpoints")||id==0||id>=2147483647||!unique.insert(id).second){error="Invalid function breakpoint ID.";return false;}}
+            }
+        }
+        if(component.Find("parametersJson")){std::string json;VisualScriptParameterState state;
+            if(!ReadString(component,"parametersJson",json,error)||!VisualScriptParameters::Deserialize(json,state,error))return false;
+        }
+        if (const JsonValue* refs = component.Find("objectReferences")) {
+            if (refs->type != JsonValue::Type::Array) { return SetReadError(error, "objectReferences", "array"); }
+            std::set<std::string> names;
+            for (const auto& ref : refs->array) {
+                std::string name;
+                GameObject::Id id = 0;
+                const JsonValue* value = ref.Find("id");
+                if (!ReadString(ref, "name", name, error) || name.empty() || !names.insert(name).second ||
+                    value == nullptr || !ReadIdValue(*value, id, error, "id")) { return false; }
+            }
+        }
+        return true;
     }
 
     if (type == "Rigidbody") {
@@ -1692,23 +2036,27 @@ bool ValidateComponent(const JsonValue& component, std::string& error) {
         const JsonValue* centerValue = component.Find("center");
         const JsonValue* halfExtentsValue = component.Find("halfExtents");
         return ReadInt(component, "renderOrder", renderOrder, error) &&
-            ReadRendererBlendMode(component, blendMode, error) &&
-            ReadString(component, "colliderType", colliderType, error) &&
-            (colliderType == "Sphere" || colliderType == "AABB" ||
-                colliderType == "OBB") &&
-            centerValue != nullptr &&
-            ReadVector3Value(*centerValue, center, error, "center") &&
-            ReadFloat(component, "radius", radius, error) && radius > 0.0f &&
-            halfExtentsValue != nullptr &&
-            ReadVector3Value(
-                *halfExtentsValue,
-                halfExtents,
-                error,
-                "halfExtents") &&
-            halfExtents.x > 0.0f && halfExtents.y > 0.0f &&
-            halfExtents.z > 0.0f &&
-            ReadBool(component, "trigger", trigger, error) &&
-            ReadBool(component, "debugDraw", debugDraw, error);
+               ReadRendererBlendMode(component, blendMode, error) &&
+               ReadString(component, "colliderType", colliderType, error) &&
+               (colliderType == "Sphere" || colliderType == "AABB" || colliderType == "OBB" ||
+                colliderType == "Mesh" || colliderType == "Capsule") &&
+               (!component.Find("height") ||
+                [&]() {
+                    float height = 0;
+                    return ReadFloat(component, "height", height, error) && height > 0;
+                }()) &&
+               (colliderType != "Mesh" ||
+                [&]() {
+                    std::vector<ColliderComponent::Triangle> triangles;
+                    return ReadColliderMesh(component, triangles, error);
+                }()) &&
+               centerValue != nullptr && ReadVector3Value(*centerValue, center, error, "center") &&
+               ReadFloat(component, "radius", radius, error) && radius > 0.0f &&
+               halfExtentsValue != nullptr &&
+               ReadVector3Value(*halfExtentsValue, halfExtents, error, "halfExtents") &&
+               halfExtents.x > 0.0f && halfExtents.y > 0.0f && halfExtents.z > 0.0f &&
+               ReadBool(component, "trigger", trigger, error) &&
+               ReadBool(component, "debugDraw", debugDraw, error);
     }
 
     if (type == "Light") {
@@ -1739,6 +2087,12 @@ bool ValidateComponent(const JsonValue& component, std::string& error) {
     }
 
     if (type == "Camera") {
+        if (component.Find("renderFeaturesJson")) {
+            std::string text;
+            if (!ReadString(component, "renderFeaturesJson", text, error) ||
+                !Rendering::RenderPipeline::ValidateSettings(text, error, true))
+                return false;
+        }
         bool valueBool = false;
         float valueFloat = 0.0f;
         Vector3 target{};
@@ -1764,6 +2118,12 @@ bool ValidateDocument(const JsonValue& root, std::string& error) {
         error = "Scene JSON root must be an object.";
         return false;
     }
+    bool hierarchyDrawOrder = true;
+    if (!ReadHierarchyDrawOrder(root, hierarchyDrawOrder, error))
+        return false;
+    UICanvasSettings canvas;
+    if (!ReadUICanvas(root, canvas, error))
+        return false;
     int version = 0;
     std::string format;
     std::string sceneName;
@@ -1873,6 +2233,7 @@ bool ValidateDocument(const JsonValue& root, std::string& error) {
     }
 
     std::unordered_set<GameObject::Id> ids;
+    std::unordered_set<std::string> authoringIds;
     std::unordered_map<GameObject::Id, GameObject::Id> parents;
     size_t cameraCount = 0;
     for (const JsonValue& object : gameObjects->array) {
@@ -1898,6 +2259,18 @@ bool ValidateDocument(const JsonValue& root, std::string& error) {
             }
             return false;
         }
+        if (const auto* identity = object.Find("authoringId");
+            identity &&
+            (identity->type != JsonValue::Type::String || identity->string.empty() ||
+             identity->string.size() > 128 || !authoringIds.insert(identity->string).second))
+            return SetReadError(error, "authoringId", "a nonempty string of at most 128 bytes");
+        if(object.Find("prefabObjectId")){std::string sourceId;if(!ReadString(object,"prefabObjectId",sourceId,error)||sourceId.empty()||sourceId.size()>128)return SetReadError(error,"prefabObjectId","a nonempty string of at most 128 bytes");}
+        std::string tag;
+        float layer = 0.0f;
+        if ((object.Find("tag") != nullptr && !ReadString(object, "tag", tag, error)) ||
+            (object.Find("layer") != nullptr && (!ReadFloat(object, "layer", layer, error) || layer < 0 || layer > 31 || std::floor(layer) != layer))) {
+            return SetReadError(error, "tag/layer", "a string tag and integer layer 0..31");
+        }
         if (!ids.insert(id).second) {
             error = "Duplicate GameObject ID: " + std::to_string(id);
             return false;
@@ -1914,7 +2287,10 @@ bool ValidateDocument(const JsonValue& root, std::string& error) {
             }
             parents[id] = parentId;
         }
+        if(const auto* order=object.Find("siblingOrder"))if(order->type!=JsonValue::Type::Number||order->number<0||order->number>10000||std::floor(order->number)!=order->number)return SetReadError(error,"siblingOrder","an integer 0..10000");
+        std::set<std::string> componentIds;
         for (const JsonValue& component : components->array) {
+            if(const auto* cid=component.Find("prefabComponentId"))if(!componentIds.insert(cid->string).second)return SetReadError(error,"prefabComponentId","unique component IDs within an object");
             if (!ValidateComponent(component, error)) {
                 return false;
             }
@@ -2323,6 +2699,21 @@ bool AddComponentFromJson(
                 }
                 std::shared_ptr<Material> shaderMaterial =
                     graphics->CreateMaterial(shaderName);
+                if (const auto* binding = savedMaterial.Find("binding")) {
+                    const auto* guid = binding->Find("assetGuid");
+                    if (guid && guid->type == JsonValue::Type::String && !guid->string.empty() &&
+                        assetManager) {
+                        std::string issue;
+                        shaderMaterial = assetManager->LoadMaterial(guid->string, &issue);
+                        if (!issue.empty())
+                            AppendWarning(warnings, issue);
+                        if (shaderMaterial &&
+                            !shaderMaterial->RestoreBinding(SharedMaterialJson(*binding), issue)) {
+                            AppendWarning(warnings, issue);
+                            continue;
+                        }
+                    }
+                }
                 if (materialIndex < 0 || shaderMaterial == nullptr) {
                     AppendWarning(
                         warnings,
@@ -2376,6 +2767,25 @@ bool AddComponentFromJson(
                         if (!valuesValid) {
                             continue;
                         }
+                        if (const auto* id = savedParameter.Find("id");
+                            id && id->type == JsonValue::Type::String && !id->string.empty()) {
+                            bool found = false;
+                            for (const auto& definition : shaderMaterial->GetParameterDefinitions())
+                                if (definition.id == id->string) {
+                                    parameterName = definition.name;
+                                    found = true;
+                                    break;
+                                }
+                            if (!found)
+                                continue;
+                        } else if (!shaderMaterial->GetParameter(parameterName)) {
+                            for (const auto& definition : shaderMaterial->GetParameterDefinitions())
+                                if (std::find(definition.aliases.begin(), definition.aliases.end(),
+                                              parameterName) != definition.aliases.end()) {
+                                    parameterName = definition.name;
+                                    break;
+                                }
+                        }
                         switch (static_cast<ShaderParameterType>(
                             parameterType)) {
                         case ShaderParameterType::Float:
@@ -2412,37 +2822,20 @@ bool AddComponentFromJson(
                         }
                     }
                 }
+                if (const auto* textures = savedMaterial.Find("textures");
+                    textures && textures->type == JsonValue::Type::Array)
+                    for (const auto& savedTexture : textures->array) {
+                        const auto* id = savedTexture.Find("id");
+                        const auto* guid = savedTexture.Find("guid");
+                        const auto* srgb = savedTexture.Find("srgb");
+                        if (id && id->type == JsonValue::Type::String && guid &&
+                            guid->type == JsonValue::Type::String && srgb &&
+                            srgb->type == JsonValue::Type::Boolean)
+                            shaderMaterial->SetTexture(id->string, guid->string, srgb->boolean);
+                    }
                 component->SetShaderMaterial(
                     static_cast<uint32_t>(materialIndex),
                     std::move(shaderMaterial));
-            }
-        }
-        if (source.Find("animationName") != nullptr) {
-            std::string animationName;
-            if (ReadString(
-                    source, "animationName", animationName, error) &&
-                !animationName.empty()) {
-                component->PlayAnimation(animationName, true);
-            }
-        }
-        if (source.Find("animationLoop") != nullptr) {
-            bool looping = true;
-            if (ReadBool(source, "animationLoop", looping, error)) {
-                component->SetAnimationLooping(looping);
-            }
-        }
-        if (source.Find("animationSpeed") != nullptr) {
-            float speed = 1.0f;
-            if (ReadFloat(source, "animationSpeed", speed, error)) {
-                component->SetAnimationPlaybackSpeed(speed);
-            }
-        }
-        if (source.Find("animationPlayOnStart") != nullptr) {
-            bool playOnStart = true;
-            if (ReadBool(
-                    source, "animationPlayOnStart", playOnStart, error) &&
-                !playOnStart) {
-                component->PauseAnimation();
             }
         }
         component->SetRenderOrder(renderOrder);
@@ -2451,6 +2844,30 @@ bool AddComponentFromJson(
         component->SetUVTransform(uv);
         component->SetLightingEnabled(lighting);
         component->SetFrustumCullingEnabled(frustumCulling);
+        AnimationInitialSettings animationSettings;
+        if (source.Find("animationSettings")) {
+            std::string text;
+            if (!ReadString(source, "animationSettings", text, error) ||
+                !AnimationInitialSettings::FromJson(text, animationSettings, error))
+                return false;
+        } else {
+            if (source.Find("animationName"))
+                ReadString(source, "animationName", animationSettings.clip, error);
+            if (source.Find("animationLoop"))
+                ReadBool(source, "animationLoop", animationSettings.loop, error);
+            if (source.Find("animationSpeed"))
+                ReadFloat(source, "animationSpeed", animationSettings.speed, error);
+            if (source.Find("animationPlayOnStart"))
+                ReadBool(source, "animationPlayOnStart", animationSettings.autoPlay, error);
+            animationSettings.speed = (std::clamp)(animationSettings.speed, 0.f, 100.f);
+            if (!animationSettings.clip.empty() &&
+                component->GetModel()->FindAnimationIndex(animationSettings.clip) < 0) {
+                AppendWarning(warnings, "Initial animation is missing: " + animationSettings.clip);
+                animationSettings.clip.clear();
+            }
+        }
+        if (!component->SetAnimationInitialSettings(animationSettings, error))
+            return false;
         component->SetEnabled(enabled);
         return true;
     }
@@ -2534,6 +2951,9 @@ bool AddComponentFromJson(
                 error, "vertex.normal");
         }
         component->SetTriangleVertices(vertices);
+        bool lightingEnabled = true;
+        if (source.Find("lightingEnabled")) ReadBool(source,"lightingEnabled",lightingEnabled,error);
+        component->SetLightingEnabled(lightingEnabled);
         component->SetEnabled(enabled);
         return true;
     }
@@ -2622,11 +3042,68 @@ bool AddComponentFromJson(
         return true;
     }
 
+    if(type=="CharacterMotor"||type=="PlayerCameraRig"){
+        std::string text;ReadString(source,"settingsJson",text,error);
+        if(type=="CharacterMotor"){CharacterMotorSettings settings;if(!CharacterMotorSettings::FromJson(text,settings,error))return false;auto* c=owner.AddComponent<CharacterMotorComponent>();c->settings=settings;if(const auto* flag=source.Find("graphDriven")){if(flag->type!=JsonValue::Type::Boolean){error="Invalid graphDriven flag.";return false;}c->graphDriven=flag->boolean;}c->referenceId=static_cast<uint64_t>(source.Find("referenceId")->number);c->SetEnabled(enabled);}
+        else {PlayerCameraSettings settings;if(!PlayerCameraSettings::FromJson(text,settings,error))return false;auto* c=owner.AddComponent<PlayerCameraRig>();c->settings=settings;c->targetId=static_cast<uint64_t>(source.Find("targetId")->number);c->cameraId=static_cast<uint64_t>(source.Find("cameraId")->number);c->visualId=static_cast<uint64_t>(source.Find("visualId")->number);c->SetEnabled(enabled);}return true;
+    }
+    if (type == "UIElement") {
+        auto* ui = owner.AddComponent<UIElementComponent>();
+        if (!ReadUILayout(source, *ui, error))
+            return false;
+        float kind = 0, order = 0;
+        ReadFloat(source,"kind",kind,error); ui->kind = static_cast<UIElementComponent::Kind>(static_cast<int>(kind));
+        ReadVector3Value(*source.Find("position"),ui->position,error,"position"); ReadVector3Value(*source.Find("size"),ui->size,error,"size");
+        ReadVector4Value(*source.Find("color"),ui->color,error,"color"); ReadVector4Value(*source.Find("textColor"),ui->textColor,error,"textColor");
+        ReadString(source,"text",ui->text,error); ReadString(source,"clickEvent",ui->clickEvent,error);
+        if(!ReadTextAppearance(source,ui->textAppearance,error)) { return false; }
+        ReadFloat(source,"fontSize",ui->fontSize,error); ReadFloat(source,"value",ui->value,error); ReadFloat(source,"maximum",ui->maximum,error);
+        ReadFloat(source,"order",order,error); ui->order = static_cast<int>(order);
+        ReadBool(source,"visible",ui->visible,error); ReadBool(source,"interactable",ui->interactable,error); ui->SetEnabled(enabled);
+        return true;
+    }
+
+    if (type == "NativeScript") {
+        std::string id, json;
+        ReadString(source, "scriptType", id, error); ReadString(source, "propertiesJson", json, error);
+        EngineAPI::ScriptProperties properties;
+        if (!properties.LoadJson(json, error)) { return false; }
+        auto* native = owner.AddComponent<EngineAPI::NativeScriptComponent>(inputManager, id, std::move(properties));
+        native->SetEnabled(enabled);
+        if (!native->IsAvailable()) { AppendWarning(warnings, "Unregistered C++ script retained: " + id); }
+        return true;
+    }
+
+    if(type=="AssetGuide"){auto* guide=owner.AddComponent<AssetGuideComponent>();guide->guideGuid=source.Find("guideGuid")->string;for(const auto& [role,key]:source.Find("roles")->object)guide->roles[role]=key.string;guide->SetEnabled(enabled);return true;}
     if (type == "VisualScript") {
         std::string scriptPath;
         ReadString(source, "scriptPath", scriptPath, error);
-        auto* component = owner.AddComponent<VisualScriptComponent>(
-            inputManager, std::move(scriptPath));
+        std::string scriptGuid;if(source.Find("scriptGuid"))ReadString(source,"scriptGuid",scriptGuid,error);
+        if(assetManager&&!scriptGuid.empty()&&assetManager->FindGuidByPath(scriptPath)!=scriptGuid){const auto path=assetManager->GetAssetPath(scriptGuid);if(!path.empty())scriptPath=path;}
+        auto* component = owner.AddComponent<VisualScriptComponent>(inputManager,std::move(scriptPath));
+        component->SetAssetManager(assetManager);component->SetScriptGuid(scriptGuid);
+        if(const auto* custom=source.Find("customizationJson"))component->SetCustomizationJson(custom->string);
+        if(const auto* embedded=source.Find("graphJson")){auto state=component->CaptureAuthoringState();if(!state.graph.LoadFromJson(embedded->string,error))return false;if(component->GetScriptPath().empty())state.savedGraphJson=state.graph.ToJson();if(!component->RestoreAuthoringState(state))return false;}
+        if (const JsonValue* points = source.Find("breakpoints")) {
+            for (const auto& point : points->array) {
+                uint64_t id = 0; ReadIdValue(point, id, error, "breakpoints");
+                if (component->GetGraph().FindNode(static_cast<int>(id)) != nullptr) { component->SetBreakpoint(static_cast<int>(id), true); }
+            }
+        }
+        if(const auto* functions=source.Find("functionBreakpoints"))for(const auto& [graph,points]:functions->object) {
+            const auto* body=component->GetGraph().FindGraph(graph);if(!body)continue;
+            for(const auto& point:points.array){uint64_t id=0;ReadIdValue(point,id,error,"functionBreakpoints");if(body->FindNode(static_cast<int>(id)))component->SetBreakpoint(static_cast<int>(id),true,graph);}
+        }
+        if (const JsonValue* refs = source.Find("objectReferences")) {
+            for (const auto& ref : refs->array) {
+                std::string name;
+                GameObject::Id id = 0;
+                ReadString(ref, "name", name, error);
+                ReadIdValue(*ref.Find("id"), id, error, "id");
+                component->GetObjectReferences()[name] = id;
+            }
+        }
+        if(source.Find("parametersJson")){std::string json;VisualScriptParameterState state;ReadString(source,"parametersJson",json,error);VisualScriptParameters::Deserialize(json,state,error);component->RestoreParameterState(state,error);}
         component->SetEnabled(enabled);
         if (!component->GetLastError().empty()) {
             AppendWarning(warnings, component->GetLastError());
@@ -2703,6 +3180,10 @@ bool AddComponentFromJson(
             colliderType = ColliderComponent::ColliderType::Aabb;
         } else if (colliderTypeName == "OBB") {
             colliderType = ColliderComponent::ColliderType::Obb;
+        } else if (colliderTypeName == "Mesh") {
+            colliderType = ColliderComponent::ColliderType::Mesh;
+        } else if (colliderTypeName == "Capsule") {
+            colliderType = ColliderComponent::ColliderType::Capsule;
         }
         auto* component = owner.AddComponent<ColliderComponent>(
             graphics != nullptr ? graphics->GetPrimitiveDrawer() : nullptr,
@@ -2710,8 +3191,19 @@ bool AddComponentFromJson(
             colliderType);
         component->SetRenderOrder(renderOrder);
         component->SetBlendMode(blendMode);
+        if (colliderType == ColliderComponent::ColliderType::Mesh) {
+            std::vector<ColliderComponent::Triangle> triangles;
+            if (!ReadColliderMesh(source, triangles, error) ||
+                !component->SetMeshTriangles(std::move(triangles), error))
+                return false;
+        }
         component->SetCenterOffset(center);
         component->SetRadius(radius);
+        if (source.Find("height")) {
+            float height = 1.8f;
+            ReadFloat(source, "height", height, error);
+            component->SetHeight(height);
+        }
         component->SetHalfExtents(halfExtents);
         component->SetTrigger(trigger);
         component->SetDebugDrawEnabled(debugDraw);
@@ -2726,6 +3218,11 @@ bool AddComponentFromJson(
         ReadBool(source, "autoUpdate", autoUpdate, error);
         auto* component = owner.AddComponent<PrefabInstanceComponent>(
             std::move(prefabGuid), autoUpdate);
+        std::string baseline,overrides="[]",revision;
+        if(source.Find("baselineJson"))ReadString(source,"baselineJson",baseline,error);
+        if(source.Find("overridesJson"))ReadString(source,"overridesJson",overrides,error);
+        if(source.Find("sourceRevision"))ReadString(source,"sourceRevision",revision,error);
+        component->SetTracking(baseline,overrides,revision);
         component->SetEnabled(enabled);
         return true;
     }
@@ -2781,6 +3278,8 @@ bool AddComponentFromJson(
             inputManager,
             graphics != nullptr ? graphics->GetLightingManager() : nullptr);
         component->SetInputEnabled(inputEnabled);
+        if (const auto* settings = source.Find("renderFeaturesJson"))
+            component->SetRenderFeatureOverrides(settings->string);
         component->SetEnabled(enabled);
 
         cameraState.valid = true;
@@ -2812,6 +3311,12 @@ bool AddComponentFromJson(
 
 } // namespace
 
+bool SceneSerializer::ValidateJson(const std::string& json, std::string& error) {
+    if (json.size() > 16u * 1024u * 1024u) { error = "Scene JSON exceeds 16 MiB."; return false; }
+    VisualScriptJson::JsonValue strict; if (!VisualScriptJson::JsonParser(json).Parse(strict, error)) { return false; }
+    JsonValue root; JsonParser parser(json); return parser.Parse(root, error) && ValidateDocument(root, error);
+}
+
 void SceneSerializer::Initialize(
     AssetManager* assetManager,
     Graphics* graphics,
@@ -2836,21 +3341,21 @@ bool SceneSerializer::SerializeHierarchyToString(
     const Scene& scene,
     const GameObject& hierarchyRoot,
     std::string& json,
-    std::string& resultMessage) const {
+    std::string& resultMessage, bool bakePrefabParameters) const {
     if (hierarchyRoot.GetScene() != &scene ||
         hierarchyRoot.IsPendingDestroy()) {
         resultMessage = "Prefab root does not belong to the Scene.";
         return false;
     }
     return SerializeToStringInternal(
-        scene, &hierarchyRoot, json, resultMessage);
+        scene, &hierarchyRoot, json, resultMessage,bakePrefabParameters);
 }
 
 bool SceneSerializer::SerializeToStringInternal(
     const Scene& scene,
     const GameObject* hierarchyRoot,
     std::string& json,
-    std::string& resultMessage) const {
+    std::string& resultMessage, bool bakePrefabParameters) const {
     std::ostringstream output;
     output << std::setprecision(9);
 
@@ -2861,6 +3366,11 @@ bool SceneSerializer::SerializeToStringInternal(
     output << "  \"version\": " << kSceneFormatVersion << ",\n";
     output << "  \"name\": ";
     WriteString(output, scene.GetName());
+    output << ",\n  \"hierarchyDrawOrder\": "
+           << (scene.UsesHierarchyDrawOrder() ? "true" : "false");
+    const auto& canvas = scene.GetUICanvasSettings();
+    output << ",\n  \"uiCanvas\": {\"version\":1,\"width\":" << canvas.width
+           << ",\"height\":" << canvas.height << ",\"scaleMode\":" << canvas.scaleMode << "}";
     output << ",\n  \"lighting\": {\n";
     output << "    \"mode\": ";
     WriteString(
@@ -2947,8 +3457,16 @@ bool SceneSerializer::SerializeToStringInternal(
         const TransformData& transform =
             gameObject.GetTransform().GetLocalTransform();
         output << "    {\n      \"id\": " << gameObject.GetId() << ",\n";
+        output << "      \"authoringId\": ";
+        WriteString(output, gameObject.GetAuthoringId());
+        output << ",\n";
+        if(!gameObject.GetPrefabObjectId().empty()){output << "      \"prefabObjectId\": ";WriteString(output,gameObject.GetPrefabObjectId());output << ",\n";}
+        output << "      \"siblingOrder\": " << gameObject.GetSiblingIndex() << ",\n";
         output << "      \"name\": ";
         WriteString(output, gameObject.GetName());
+        output << ",\n      \"tag\": ";
+        WriteString(output, gameObject.GetTag());
+        output << ",\n      \"layer\": " << gameObject.GetLayer();
         output << ",\n      \"active\": "
             << (gameObject.IsActive() ? "true" : "false") << ",\n";
         output << "      \"parentId\": ";
@@ -2977,7 +3495,7 @@ bool SceneSerializer::SerializeToStringInternal(
         for (size_t componentIndex = 0;
             componentIndex < components.size(); ++componentIndex) {
             WriteComponent(
-                output, *components[componentIndex], 8);
+                output, *components[componentIndex], 8, hierarchyRoot!=nullptr&&bakePrefabParameters);
             output << (componentIndex + 1 < components.size() ? "," : "")
                 << '\n';
         }
@@ -3009,27 +3527,9 @@ bool SceneSerializer::Save(
         return false;
     }
 
-    const std::filesystem::path outputPath = MakePathFromUtf8(filePath);
-    std::error_code errorCode;
-    if (outputPath.has_parent_path()) {
-        std::filesystem::create_directories(
-            outputPath.parent_path(), errorCode);
-        if (errorCode) {
-            resultMessage = "Could not create the Scene directory.";
-            return false;
-        }
-    }
-
-    std::ofstream output(outputPath, std::ios::binary | std::ios::trunc);
-    if (!output.is_open()) {
-        resultMessage = "Could not open the Scene file for writing.";
+    if (!VisualScriptAuthoring::WriteText(filePath, TeamWorkspace::SharedDocument(json),
+                                          resultMessage))
         return false;
-    }
-    output.write(json.data(), static_cast<std::streamsize>(json.size()));
-    if (!output.good()) {
-        resultMessage = "An error occurred while writing the Scene file.";
-        return false;
-    }
 
     resultMessage = "Scene saved: " + filePath;
     return true;
@@ -3047,16 +3547,29 @@ bool SceneSerializer::DeserializeFromString(
 
     JsonValue root;
     std::string error;
-    JsonParser parser(json);
+    std::string prepared=json;
+    if(!PlayerControlsGraph::MigrateSceneJson(prepared,error)){resultMessage="Scene load failed: "+error;return false;}
+    JsonParser parser(prepared);
     if (!parser.Parse(root, error) || !ValidateDocument(root, error)) {
         resultMessage = "Scene load failed: " + error;
         return false;
     }
 
+    if(simulationSandbox_)for(auto& object:root.object.at("gameObjects").array){auto& components=object.object.at("components").array;std::erase_if(components,[](const auto& c){const auto* type=c.Find("type");return type&&(type->string=="Light"||type->string=="NativeScript");});}
     std::string sceneName;
     ReadString(root, "name", sceneName, error);
     const JsonValue& sourceObjects = *root.Find("gameObjects");
     Scene loadedScene(sceneName);
+    bool hierarchyDrawOrder = true;
+    if (!ReadHierarchyDrawOrder(root, hierarchyDrawOrder, error)) {
+        resultMessage = error;
+        return false;
+    }
+    loadedScene.SetHierarchyDrawOrder(hierarchyDrawOrder);
+    if (!ReadUICanvas(root, loadedScene.GetUICanvasSettings(), error)) {
+        resultMessage = error;
+        return false;
+    }
     std::unordered_map<GameObject::Id, GameObject*> objectsById;
     std::string warnings;
 
@@ -3073,7 +3586,17 @@ bool SceneSerializer::DeserializeFromString(
             resultMessage = "Scene load failed: invalid GameObject ID.";
             return false;
         }
+        gameObject->SetAuthoringId(sourceObject.Find("authoringId")
+                                       ? sourceObject.Find("authoringId")->string
+                                       : "legacy-object-" + std::to_string(id));
         gameObject->SetActive(active);
+        if(sourceObject.Find("prefabObjectId")){std::string sourceId;ReadString(sourceObject,"prefabObjectId",sourceId,error);gameObject->SetPrefabObjectId(sourceId);}
+        std::string tag = "Untagged";
+        float layer = 0;
+        if (sourceObject.Find("tag") != nullptr) { ReadString(sourceObject, "tag", tag, error); }
+        if (sourceObject.Find("layer") != nullptr) { ReadFloat(sourceObject, "layer", layer, error); }
+        gameObject->SetTag(tag);
+        gameObject->SetLayer(static_cast<uint32_t>(layer));
         objectsById[id] = gameObject;
     }
 
@@ -3086,7 +3609,9 @@ bool SceneSerializer::DeserializeFromString(
         ReadIdValue(*sourceObject.Find("id"), id, error, "id");
         GameObject& gameObject = *objectsById[id];
         const JsonValue& components = *sourceObject.Find("components");
+        std::map<std::string,int> legacyComponents;
         for (const JsonValue& component : components.array) {
+            const auto componentCount=gameObject.GetComponents().size();
             if (!AddComponentFromJson(
                 component,
                 gameObject,
@@ -3100,6 +3625,12 @@ bool SceneSerializer::DeserializeFromString(
                 error)) {
                 resultMessage = "Scene load failed: " + error;
                 return false;
+            }
+            if(gameObject.GetComponents().size()>componentCount) {
+                std::string identity,type;ReadString(component,"type",type,error);
+                if(component.Find("prefabComponentId"))ReadString(component,"prefabComponentId",identity,error);
+                const auto ordinal=legacyComponents[type]++;if(identity.empty())identity=VisualScriptParameters::LegacyId("prefab-component-v1",type+"#"+std::to_string(ordinal));
+                gameObject.GetComponents()[componentCount]->SetPrefabComponentId(identity);
             }
         }
     }
@@ -3129,129 +3660,34 @@ bool SceneSerializer::DeserializeFromString(
         }
     }
 
+    std::map<GameObject::Id, std::vector<std::pair<size_t, GameObject*>>> siblings;
+    for (const auto& sourceObject : sourceObjects.array) {
+        GameObject::Id id = 0;
+        ReadIdValue(*sourceObject.Find("id"), id, error, "id");
+        auto* object = objectsById[id];
+        size_t order = object->GetSiblingIndex();
+        if (const auto* saved = sourceObject.Find("siblingOrder"))
+            order = static_cast<size_t>(saved->number);
+        siblings[object->GetParent() ? object->GetParent()->GetId() : 0].push_back({order, object});
+    }
+    for (auto& [parent, items] : siblings) {
+        (void)parent;
+        std::stable_sort(items.begin(), items.end(),
+                         [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (size_t i = 0; i < items.size(); ++i)
+            items[i].second->SetSiblingIndex(i);
+    }
+
     // 古いSceneのModelなどを破棄する前に、直前フレームまでのGPU使用を完了させる。
     if (graphics_ != nullptr) {
         graphics_->FlushGpu();
     }
     scene.ReplaceWith(std::move(loadedScene));
+    scene.SetAssetManager(assetManager_);
 
     if (applySceneSettings) {
-        const JsonValue& lighting = *root.Find("lighting");
-        LightingMode lightingMode = LightingMode::Current;
-        float specularStrength = 1.0f;
-        float specularShininess = 32.0f;
-        if (const JsonValue* modeValue = lighting.Find("mode")) {
-            ParseLightingMode(modeValue->string, lightingMode);
-        }
-        ReadFloat(lighting, "specularStrength", specularStrength, error);
-        ReadFloat(lighting, "specularShininess", specularShininess, error);
-        if (graphics_ != nullptr && graphics_->GetLightingManager() != nullptr) {
-            LightingManager* lightingManager =
-                graphics_->GetLightingManager();
-            lightingManager->SetLightingMode(lightingMode);
-            lightingManager->SetSpecularStrength(specularStrength);
-            lightingManager->SetSpecularShininess(specularShininess);
-
-            // 環境光の項目がない旧Sceneでは、起動時に設定したIBLをそのまま使う。
-            bool environmentEnabled = lightingManager->IsEnvironmentEnabled();
-            float environmentIntensity =
-                lightingManager->GetEnvironmentIntensity();
-            float environmentRotation =
-                lightingManager->GetEnvironmentRotation();
-            AssetGuid environmentTextureGuid =
-                lightingManager->GetEnvironmentTextureGuid();
-            if (lighting.Find("environmentEnabled") != nullptr) {
-                ReadBool(
-                    lighting,
-                    "environmentEnabled",
-                    environmentEnabled,
-                    error);
-            }
-            if (lighting.Find("environmentIntensity") != nullptr) {
-                ReadFloat(
-                    lighting,
-                    "environmentIntensity",
-                    environmentIntensity,
-                    error);
-            }
-            if (lighting.Find("environmentRotation") != nullptr) {
-                ReadFloat(
-                    lighting,
-                    "environmentRotation",
-                    environmentRotation,
-                    error);
-            }
-            if (lighting.Find("environmentTextureGuid") != nullptr) {
-                ReadString(
-                    lighting,
-                    "environmentTextureGuid",
-                    environmentTextureGuid,
-                    error);
-                std::string textureError;
-                const int environmentTextureHandle =
-                    environmentTextureGuid.empty() || assetManager_ == nullptr
-                    ? -1
-                    : assetManager_->LoadTexture(
-                        environmentTextureGuid, &textureError);
-                lightingManager->SetEnvironmentTextureAsset(
-                    environmentTextureHandle,
-                    environmentTextureGuid);
-                if (environmentTextureHandle < 0 && !textureError.empty()) {
-                    AppendWarning(warnings, textureError);
-                }
-            }
-            lightingManager->SetEnvironmentIntensity(environmentIntensity);
-            lightingManager->SetEnvironmentRotation(environmentRotation);
-            lightingManager->SetEnvironmentEnabled(environmentEnabled);
-        }
-        if (graphics_ != nullptr) {
-            ToneMappingMode toneMappingMode =
-                graphics_->GetToneMappingMode();
-            float exposure = graphics_->GetExposure();
-            if (const JsonValue* toneMapping =
-                lighting.Find("toneMapping")) {
-                ParseToneMappingMode(
-                    toneMapping->string, toneMappingMode);
-            }
-            if (lighting.Find("exposure") != nullptr) {
-                ReadFloat(lighting, "exposure", exposure, error);
-            }
-            graphics_->SetToneMappingMode(toneMappingMode);
-            graphics_->SetExposure(exposure);
-            AntiAliasingMode antiAliasingMode =
-                graphics_->GetAntiAliasingMode();
-            if (const JsonValue* antiAliasing =
-                lighting.Find("antiAliasing")) {
-                ParseAntiAliasingMode(
-                    antiAliasing->string, antiAliasingMode);
-            }
-            bool ssaoEnabled = graphics_->IsSsaoEnabled();
-            bool bloomEnabled = graphics_->IsBloomEnabled();
-            float ssaoStrength = graphics_->GetSsaoStrength();
-            float bloomIntensity = graphics_->GetBloomIntensity();
-            float bloomThreshold = graphics_->GetBloomThreshold();
-            if (lighting.Find("ssaoEnabled") != nullptr) {
-                ReadBool(lighting, "ssaoEnabled", ssaoEnabled, error);
-            }
-            if (lighting.Find("ssaoStrength") != nullptr) {
-                ReadFloat(lighting, "ssaoStrength", ssaoStrength, error);
-            }
-            if (lighting.Find("bloomEnabled") != nullptr) {
-                ReadBool(lighting, "bloomEnabled", bloomEnabled, error);
-            }
-            if (lighting.Find("bloomIntensity") != nullptr) {
-                ReadFloat(lighting, "bloomIntensity", bloomIntensity, error);
-            }
-            if (lighting.Find("bloomThreshold") != nullptr) {
-                ReadFloat(lighting, "bloomThreshold", bloomThreshold, error);
-            }
-            graphics_->SetAntiAliasingMode(antiAliasingMode);
-            graphics_->SetSsaoEnabled(ssaoEnabled);
-            graphics_->SetSsaoStrength(ssaoStrength);
-            graphics_->SetBloomEnabled(bloomEnabled);
-            graphics_->SetBloomIntensity(bloomIntensity);
-            graphics_->SetBloomThreshold(bloomThreshold);
-        }
+        std::string settingsWarning; ApplySettingsFromJson(json, settingsWarning);
+        if (!settingsWarning.empty()) { AppendWarning(warnings, settingsWarning); }
     }
 
     // 古いSceneのライトが登録解除された後なので、読み込んだライトの枠を確定する。
@@ -3303,4 +3739,126 @@ bool SceneSerializer::Load(
         : std::string{};
     resultMessage = "Scene loaded: " + filePath + warnings;
     return true;
+}
+
+bool SceneSerializer::ApplySettingsFromJson(const std::string& json, std::string& resultMessage) const {
+    JsonValue root; std::string error, warnings; JsonParser parser(json);
+    if (!parser.Parse(root, error) || !ValidateDocument(root, error)) { resultMessage = error; return false; }
+    const JsonValue& lighting = *root.Find("lighting");
+    LightingMode lightingMode = LightingMode::Current;
+    float specularStrength = 1.0f;
+    float specularShininess = 32.0f;
+    if (const JsonValue* modeValue = lighting.Find("mode")) {
+        ParseLightingMode(modeValue->string, lightingMode);
+    }
+    ReadFloat(lighting, "specularStrength", specularStrength, error);
+    ReadFloat(lighting, "specularShininess", specularShininess, error);
+    if (graphics_ != nullptr && graphics_->GetLightingManager() != nullptr) {
+        LightingManager* lightingManager =
+            graphics_->GetLightingManager();
+        lightingManager->SetLightingMode(lightingMode);
+        lightingManager->SetSpecularStrength(specularStrength);
+        lightingManager->SetSpecularShininess(specularShininess);
+
+        // 環境光の項目がない旧Sceneでは、起動時に設定したIBLをそのまま使う。
+        bool environmentEnabled = lightingManager->IsEnvironmentEnabled();
+        float environmentIntensity =
+            lightingManager->GetEnvironmentIntensity();
+        float environmentRotation =
+            lightingManager->GetEnvironmentRotation();
+        AssetGuid environmentTextureGuid =
+            lightingManager->GetEnvironmentTextureGuid();
+        if (lighting.Find("environmentEnabled") != nullptr) {
+            ReadBool(
+                lighting,
+                "environmentEnabled",
+                environmentEnabled,
+                error);
+        }
+        if (lighting.Find("environmentIntensity") != nullptr) {
+            ReadFloat(
+                lighting,
+                "environmentIntensity",
+                environmentIntensity,
+                error);
+        }
+        if (lighting.Find("environmentRotation") != nullptr) {
+            ReadFloat(
+                lighting,
+                "environmentRotation",
+                environmentRotation,
+                error);
+        }
+        if (lighting.Find("environmentTextureGuid") != nullptr) {
+            ReadString(
+                lighting,
+                "environmentTextureGuid",
+                environmentTextureGuid,
+                error);
+            std::string textureError;
+            const int environmentTextureHandle =
+                environmentTextureGuid.empty() || assetManager_ == nullptr
+                ? -1
+                : assetManager_->LoadTexture(
+                    environmentTextureGuid, &textureError);
+            lightingManager->SetEnvironmentTextureAsset(
+                environmentTextureHandle,
+                environmentTextureGuid);
+            if (environmentTextureHandle < 0 && !textureError.empty()) {
+                AppendWarning(warnings, textureError);
+            }
+        }
+        lightingManager->SetEnvironmentIntensity(environmentIntensity);
+        lightingManager->SetEnvironmentRotation(environmentRotation);
+        lightingManager->SetEnvironmentEnabled(environmentEnabled);
+    }
+    if (graphics_ != nullptr) {
+        ToneMappingMode toneMappingMode =
+            graphics_->GetToneMappingMode();
+        float exposure = graphics_->GetExposure();
+        if (const JsonValue* toneMapping =
+            lighting.Find("toneMapping")) {
+            ParseToneMappingMode(
+                toneMapping->string, toneMappingMode);
+        }
+        if (lighting.Find("exposure") != nullptr) {
+            ReadFloat(lighting, "exposure", exposure, error);
+        }
+        graphics_->SetToneMappingMode(toneMappingMode);
+        graphics_->SetExposure(exposure);
+        AntiAliasingMode antiAliasingMode =
+            graphics_->GetAntiAliasingMode();
+        if (const JsonValue* antiAliasing =
+            lighting.Find("antiAliasing")) {
+            ParseAntiAliasingMode(
+                antiAliasing->string, antiAliasingMode);
+        }
+        bool ssaoEnabled = graphics_->IsSsaoEnabled();
+        bool bloomEnabled = graphics_->IsBloomEnabled();
+        float ssaoStrength = graphics_->GetSsaoStrength();
+        float bloomIntensity = graphics_->GetBloomIntensity();
+        float bloomThreshold = graphics_->GetBloomThreshold();
+        if (lighting.Find("ssaoEnabled") != nullptr) {
+            ReadBool(lighting, "ssaoEnabled", ssaoEnabled, error);
+        }
+        if (lighting.Find("ssaoStrength") != nullptr) {
+            ReadFloat(lighting, "ssaoStrength", ssaoStrength, error);
+        }
+        if (lighting.Find("bloomEnabled") != nullptr) {
+            ReadBool(lighting, "bloomEnabled", bloomEnabled, error);
+        }
+        if (lighting.Find("bloomIntensity") != nullptr) {
+            ReadFloat(lighting, "bloomIntensity", bloomIntensity, error);
+        }
+        if (lighting.Find("bloomThreshold") != nullptr) {
+            ReadFloat(lighting, "bloomThreshold", bloomThreshold, error);
+        }
+        graphics_->SetAntiAliasingMode(antiAliasingMode);
+        graphics_->SetSsaoEnabled(ssaoEnabled);
+        graphics_->SetSsaoStrength(ssaoStrength);
+        graphics_->SetBloomEnabled(bloomEnabled);
+        graphics_->SetBloomIntensity(bloomIntensity);
+        graphics_->SetBloomThreshold(bloomThreshold);
+    }
+    resultMessage = warnings; return true;
 }

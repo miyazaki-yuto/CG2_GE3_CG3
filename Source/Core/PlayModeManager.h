@@ -9,6 +9,7 @@ class AssetManager;
 class Graphics;
 class InputManager;
 class Scene;
+struct SceneNavigationState;
 
 // Editor用Sceneとゲーム実行用Sceneを分離して管理する。
 // Play開始時にJSONを介してSceneを複製し、停止時には複製を破棄する。
@@ -32,7 +33,11 @@ public:
         int defaultTextureHandle,
         std::string defaultTextureGuid);
 
-    bool StartPlay(Scene& editScene, std::string& resultMessage);
+    bool StartPlay(Scene& editScene, std::string& resultMessage, const std::string& playSnapshot = {},
+        std::shared_ptr<SceneNavigationState> navigation = nullptr);
+    // Call at frame start after Graphics::BeginDraw, before borrowing the active Scene.
+    bool ApplyPendingSceneChange(std::string& resultMessage, float unscaledDelta = 0);
+    void NotifyFramePresented();
     bool StopPlay(Scene& editScene, std::string& resultMessage);
 
     bool IsPlaying() const { return mode_ == Mode::Play; }
@@ -47,4 +52,5 @@ private:
     std::unique_ptr<Scene> playScene_;
     std::string editSceneSnapshot_;
     Mode mode_ = Mode::Edit;
+    std::string transitionPath_, transitionGuid_;
 };

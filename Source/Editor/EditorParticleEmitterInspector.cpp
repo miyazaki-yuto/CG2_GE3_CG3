@@ -1,4 +1,4 @@
-#include "Editor.h"
+﻿#include "Editor.h"
 #include "AssetManager.h"
 #include "EditorInspectorUtilities.h"
 #include "ParticleDrawer.h"
@@ -125,5 +125,7 @@ void Editor::DrawParticleEmitterInspector(ParticleEmitterComponent& emitter) {
             }
         }
     }
+    DrawAssetDropTarget(emitter,EditorAssetActions::Target::ParticleTexture);
+
 }
 #endif

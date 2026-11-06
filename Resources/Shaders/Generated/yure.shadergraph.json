@@ -1,0 +1,432 @@
+{
+  "comments": [],
+  "graphId": "4c884543-cc9f-4ea1-8f07-c70f1305d7b1",
+  "name": "NewShaderGraph",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "Color": {
+          "node": 11,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "画面効果出力",
+      "propertyId": "fc91b287-99cb-4045-b745-5d6a2794f70d",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "PostOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ScreenUV2",
+      "name": "画面UV",
+      "propertyId": "188cbd78-e20c-48d2-95f5-e214dd761882",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ScreenUV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "A": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor3",
+      "name": "元の画面",
+      "propertyId": "225e90a1-905c-46c5-9d9d-98c2242dcc0b",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "id": 4,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float4",
+      "name": "揺れ幅（ピクセル）",
+      "propertyId": "25370d47-da86-4414-b6d0-64a0227c487c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          3,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "波による画面のずれ幅。0で無効です。",
+        "displayName": "揺れ幅（ピクセル）",
+        "exposed": true,
+        "maximum": 32,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float5",
+      "name": "波の細かさ",
+      "propertyId": "02dc63ce-8740-4561-9ac4-59b381023e5f",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          24,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "波の密度。小さくすると大きなうねりになります。",
+        "displayName": "波の細かさ",
+        "exposed": true,
+        "maximum": 80,
+        "minimum": 1,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        24,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float6",
+      "name": "波の速度",
+      "propertyId": "b30a2b94-5f40-4686-a3b6-2ca6ae88b93a",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1.5,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "波の速さ。0で揺れを止めます。",
+        "displayName": "波の速度",
+        "exposed": true,
+        "maximum": 6,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1.5,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Time7",
+      "name": "ゲーム時間",
+      "propertyId": "2545915d-0643-4d11-95d1-66d32be49711",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Time",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 816
+    },
+    {
+      "function": {
+        "code": "float t=Time*Speed;\u000afloat2 wave=float2(sin(UV.y*Frequency+t*2),cos(UV.x*Frequency*.73-t*1.7));\u000areturn UV+wave*Amount/max(gGraphFrameSize.xy,1);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "揺れ幅",
+            "name": "Amount",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "密度",
+            "name": "Frequency",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "速度",
+            "name": "Speed",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "時間",
+            "name": "Time",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 1,
+        "subgraph": ""
+      },
+      "id": 8,
+      "inputs": {
+        "Amount": {
+          "node": 4,
+          "pin": "Value"
+        },
+        "Frequency": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Speed": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "Time": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL8",
+      "name": "熱気・水中のUV",
+      "propertyId": "6ce2dde1-e5e3-4d7f-8831-2c7a74d2d48e",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 240
+    },
+    {
+      "id": 9,
+      "inputs": {
+        "A": {
+          "node": 8,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor9",
+      "name": "揺れる画面を読む",
+      "propertyId": "78d4636c-8638-4fce-950d-2970f47237d6",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 10,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float10",
+      "name": "効果の強さ",
+      "propertyId": "5a73c238-6cea-4169-9d37-d47af91461f3",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1008
+    },
+    {
+      "id": 11,
+      "inputs": {
+        "A": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 9,
+          "pin": "Value"
+        },
+        "T": {
+          "node": 10,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Lerp11",
+      "name": "元の画面と混ぜる",
+      "propertyId": "8e523dba-cca2-4763-8d92-08c6ac0c5491",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Lerp",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": false,
+    "domain": 2,
+    "postScope": 0,
+    "twoSided": false
+  },
+  "version": 6
+}

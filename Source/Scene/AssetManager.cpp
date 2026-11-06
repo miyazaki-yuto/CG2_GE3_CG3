@@ -1,7 +1,15 @@
 #include "AssetManager.h"
+#include "ModelImport.h"
+#include "MaterialAssetService.h"
+#include "Source/Rendering/PostEffectService.h"
+#include "TeamWorkspace.h"
+#include "VisualScriptAuthoring.h"
+#include "CoauthorData.h"
 
 #include "Graphics.h"
 #include "Model.h"
+#include "SceneSerializer.h"
+#include "VisualScriptGraph.h"
 
 #include <Windows.h>
 #include <objbase.h>
@@ -67,6 +75,19 @@ const char* ToString(AssetType type) {
     case AssetType::Model: return "Model";
     case AssetType::Texture: return "Texture";
     case AssetType::Prefab: return "Prefab";
+    case AssetType::Scene: return "Scene";
+    case AssetType::Font: return "Font";
+    case AssetType::AssetGuide: return "AssetGuide";
+    case AssetType::Event: return "Event";
+    case AssetType::Starter: return "Starter";
+    case AssetType::TuningPreset: return "TuningPreset";
+    case AssetType::VisualScript: return "VisualScript";
+    case AssetType::ShaderGraph:
+        return "ShaderGraph";
+    case AssetType::PostStack:
+        return "PostStack";
+    case AssetType::Material:
+        return "Material";
     }
     return "Unknown";
 }
@@ -84,6 +105,31 @@ bool TryParseAssetType(const std::string& text, AssetType& type) {
         type = AssetType::Prefab;
         return true;
     }
+    if (text == "Scene") {
+        type = AssetType::Scene;
+        return true;
+    }
+    if (text == "Font") {
+        type = AssetType::Font;
+        return true;
+    }
+    if (text == "PostStack") {
+        type = AssetType::PostStack;
+        return true;
+    }
+    if (text == "ShaderGraph") {
+        type = AssetType::ShaderGraph;
+        return true;
+    }
+    if (text == "Material") {
+        type = AssetType::Material;
+        return true;
+    }
+    if(text=="AssetGuide"){type=AssetType::AssetGuide;return true;}
+    if(text=="Event"){type=AssetType::Event;return true;}
+    if(text=="Starter"){type=AssetType::Starter;return true;}
+    if(text=="TuningPreset"){type=AssetType::TuningPreset;return true;}
+    if(text=="VisualScript"){type=AssetType::VisualScript;return true;}
     return false;
 }
 
@@ -91,14 +137,38 @@ bool TryGetAssetTypeFromExtension(
     const std::filesystem::path& path,
     AssetType& type) {
     const std::string extension = ToLowerAscii(MakeUtf8FromPath(path.extension()));
+    const auto filename = ToLowerAscii(MakeUtf8FromPath(path.filename()));
+    for(const auto& [suffix,kind]:std::initializer_list<std::pair<const char*,AssetType>>{{".assetguide.json",AssetType::AssetGuide},{".event.json",AssetType::Event},{".starter.json",AssetType::Starter},{".tuning.json",AssetType::TuningPreset}})if(filename.ends_with(suffix)){type=kind;return true;}
+    if (filename.ends_with(".shadergraph.json") || filename.ends_with(".shadersubgraph.json")) {
+        type = AssetType::ShaderGraph;
+        return true;
+    }
+    if (extension == ".poststack") {
+        type = AssetType::PostStack;
+        return true;
+    }
+    if (extension == ".material") {
+        type = AssetType::Material;
+        return true;
+    }
     if (extension == ".obj" || extension == ".gltf" ||
-        extension == ".glb") {
+        extension == ".glb" || extension == ".fbx") {
         type = AssetType::Model;
         return true;
     }
+    if(extension==".vscript"){type=AssetType::VisualScript;return true;}
+    if (extension == ".ttf" || extension == ".otf") { type = AssetType::Font; return true; }
     if (extension == ".prefab") {
         type = AssetType::Prefab;
         return true;
+    }
+    if (extension == ".json") {
+        std::error_code ec; const auto size = std::filesystem::file_size(path, ec);
+        if (!ec && size <= 16u * 1024u * 1024u) {
+            std::ifstream stream(path, std::ios::binary); std::ostringstream data; data << stream.rdbuf(); std::string error;
+            if (stream && SceneSerializer::ValidateJson(data.str(), error)) { type = AssetType::Scene; return true; }
+        }
+        return false;
     }
     if (extension == ".png" || extension == ".jpg" ||
         extension == ".jpeg" || extension == ".bmp" ||
@@ -220,18 +290,18 @@ bool WriteMetaFile(
     const AssetGuid& guid,
     AssetType type,
     const LocalFingerprint& fingerprint) {
-    std::ofstream output(metaPath, std::ios::binary | std::ios::trunc);
-    if (!output.is_open()) {
-        return false;
+    VisualScriptJson::JsonValue meta = VisualScriptJson::Object();
+    std::string existing, error;
+    if (std::filesystem::exists(metaPath)) {
+        if (!VisualScriptAuthoring::ReadText(MakeUtf8FromPath(metaPath), existing, error) ||
+            !VisualScriptJson::JsonParser(existing).Parse(meta, error)) return false;
     }
-    output
-        << "{\n"
-        << "  \"guid\": \"" << guid << "\",\n"
-        << "  \"type\": \"" << ToString(type) << "\",\n"
-        << "  \"fileSize\": " << fingerprint.fileSize << ",\n"
-        << "  \"contentHash\": \"" << fingerprint.contentHash << "\"\n"
-        << "}\n";
-    return output.good();
+    meta.object["guid"] = VisualScriptJson::String(guid);
+    meta.object["type"] = VisualScriptJson::String(ToString(type));
+    meta.object["fileSize"] = VisualScriptJson::Number(static_cast<double>(fingerprint.fileSize));
+    meta.object["contentHash"] = VisualScriptJson::String(fingerprint.contentHash);
+    return VisualScriptAuthoring::WriteText(MakeUtf8FromPath(metaPath),
+        VisualScriptJson::Dump(meta, true) + "\n", error);
 }
 
 AssetGuid GenerateGuid() {
@@ -261,6 +331,7 @@ AssetGuid GenerateGuid() {
 
 } // namespace
 
+AssetManager::AssetManager() = default;
 AssetManager::~AssetManager() = default;
 
 bool AssetManager::Initialize(
@@ -282,11 +353,13 @@ bool AssetManager::Initialize(
         return false;
     }
 
+    graphics_->SetUIAssets(this);
     RefreshAssets();
     return true;
 }
 
 void AssetManager::RefreshAssets() {
+    ++revision_;
     assetsByGuid_.clear();
     guidByNormalizedPath_.clear();
     lastError_.clear();
@@ -296,6 +369,28 @@ void AssetManager::RefreshAssets() {
     if (!std::filesystem::is_directory(root, errorCode)) {
         return;
     }
+
+    // Content fingerprints are machine-local hints. Editing a texture must not
+    // rewrite its shared GUID sidecar on every team member's PC.
+    using TJ = TeamWorkspace::Json;
+    TJ fingerprintCache = TeamWorkspace::Object();
+    std::string cacheText, cacheError;
+    const auto key =
+        VisualScriptAuthoring::TextRevision(TeamWorkspace::Text(MakeAbsolutePath(root))).substr(8);
+    const auto cacheFile =
+        root.parent_path() / ".local" / "Editor" / ("AssetFingerprints-" + key + ".json");
+    if (VisualScriptAuthoring::ReadText(TeamWorkspace::Text(cacheFile), cacheText, cacheError)) {
+        TJ loaded;
+        if (VisualScriptJson::JsonParser(cacheText).Parse(loaded, cacheError) &&
+            loaded.type == TJ::Type::Object)
+            fingerprintCache = std::move(loaded);
+    }
+    const auto saveFingerprints = [&]() {
+        std::string ignored;
+        VisualScriptAuthoring::WriteText(TeamWorkspace::Text(cacheFile),
+                                         VisualScriptJson::Dump(fingerprintCache, true) + "\n",
+                                         ignored);
+    };
 
     struct OrphanMeta {
         std::filesystem::path metaPath;
@@ -328,6 +423,14 @@ void AssetManager::RefreshAssets() {
             continue;
         }
 
+        if (const auto* cached = fingerprintCache.Find(guid)) {
+            const auto *size = cached->Find("size"), *hash = cached->Find("hash");
+            if (size && hash && size->type == TJ::Type::Number && size->number >= 0 &&
+                hash->type == TJ::Type::String) {
+                fingerprint.fileSize = static_cast<std::uintmax_t>(size->number);
+                fingerprint.contentHash = hash->string;
+            }
+        }
         std::filesystem::path assetPath = iterator->path();
         assetPath.replace_extension();
         if (!std::filesystem::is_regular_file(assetPath, errorCode)) {
@@ -342,13 +445,13 @@ void AssetManager::RefreshAssets() {
             continue;
         }
 
-        // Assetの中身を編集してもGUIDは変えず、移動検出用ハッシュだけを更新する。
         LocalFingerprint currentFingerprint;
-        if (CalculateFingerprint(assetPath, currentFingerprint) &&
-            (currentFingerprint.fileSize != fingerprint.fileSize ||
-                currentFingerprint.contentHash != fingerprint.contentHash)) {
-            WriteMetaFile(
-                iterator->path(), guid, type, currentFingerprint);
+        if (CalculateFingerprint(assetPath, currentFingerprint)) {
+            auto entry = TeamWorkspace::Object();
+            entry.object = {
+                {"size", TeamWorkspace::Number(static_cast<double>(currentFingerprint.fileSize))},
+                {"hash", TeamWorkspace::String(currentFingerprint.contentHash)}};
+            fingerprintCache.object[guid] = std::move(entry);
         }
 
         AssetInfo info{ guid, type, MakeUtf8FromPath(MakeAbsolutePath(assetPath)) };
@@ -357,6 +460,7 @@ void AssetManager::RefreshAssets() {
     }
 
     if (orphans.empty()) {
+        saveFingerprints();
         return;
     }
 
@@ -418,6 +522,7 @@ void AssetManager::RefreshAssets() {
             break;
         }
     }
+    saveFingerprints();
 }
 
 AssetGuid AssetManager::ImportModel(
@@ -436,6 +541,17 @@ AssetGuid AssetManager::ImportPrefab(
     const std::string& filePath,
     std::string* errorMessage) {
     return ImportAsset(filePath, AssetType::Prefab, errorMessage);
+}
+
+std::vector<AssetInfo> AssetManager::GetAssets(AssetType type) const {
+    std::vector<AssetInfo> result;for(const auto& [guid,asset]:assetsByGuid_) { (void)guid;if(asset.type==type) { result.push_back(asset); } }
+    std::sort(result.begin(),result.end(),[](const auto& a,const auto& b) { return a.filePath<b.filePath; });return result;
+}
+AssetGuid AssetManager::ImportFont(const std::string& filePath,std::string* errorMessage) {
+    const auto guid=ImportAsset(filePath,AssetType::Font,errorMessage);if(!guid.empty()) { ++revision_; }return guid;
+}
+AssetGuid AssetManager::ImportScene(const std::string& filePath, std::string* errorMessage) {
+    return ImportAsset(filePath, AssetType::Scene, errorMessage);
 }
 
 AssetGuid AssetManager::ImportAsset(
@@ -471,6 +587,8 @@ AssetGuid AssetManager::ImportAsset(
         return {};
     }
 
+    if(static_cast<int>(expectedType)>=static_cast<int>(AssetType::AssetGuide)){std::string text,error;if(!VisualScriptAuthoring::ReadText(filePath,text,error)||!Coauthor::ValidateAsset(text,TypeName(expectedType),error)){SetError(error,errorMessage);return {};}}
+    if(expectedType==AssetType::VisualScript){VisualScriptGraph graph;std::string error;if(!graph.Load(filePath,error)){SetError(error,errorMessage);return {};}}
     const std::string pathKey = MakePathKey(path);
     const auto known = guidByNormalizedPath_.find(pathKey);
     if (known != guidByNormalizedPath_.end()) {
@@ -511,6 +629,7 @@ AssetGuid AssetManager::ImportAsset(
 
     AssetInfo info{ guid, expectedType, MakeUtf8FromPath(path) };
     assetsByGuid_[guid] = info;
+    ++revision_;
     guidByNormalizedPath_[pathKey] = guid;
     return guid;
 }
@@ -664,4 +783,64 @@ void AssetManager::SetError(
         *errorMessage = message;
     }
     OutputDebugStringA((message + "\n").c_str());
+}
+
+AssetGuid AssetManager::ImportVisualScript(const std::string& path, std::string* error) {
+    return ImportAsset(path, AssetType::VisualScript, error);
+}
+bool AssetManager::CreateMissingMeta(const std::string& filePath, std::string& error) {
+    AssetType type{};
+    if (!DetectType(filePath, type)) {
+        error = "Unsupported asset type.";
+        return false;
+    }
+    const std::filesystem::path path = MakePathFromUtf8(filePath);
+    const std::filesystem::path metaPath = MakeMetaPath(path);
+    std::error_code errorCode;
+    if (std::filesystem::exists(metaPath, errorCode)) {
+        error = "The .meta already exists.";
+        return false;
+    }
+    if (type == AssetType::VisualScript) {
+        VisualScriptGraph graph;
+        if (!graph.Load(filePath, error)) {
+            return false;
+        }
+    }
+    const AssetGuid guid = GenerateGuid();
+    LocalFingerprint fingerprint;
+    if (guid.empty() || !CalculateFingerprint(path, fingerprint) ||
+        !WriteMetaFile(metaPath, guid, type, fingerprint)) {
+        error = "The .meta could not be written.";
+        return false;
+    }
+    return true;
+}
+
+bool AssetManager::DetectType(const std::string& path, AssetType& type) {
+    if (std::filesystem::path(path).extension() == L".poststack") {
+        type = AssetType::PostStack;
+        return true;
+    }
+    return TryGetAssetTypeFromExtension(MakePathFromUtf8(path), type);
+}
+const char* AssetManager::TypeName(AssetType type){return ToString(type);}
+
+MaterialAssetService& AssetManager::Materials() {
+    if (!materials_)
+        materials_ = std::make_unique<MaterialAssetService>(this, graphics_);
+    return *materials_;
+}
+std::shared_ptr<Material> AssetManager::LoadMaterial(const std::string& guid, std::string* error) {
+    std::string message;
+    auto m = Materials().Instantiate(guid, message);
+    if (error)
+        *error = message;
+    return m;
+}
+
+Rendering::PostEffectService& AssetManager::Effects() {
+    if (!effects_)
+        effects_ = std::make_unique<Rendering::PostEffectService>(this, graphics_);
+    return *effects_;
 }

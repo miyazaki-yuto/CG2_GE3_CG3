@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CommonTypes.h"
 #include "RendererComponent.h"
@@ -35,6 +35,7 @@ public:
         const PrimitiveRendererComponent&) = delete;
 
     void Render() override;
+    int GetRenderOrder() const override;
     void RenderShadow(const Matrix4x4& lightViewProjection) override;
 
     PrimitiveType GetPrimitiveType() const { return primitiveType_; }
@@ -61,6 +62,9 @@ public:
         textureGuid_ = std::move(textureGuid);
     }
 
+    bool IsLightingEnabled() const { return lightingEnabled_; }
+    void SetLightingEnabled(bool enabled) { lightingEnabled_ = enabled; }
+
     Vector4& GetColor() { return color_; }
     const Vector4& GetColor() const { return color_; }
     void SetColor(const Vector4& color) { color_ = color; }
@@ -76,6 +80,7 @@ private:
     PrimitiveDrawer* primitiveDrawer_ = nullptr;
     PrimitiveType primitiveType_ = PrimitiveType::Triangle;
     int textureHandle_ = -1;
+    bool lightingEnabled_ = true;
     std::string textureGuid_;
 
     // 三角形を選んだときに使うローカル頂点。球の頂点はPrimitiveDrawerが共有する。

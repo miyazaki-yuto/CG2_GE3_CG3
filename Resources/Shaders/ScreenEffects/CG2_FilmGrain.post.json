@@ -1,0 +1,186 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_FilmGrain.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "enabled": false,
+  "featureId": "33f595d3-435c-4307-ab2b-e0ac18d9393b",
+  "graph": true,
+  "name": "CG2_FilmGrain",
+  "parameters": [
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 0.070000000298023224,
+      "displayName": "粒子の強さ",
+      "id": "469a2165-cfa6-44cd-8a1a-7375358817d3",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.070000000298023224,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "画面へ足す粒子の明るさ。0で無効です。",
+        "displayName": "粒子の強さ",
+        "exposed": true,
+        "maximum": 0.40000000596046448,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float5"
+      ],
+      "default": 1,
+      "displayName": "粒子サイズ",
+      "id": "227147b7-f6d4-4b5d-abb1-26245786ebcb",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "粒子1個のピクセル幅。解像度に追従します。",
+        "displayName": "粒子サイズ",
+        "exposed": true,
+        "maximum": 8,
+        "minimum": 1,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float6"
+      ],
+      "default": 24,
+      "displayName": "粒子の更新速度",
+      "id": "36ab49b6-0659-4312-89e5-68e306c8f6e0",
+      "name": "Parameter6",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          24,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "1秒間の変化回数。0で粒子を固定します。",
+        "displayName": "粒子の更新速度",
+        "exposed": true,
+        "maximum": 60,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float7"
+      ],
+      "default": 0,
+      "displayName": "カラー粒子",
+      "id": "632bc4ab-b646-4f78-9983-c5b63605d4b8",
+      "name": "Parameter7",
+      "offset": 48,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 3,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "OFFはモノクロ、ONはRGB別の粒子です。",
+        "displayName": "カラー粒子",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float10"
+      ],
+      "default": 1,
+      "displayName": "効果の強さ",
+      "id": "75ac622a-1cb4-4406-924c-f985da03666c",
+      "name": "Parameter10",
+      "offset": 64,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_FilmGrain.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "CG2_FilmGrain.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_FilmGrain.generated.VS.hlsl"
+}

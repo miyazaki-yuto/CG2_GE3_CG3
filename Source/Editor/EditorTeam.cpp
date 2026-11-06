@@ -1,0 +1,645 @@
+#include "Editor.h"
+#include <Windows.h>
+#include "AssetManager.h"
+#include "AssetCatalog.h"
+#include "CameraComponent.h"
+#include "DebugCamera.h"
+#include "Graphics.h"
+#include "Scene.h"
+#include "VisualScriptAuthoring.h"
+#include <algorithm>
+#include <chrono>
+#include <filesystem>
+#ifdef USE_IMGUI
+#include "externals/imgui/imgui.h"
+#endif
+namespace {
+using W = TeamWorkspace;
+using J = W::Json;
+double Now() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+double Num(const J& v, const char* name, double fallback) {
+    const auto* f = v.Find(name);
+    return f && f->type == J::Type::Number && std::isfinite(f->number) ? f->number : fallback;
+}
+J Vec(const Vector3& p) {
+    auto v = W::Array();
+    for (float n : {p.x, p.y, p.z})
+        v.array.push_back(W::Number(n));
+    return v;
+}
+Vector3 ReadVec(const J& v) {
+    Vector3 p{};
+    if (v.type == J::Type::Array && v.array.size() == 3) {
+        p.x = static_cast<float>(v.array[0].number);
+        p.y = static_cast<float>(v.array[1].number);
+        p.z = static_cast<float>(v.array[2].number);
+    }
+    return p;
+}
+J Points(const std::set<int>& points) {
+    auto a = W::Array();
+    for (int id : points)
+        a.array.push_back(W::Number(id));
+    return a;
+}
+void RestorePoints(VisualScriptComponent& script, const J& value) {
+    auto state = script.CaptureAuthoringState();
+    state.breakpoints.clear();
+    state.functionBreakpoints.clear();
+    const auto load = [](const J* a, std::set<int>& target) {
+        if (a && a->type == J::Type::Array)
+            for (const auto& f : a->array)
+                if (f.type == J::Type::Number && f.number > 0 && f.number < 2147483647 &&
+                    std::floor(f.number) == f.number)
+                    target.insert(static_cast<int>(f.number));
+    };
+    load(value.Find("main"), state.breakpoints);
+    if (const auto* functions = value.Find("functions"))
+        for (const auto& [id, points] : functions->object)
+            load(&points, state.functionBreakpoints[id]);
+    script.RestoreAuthoringState(state);
+}
+// Recovery copies must never replace a file created by another editor after
+// the path check. CREATE_NEW makes the no-overwrite condition atomic.
+bool WriteRecoveryCopy(const std::string& path, const std::string& text, std::string& error) {
+    std::error_code ec;
+    const auto destination = W::Path(path);
+    std::filesystem::create_directories(destination.parent_path(), ec);
+    if (ec) {
+        error = ec.message();
+        return false;
+    }
+    const auto file = CreateFileW(destination.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                  FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        error = "コピー先を新規作成できません (Win32 " + std::to_string(GetLastError()) + ")";
+        return false;
+    }
+    DWORD written = 0;
+    const bool ok =
+        WriteFile(file, text.data(), static_cast<DWORD>(text.size()), &written, nullptr) &&
+        written == text.size() && FlushFileBuffers(file);
+    const auto code = GetLastError();
+    CloseHandle(file);
+    if (!ok) {
+        std::filesystem::remove(destination, ec);
+        error = "退避コピーの保存に失敗 (Win32 " + std::to_string(code) + ")";
+        return false;
+    }
+    error.clear();
+    return true;
+}
+std::string Key(const std::string& path) {
+    return SceneNavigationState::PathKey(path);
+}
+} // namespace
+void Editor::InitializeTeamWorkspace(Scene& scene) {
+    if (!assetManager_)
+        return;
+    teamRoot_ = W::Text(
+        std::filesystem::absolute(W::Path(assetManager_->GetAssetRootDirectory())).parent_path());
+    std::string error;
+    teamLocal_ = W::Object();
+    if (!W::LoadLocal(teamRoot_, teamLocal_, error))
+        lastMessage_ = "個人設定を読み込めません。共有データは変更していません: " + error;
+    teamReady_ = true;
+#ifdef USE_IMGUI
+    LoadEditorCommandSettings();
+#endif
+    RestoreTeamSceneWorkspace(scene, documents_.ActiveGuid());
+    if (auto* doc = documents_.Find(documents_.ActiveGuid())) {
+        selectedGameObjectId_ = doc->selection;
+        if (documentViews_.contains(doc->guid))
+            visualScriptEditor_ = documentViews_.at(doc->guid);
+        if (uiDocumentViews_.contains(doc->guid))
+            uiEditorView_.RestoreView(uiDocumentViews_.at(doc->guid), doc->selection);
+        if (graphics_ && graphics_->GetEditorCamera() && doc->camera.valid) {
+            const auto& c = doc->camera;
+            graphics_->GetEditorCamera()->SetState(c.target, c.yaw, c.pitch, c.distance,
+                                                   c.orthographic, c.fov, c.nearClip, c.farClip);
+        }
+    }
+}
+void Editor::RestoreTeamSceneWorkspace(Scene& scene, const std::string& guid) {
+    if (!teamReady_)
+        return;
+    auto* doc = documents_.Find(guid);
+    if (!doc || !teamRestored_.insert(guid).second)
+        return;
+    const auto* scenes = teamLocal_.Find("scenes");
+    const auto* local = scenes ? scenes->Find(guid) : nullptr;
+    if (!local)
+        return;
+    const auto selection = Num(*local, "selection", 0);
+    doc->selection =
+        selection >= 0 && selection < 9007199254740992.0 ? static_cast<uint64_t>(selection) : 0;
+    if (!scene.FindGameObject(doc->selection))
+        doc->selection = 0;
+    if (const auto* c = local->Find("camera")) {
+        auto& view = doc->camera;
+        if (const auto* target = c->Find("target"))
+            view.target = ReadVec(*target);
+        view.yaw = static_cast<float>(Num(*c, "yaw", 0));
+        view.pitch = static_cast<float>(Num(*c, "pitch", 0.3));
+        view.distance = static_cast<float>((std::clamp)(Num(*c, "distance", 8), 0.01, 1000000.));
+        view.fov = static_cast<float>((std::clamp)(Num(*c, "fov", 0.45), 0.01, 3.));
+        view.nearClip = static_cast<float>((std::clamp)(Num(*c, "near", 0.1), 0.001, 1000.));
+        view.farClip = static_cast<float>(
+            (std::max)(Num(*c, "far", 1000), static_cast<double>(view.nearClip) + 1.));
+        const auto* ortho = c->Find("orthographic");
+        view.orthographic = ortho && ortho->boolean;
+        view.valid = true;
+    }
+    if (const auto* v = local->Find("ui")) {
+        auto& view = uiDocumentViews_[guid];
+        view.zoom = static_cast<float>((std::clamp)(Num(*v, "zoom", 1), 0.1, 4.));
+        view.panX = static_cast<float>(Num(*v, "x", 0));
+        view.panY = static_cast<float>(Num(*v, "y", 0));
+    }
+    if (const auto* v = local->Find("graph")) {
+        VisualScriptEditor::WorkspaceView view;
+        view.zoom = static_cast<float>((std::clamp)(Num(*v, "zoom", 1), 0.25, 2.));
+        view.x = static_cast<float>(Num(*v, "x", 0));
+        view.y = static_cast<float>(Num(*v, "y", 0));
+        view.mode = static_cast<int>(std::clamp(Num(*v, "mode", 0), 0., 2.));
+        documentViews_[guid].SetWorkspaceView(view);
+    }
+    if (const auto* scripts = local->Find("scripts"))
+        for (const auto& object : scene.GetGameObjects())
+            for (const auto& c : object->GetComponents())
+                if (auto* script = dynamic_cast<VisualScriptComponent*>(c.get())) {
+                    const auto id = object->GetAuthoringId() + ":";
+                    if (const auto* points = scripts->Find(id))
+                        RestorePoints(*script, *points);
+                }
+}
+void Editor::SaveTeamWorkspace(Scene& scene) {
+    if (!teamReady_ || isPlaying_ || scene.IsRuntimeUpdateEnabled() ||
+        scene.HasPendingDebugFrame() || prefabDocuments_.IsOpen())
+        return;
+    std::string error;
+    if (!CaptureComposition(scene, error)) {
+        lastMessage_ = error;
+        return;
+    }
+    auto& scenes = teamLocal_.object["scenes"];
+    scenes.type = J::Type::Object;
+    for (const auto& [guid, doc] : documents_.Documents())
+        if (doc.loaded) {
+            auto local = W::Object();
+            local.object["selection"] = W::Number(static_cast<double>(doc.selection));
+            if (doc.camera.valid) {
+                const auto& c = doc.camera;
+                auto camera = W::Object();
+                camera.object = {
+                    {"target", Vec(c.target)},     {"yaw", W::Number(c.yaw)},
+                    {"pitch", W::Number(c.pitch)}, {"distance", W::Number(c.distance)},
+                    {"fov", W::Number(c.fov)},     {"near", W::Number(c.nearClip)},
+                    {"far", W::Number(c.farClip)}, {"orthographic", W::Boolean(c.orthographic)}};
+                local.object["camera"] = std::move(camera);
+            }
+            const auto u = uiDocumentViews_.find(guid);
+            if (u != uiDocumentViews_.end()) {
+                auto v = W::Object();
+                v.object = {{"zoom", W::Number(u->second.zoom)},
+                            {"x", W::Number(u->second.panX)},
+                            {"y", W::Number(u->second.panY)}};
+                local.object["ui"] = std::move(v);
+            }
+            const auto g = documentViews_.find(guid);
+            if (g != documentViews_.end()) {
+                const auto view = g->second.GetWorkspaceView();
+                auto v = W::Object();
+                v.object = {{"zoom", W::Number(view.zoom)},
+                            {"x", W::Number(view.x)},
+                            {"y", W::Number(view.y)},
+                            {"mode", W::Number(view.mode)}};
+                local.object["graph"] = std::move(v);
+            }
+            // Store by persistent object identity, not by its current display name.
+            J serialized;
+            std::string ignored;
+            std::map<uint64_t, std::string> identities;
+            if (VisualScriptJson::JsonParser(doc.working).Parse(serialized, ignored))
+                if (const auto* objects = serialized.Find("gameObjects"))
+                    for (const auto& o : objects->array) {
+                        const auto *id = o.Find("id"), *identity = o.Find("authoringId");
+                        if (id && identity)
+                            identities[static_cast<uint64_t>(id->number)] = identity->string;
+                    }
+            auto scripts = W::Object();
+            for (const auto& [id, state] : doc.scripts) {
+                auto points = W::Object(), functions = W::Object();
+                points.object["main"] = Points(state.breakpoints);
+                for (const auto& [graph, values] : state.functionBreakpoints)
+                    functions.object[graph] = Points(values);
+                points.object["functions"] = std::move(functions);
+                scripts.object[identities[id] + ":" + std::string{}] = std::move(points);
+            }
+            local.object["scripts"] = std::move(scripts);
+            scenes.object[guid] = std::move(local);
+        }
+    if (!W::SaveLocal(teamRoot_, teamLocal_, error))
+        lastMessage_ = "個人設定の保存に失敗: " + error;
+}
+void Editor::PollTeamChanges(Scene& scene) {
+    std::string error;
+    if (!prefabDocuments_.IsOpen() && !CaptureComposition(scene, error)) {
+        lastMessage_ = error;
+        return;
+    }
+    teamChanges_.clear();
+    const auto add = [&](TeamChange change) {
+        change.revision =
+            VisualScriptAuthoring::TextRevision(change.external + "\n" + change.error);
+        const auto deferred = teamDeferred_.find(Key(change.path));
+        const bool held = deferred != teamDeferred_.end() && deferred->second == change.revision;
+        if (change.error.empty() && !change.dirty && !held && teamActionKey_.empty()) {
+            teamActionKey_ = Key(change.path);
+            teamActionRevision_ = change.revision;
+            teamReloadRequested_ = true;
+            teamAutomatic_ = true;
+        }
+        // Diff parsing is done on change polling, never in every ImGui frame.
+        change.localDiff = W::Compare(change.baseline, change.local);
+        change.externalDiff = W::Compare(change.baseline, change.external);
+        teamChanges_.push_back(std::move(change));
+    };
+    if (!prefabDocuments_.IsOpen())
+        for (const auto& [guid, doc] : documents_.Documents())
+            if (doc.loaded && documents_.HasExternalChange(guid)) {
+                TeamChange c;
+                c.kind = TeamChange::Kind::Scene;
+                c.guid = guid;
+                c.path = doc.path;
+                c.baseline = doc.diskText;
+                c.local = doc.working;
+                c.dirty = documents_.IsDirty(guid);
+                if (VisualScriptAuthoring::ReadText(c.path, c.external, c.error))
+                    SceneSerializer::ValidateJson(c.external, c.error);
+                add(std::move(c));
+            }
+    if (gameProject_.HasExternalChange()) {
+        TeamChange c;
+        c.kind = TeamChange::Kind::Project;
+        c.path = gameProject_.GetPath();
+        c.baseline = gameProject_.DiskText();
+        c.local = gameProject_.ToJson();
+        c.dirty = gameProject_.IsDirty();
+        if (VisualScriptAuthoring::ReadText(c.path, c.external, c.error)) {
+            GameProject candidate;
+            candidate.LoadJson(c.external, c.error);
+        }
+        add(std::move(c));
+    }
+    std::map<std::string, VisualScriptComponent::AuthoringState> scripts =
+        documents_.SharedScripts();
+    const auto include = [&](const VisualScriptComponent::AuthoringState& state) {
+        if (state.path.empty())
+            return;
+        const auto key = Key(state.path);
+        auto it = scripts.find(key);
+        if (it == scripts.end() || state.graph.ToJson() != state.savedGraphJson)
+            scripts[key] = state;
+    };
+    for (const auto& object : scene.GetGameObjects())
+        for (const auto& c : object->GetComponents())
+            if (auto* s = dynamic_cast<VisualScriptComponent*>(c.get()))
+                include(s->CaptureAuthoringState());
+    for (const auto& [guid, doc] : scriptAssets_.Documents()) {
+        (void)guid;
+        include(doc.component->CaptureAuthoringState());
+    }
+    for (const auto& [key, state] : scripts) {
+        (void)key;
+        if (!state.baselineKnown)
+            continue;
+        TeamChange c;
+        c.kind = TeamChange::Kind::Script;
+        c.guid = state.guid;
+        c.path = state.path;
+        c.baseline = state.baselineFileText;
+        c.local = state.graph.ToJson();
+        c.dirty = c.local != state.savedGraphJson;
+        const bool read = VisualScriptAuthoring::ReadText(c.path, c.external, c.error);
+        if (read && state.baselineExists && c.external == c.baseline)
+            continue;
+        VisualScriptGraph graph;
+        if (read)
+            VisualScriptAuthoring::DeserializeGraph(c.external, graph, c.error);
+        add(std::move(c));
+    }
+    if (auto* doc = prefabDocuments_.Active(); doc && prefabManager_) {
+        TeamChange c;
+        c.kind = TeamChange::Kind::Prefab;
+        c.guid = doc->guid;
+        c.path = doc->path;
+        c.dirty = prefabDocuments_.LocallyDirty(scene, *prefabManager_);
+        prefabDocuments_.Capture(scene, *prefabManager_, error);
+        c.local = doc->working;
+        c.baseline = doc->savedModel;
+        if (VisualScriptAuthoring::ReadText(c.path, c.external, c.error) &&
+            VisualScriptAuthoring::TextRevision(c.external) == doc->diskRevision)
+            return;
+        if (c.error.empty())
+            SceneSerializer::ValidateJson(c.external, c.error);
+        add(std::move(c));
+    }
+}
+bool Editor::ProcessTeamFrame(Scene& scene) {
+#ifdef USE_IMGUI
+    if (!teamReady_ || !compositionEnabled_ || isPlaying_ || scene.IsRuntimeUpdateEnabled() ||
+        scene.HasPendingDebugFrame() || transformGizmoActive_ || uiEditorView_.Active() ||
+        ImGui::IsAnyItemActive())
+        return false;
+    const auto now = Now();
+    if (teamValidateRequested_) {
+        teamValidateRequested_ = false;
+        teamReport_ = W::ValidateProject(teamRoot_);
+        teamShow_ = true;
+        lastMessage_ =
+            teamReport_.Ok()
+                ? "共有データの検証が完了しました。"
+                : "共有データに修正が必要な項目があります。チーム開発画面を確認してください。";
+    }
+    bool changed = false;
+    if (teamReloadRequested_ || teamCopyRequested_) {
+        const bool reload = std::exchange(teamReloadRequested_, false),
+                   copy = std::exchange(teamCopyRequested_, false);
+        const auto key = std::exchange(teamActionKey_, {});
+        const auto revision = std::exchange(teamActionRevision_, {});
+        auto found = std::find_if(teamChanges_.begin(), teamChanges_.end(),
+                                  [&](const auto& c) { return Key(c.path) == key; });
+        if (found != teamChanges_.end()) {
+            auto c = *found;
+            std::string external, error;
+            const bool automatic = std::exchange(teamAutomatic_, false);
+            bool editedSincePoll = false;
+            if (automatic) {
+                if (c.kind == TeamChange::Kind::Scene) {
+                    if (!prefabDocuments_.IsOpen())
+                        CaptureComposition(scene, error);
+                    editedSincePoll = documents_.IsDirty(c.guid);
+                } else if (c.kind == TeamChange::Kind::Project)
+                    editedSincePoll = gameProject_.IsDirty();
+                else if (c.kind == TeamChange::Kind::Prefab)
+                    editedSincePoll =
+                        prefabManager_ && prefabDocuments_.LocallyDirty(scene, *prefabManager_);
+                else {
+                    for (const auto& object : scene.GetGameObjects())
+                        for (const auto& component : object->GetComponents())
+                            if (const auto* script =
+                                    dynamic_cast<VisualScriptComponent*>(component.get());
+                                script && Key(script->GetScriptPath()) == key &&
+                                script->IsGraphDirty())
+                                editedSincePoll = true;
+                    for (const auto& [id, doc] : scriptAssets_.Documents()) {
+                        (void)id;
+                        if (Key(doc.path) == key && doc.component->IsGraphDirty())
+                            editedSincePoll = true;
+                    }
+                    for (const auto& [id, state] : documents_.SharedScripts()) {
+                        (void)id;
+                        if (Key(state.path) == key && state.graph.ToJson() != state.savedGraphJson)
+                            editedSincePoll = true;
+                    }
+                }
+            }
+            const bool read = VisualScriptAuthoring::ReadText(c.path, external, error);
+            const auto current = VisualScriptAuthoring::TextRevision(external + "\n" + error);
+            if (reload && (editedSincePoll || !read || current != revision || !c.error.empty())) {
+                lastMessage_ =
+                    "外部ファイルが再変更されたか、読み取りに失敗しました。変更一覧を更新します。";
+                teamDeferred_[key] = c.revision;
+            } else if (copy) {
+                const std::string path = teamCopyPath_.data();
+                std::error_code ec;
+                AssetType type{};
+                const auto extension = W::Path(c.path).extension();
+                if (!assetManager_->IsAssetPathAllowed(path) ||
+                    W::Path(path).extension() != extension ||
+                    std::filesystem::exists(W::Path(path), ec) ||
+                    std::filesystem::exists(W::Path(path + ".meta"), ec) || ec)
+                    lastMessage_ =
+                        "Resources内の未使用の保存先を指定してください（元と同じ拡張子）。";
+                else if (WriteRecoveryCopy(path, W::SharedDocument(c.local), error)) {
+                    if (c.kind == TeamChange::Kind::Project)
+                        lastMessage_ = "構成の退避コピーを保存しました: " + path;
+                    else if (AssetManager::DetectType(path, type) &&
+                             !assetManager_->Import(path, type, &error).empty())
+                        lastMessage_ =
+                            "編集内容を別名保存しました。外部版は変更していません: " + path;
+                    else
+                        lastMessage_ = "コピーは保存しましたが登録に失敗しました: " + error;
+                } else
+                    lastMessage_ = error;
+            } else if (reload) {
+                if (c.kind == TeamChange::Kind::Scene) {
+                    if (!prefabDocuments_.IsOpen() && c.guid == documents_.ActiveGuid()) {
+                        pendingCompositionGuid_ = c.guid;
+                        pendingDiscardScene_ = true;
+                        changed = true;
+                    } else if (!prefabDocuments_.IsOpen() &&
+                               documents_.ReloadInactive(c.guid, error)) {
+                        documentViews_.erase(c.guid);
+                        changed = true;
+                    }
+                } else if (c.kind == TeamChange::Kind::Project) {
+                    GameProject staged;
+                    if (staged.Load(c.path, error)) {
+                        gameProject_ = std::move(staged);
+                        changed = true;
+                    }
+                } else if (c.kind == TeamChange::Kind::Script) {
+                    if (documents_.ReloadSharedScript(scene, c.path, error, true) &&
+                        scriptAssets_.ReloadExternal(c.path, error)) {
+                        visualScriptEditor_ = VisualScriptEditor{};
+                        for (const auto& [id, doc] : documents_.Documents())
+                            if (doc.scriptKeys.contains(Key(c.path)))
+                                documentViews_.erase(id);
+                        const bool liveAffected = std::any_of(
+                            scene.GetGameObjects().begin(), scene.GetGameObjects().end(),
+                            [&](const auto& object) {
+                                const auto* script =
+                                    object->template GetComponent<VisualScriptComponent>();
+                                return script && Key(script->GetScriptPath()) == Key(c.path);
+                            });
+                        if (liveAffected)
+                            history_.Clear();
+                        changed = true;
+                    }
+                } else if (prefabManager_ &&
+                           prefabDocuments_.Reload(scene, *prefabManager_, error)) {
+                    history_ = prefabDocuments_.Active()->history;
+                    selectedGameObjectId_ = prefabDocuments_.Active()->selection;
+                    visualScriptEditor_ = VisualScriptEditor{};
+                    changed = true;
+                }
+                if (!error.empty()) {
+                    lastMessage_ = error;
+                    teamDeferred_[key] = c.revision;
+                } else
+                    lastMessage_ =
+                        "外部の変更を取り込みました。対象の古いUndo履歴をリセットしました。";
+            }
+        }
+        teamPollRequested_ = true;
+    }
+    if (teamPollRequested_ || now >= teamNextPoll_) {
+        teamPollRequested_ = false;
+        teamNextPoll_ = now + 2.;
+        PollTeamChanges(scene);
+    }
+    if (now >= teamNextSave_) {
+        teamNextSave_ = now + 2.;
+        SaveTeamWorkspace(scene);
+    }
+    return changed;
+#else
+    (void)scene;
+    return false;
+#endif
+}
+void Editor::DrawTeamWorkspace(Scene& scene) {
+#ifdef USE_IMGUI
+    (void)scene;
+    if (!teamReady_)
+        return;
+    if (!teamChanges_.empty()) {
+        ImGui::SetNextWindowSize(ImVec2(400, 0), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("外部の変更###Team Notifications", nullptr,
+                         ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::Text("変更された共有ファイル: %zu", teamChanges_.size());
+            if (ImGui::Button("比較・取り込みを開く###OpenTeamChanges"))
+                teamShow_ = true;
+        }
+        ImGui::End();
+    }
+    // Small launcher is always available, including when there are no conflicts.
+    if (ImGui::Begin("チーム開発###Team Workspace")) {
+        if (ImGui::Button("外部変更を確認###ScanTeamChanges")) {
+            teamPollRequested_ = true;
+            teamShow_ = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("共有データを一括検証###ValidateTeamProject")) {
+            teamValidateRequested_ = true;
+            teamShow_ = true;
+        }
+        ImGui::TextDisabled("個人設定: .local/Editor/ （Gitの共有対象外）");
+        if (teamShow_) {
+            ImGui::SeparatorText("外部変更");
+            if (teamChanges_.empty())
+                ImGui::TextUnformatted("取り込み待ちの変更はありません。");
+            for (const auto& change : teamChanges_) {
+                const auto key = Key(change.path);
+                const auto caption =
+                    (change.error.empty() ? (change.dirty ? "競合: " : "更新: ") : "読込エラー: ") +
+                    W::PortablePath(change.path);
+                if (ImGui::Selectable((caption + "###" + key).c_str(), teamSelected_ == key))
+                    teamSelected_ = key;
+            }
+            auto selected =
+                std::find_if(teamChanges_.begin(), teamChanges_.end(),
+                             [&](const auto& c) { return Key(c.path) == teamSelected_; });
+            if (selected == teamChanges_.end() && !teamChanges_.empty())
+                selected = teamChanges_.begin();
+            if (selected != teamChanges_.end()) {
+                const auto& c = *selected;
+                teamSelected_ = Key(c.path);
+                ImGui::TextWrapped("%s", c.path.c_str());
+                if (!c.error.empty())
+                    ImGui::TextWrapped("外部版は読み込めません: %s", c.error.c_str());
+                ImGui::BeginDisabled(isPlaying_);
+                if (ImGui::Button("自分の編集を別名保存...###TeamSaveCopy")) {
+                    teamCopyKey_ = teamSelected_;
+                    const auto source = W::Path(c.path);
+                    const auto path =
+                        W::Text(source.parent_path() / (source.stem().wstring() + L"_LocalCopy" +
+                                                        source.extension().wstring()));
+                    teamCopyPath_.fill(0);
+                    std::copy_n(path.data(), (std::min)(path.size(), teamCopyPath_.size() - 1),
+                                teamCopyPath_.data());
+                    ImGui::OpenPopup("編集の退避コピー###TeamCopy");
+                }
+                ImGui::SameLine();
+                ImGui::BeginDisabled(!c.error.empty());
+                if (ImGui::Button("外部の内容へ読み替え...###TeamReload")) {
+                    teamConfirmReload_ = true;
+                    ImGui::OpenPopup("外部版を取り込む###TeamReloadConfirm");
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::Button("保留###TeamDefer")) {
+                    teamDeferred_[teamSelected_] = c.revision;
+                    lastMessage_ = "自動取り込みを保留しました。現在の編集を維持します。";
+                }
+                ImGui::EndDisabled();
+                if (ImGui::BeginPopupModal("外部版を取り込む###TeamReloadConfirm", nullptr,
+                                           ImGuiWindowFlags_AlwaysAutoResize)) {
+                    ImGui::TextWrapped("%s", c.path.c_str());
+                    ImGui::TextWrapped(
+                        "このファイルに対応する未保存の編集を外部版へ置き換えます。スクリプトは同じファイルを使うシーンにも反映します。先に別名保存して退避できます。");
+                    if (ImGui::Button("取り込む###ConfirmTeamReload")) {
+                        teamActionKey_ = teamSelected_;
+                        teamActionRevision_ = c.revision;
+                        teamReloadRequested_ = true;
+                        teamAutomatic_ = false;
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("キャンセル###CancelTeamReload"))
+                        ImGui::CloseCurrentPopup();
+                    ImGui::EndPopup();
+                }
+                if (ImGui::BeginPopupModal("編集の退避コピー###TeamCopy", nullptr,
+                                           ImGuiWindowFlags_AlwaysAutoResize)) {
+                    ImGui::SetNextItemWidth(540);
+                    ImGui::InputText("保存先###TeamCopyPath", teamCopyPath_.data(),
+                                     teamCopyPath_.size());
+                    if (ImGui::Button("コピーを保存###ConfirmTeamCopy")) {
+                        teamActionKey_ = teamCopyKey_;
+                        teamActionRevision_ = c.revision;
+                        teamCopyRequested_ = true;
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("キャンセル###CancelTeamCopy"))
+                        ImGui::CloseCurrentPopup();
+                    ImGui::EndPopup();
+                }
+                if (ImGui::CollapsingHeader("自分の変更（読み込み時 → 編集中）###TeamLocalDiff",
+                                            ImGuiTreeNodeFlags_DefaultOpen))
+                    for (const auto& d : c.localDiff) {
+                        ImGui::TextWrapped("%s\n  %s → %s", d.path.c_str(), d.before.c_str(),
+                                           d.after.c_str());
+                    }
+                if (ImGui::CollapsingHeader("外部の変更（読み込み時 → 外部版）###TeamExternalDiff",
+                                            ImGuiTreeNodeFlags_DefaultOpen))
+                    for (const auto& d : c.externalDiff) {
+                        ImGui::TextWrapped("%s\n  %s → %s", d.path.c_str(), d.before.c_str(),
+                                           d.after.c_str());
+                    }
+            }
+            ImGui::SeparatorText("保存済みファイルの検証結果");
+            ImGui::Text("検査ファイル: %zu / 指摘: %zu", teamReport_.files,
+                        teamReport_.issues.size());
+            ImGui::BeginChild("TeamValidation", ImVec2(0, 220), true);
+            for (const auto& issue : teamReport_.issues)
+                ImGui::TextWrapped("[%s] %s\n%s", issue.severity.c_str(), issue.path.c_str(),
+                                   issue.message.c_str());
+            ImGui::EndChild();
+        }
+    }
+    ImGui::End();
+#else
+    (void)scene;
+#endif
+}
+
+void Editor::SavePersonalWorkspace(Scene& scene) {
+    SaveTeamWorkspace(scene);
+}

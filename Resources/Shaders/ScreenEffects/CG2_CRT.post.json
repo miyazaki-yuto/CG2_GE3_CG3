@@ -1,0 +1,389 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_CRT.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "enabled": false,
+  "featureId": "e9e78883-f415-4d67-acba-8bf473f3971c",
+  "graph": true,
+  "name": "CG2_CRT",
+  "parameters": [
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 0.11999999731779099,
+      "displayName": "画面の湾曲",
+      "id": "56bdd2a1-098e-4877-bd56-8c16f0455cc6",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.11999999731779099,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "ブラウン管の丸み。0で湾曲しません。",
+        "displayName": "画面の湾曲",
+        "exposed": true,
+        "maximum": 0.5,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float5"
+      ],
+      "default": 360,
+      "displayName": "走査線の本数",
+      "id": "80ac81df-bf1b-446b-a4f0-3bd5197f047d",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          360,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "横方向の走査線。画面解像度の半分までに自動制限します。",
+        "displayName": "走査線の本数",
+        "exposed": true,
+        "maximum": 1080,
+        "minimum": 32,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float6"
+      ],
+      "default": 0.20000000298023224,
+      "displayName": "走査線の強さ",
+      "id": "6015cec5-0f91-4926-b0aa-33b3ccbf1b14",
+      "name": "Parameter6",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.20000000298023224,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "走査線の暗さ。0で走査線を消します。",
+        "displayName": "走査線の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float7"
+      ],
+      "default": 0.11999999731779099,
+      "displayName": "RGBマスク",
+      "id": "7a27afae-544e-4ac7-8069-61782c5d7563",
+      "name": "RGB",
+      "offset": 48,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.11999999731779099,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "縦方向のRGB蛍光体マスクの強さ。",
+        "displayName": "RGBマスク",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float8"
+      ],
+      "default": 0.34999999403953552,
+      "displayName": "周辺の暗さ",
+      "id": "20112c13-623b-4113-8c18-fbef0d414f55",
+      "name": "Parameter8",
+      "offset": 64,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.34999999403953552,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "画面の端を暗くします。",
+        "displayName": "周辺の暗さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float9"
+      ],
+      "default": 0.014999999664723873,
+      "displayName": "ノイズ",
+      "id": "0d46d51f-1901-4e8e-9da8-4bbe90226126",
+      "name": "Parameter9",
+      "offset": 80,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.014999999664723873,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "時間で変化する微細なノイズ。0で停止します。",
+        "displayName": "ノイズ",
+        "exposed": true,
+        "maximum": 0.20000000298023224,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float10"
+      ],
+      "default": 0.014999999664723873,
+      "displayName": "ちらつき",
+      "id": "6efafaa4-6651-4468-aa1d-e2f28c83b208",
+      "name": "Parameter10",
+      "offset": 96,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.014999999664723873,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "画面全体の明るさの揺れ。0で停止します。",
+        "displayName": "ちらつき",
+        "exposed": true,
+        "maximum": 0.15000000596046448,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float11"
+      ],
+      "default": 1,
+      "displayName": "演出速度",
+      "id": "a1a68406-a293-4431-b6aa-87c77f202afd",
+      "name": "Parameter11",
+      "offset": 112,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "ノイズとちらつきの速さ。0で止めます。",
+        "displayName": "演出速度",
+        "exposed": true,
+        "maximum": 3,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float12"
+      ],
+      "default": 1,
+      "displayName": "明るさ",
+      "id": "465dd118-5563-43e0-b335-60b1c5525794",
+      "name": "Parameter12",
+      "offset": 128,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "CRT加工後の明るさ。",
+        "displayName": "明るさ",
+        "exposed": true,
+        "maximum": 2,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Color13"
+      ],
+      "default": [
+        0.95999997854232788,
+        1,
+        0.95999997854232788,
+        1
+      ],
+      "displayName": "蛍光体の色",
+      "id": "a1568b23-0891-48e0-a911-4a5077611b53",
+      "name": "Parameter13",
+      "offset": 144,
+      "type": "color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.95999997854232788,
+          1,
+          0.95999997854232788,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "白なら元の色を保ちます。",
+        "displayName": "蛍光体の色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float20"
+      ],
+      "default": 1,
+      "displayName": "効果の強さ",
+      "id": "91ad8625-bc92-4aa9-8cff-e13ee2a82881",
+      "name": "Parameter20",
+      "offset": 160,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_CRT.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "CG2_CRT.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_CRT.generated.VS.hlsl"
+}

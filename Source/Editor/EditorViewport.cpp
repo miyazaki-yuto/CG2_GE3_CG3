@@ -1,7 +1,10 @@
 #include "Editor.h"
+#include "EditorCommands.h"
 
 #include "Graphics.h"
 #include "Scene.h"
+#include "InputManager.h"
+#include "GameSession.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -10,6 +13,8 @@
 #include "externals/imgui/imgui.h"
 
 void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
+    bool pointerAreaAvailable = false;
+    RECT pointerArea{};
     viewportVisible_ = false;
     viewportHovered_ = false;
     transformGizmoHovered_ = false;
@@ -23,8 +28,13 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
         !hasViewportMode_ || lastViewportWasPlay_ != isPlaying;
     hasViewportMode_ = true;
     lastViewportWasPlay_ = isPlaying;
+    // SetNextWindowFocus alone loses to a tab that was added later in the same frame, so
+    // bring the Scene View forward the way the layout reset does.
+    if (modeChanged && !isPlaying) {
+        focusSceneViewRequested_ = true;
+    }
 
-    const auto drawViewportWindow = [this, &scene, modeChanged](
+    const auto drawViewportWindow = [this, &scene, modeChanged, &pointerAreaAvailable, &pointerArea](
         const char* title,
         bool activeView,
         bool isSceneView,
@@ -63,7 +73,7 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                             static_cast<float>(textureHeight)
                     };
                     ImGui::Image(
-                        reinterpret_cast<ImTextureID>(
+                        static_cast<ImTextureID>(
                             static_cast<uintptr_t>(textureId)),
                         ImVec2(
                             static_cast<float>(viewportWidth_),
@@ -72,7 +82,19 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                         uvMax);
                     const ImVec2 imageMin = ImGui::GetItemRectMin();
                     const bool imageHovered = ImGui::IsItemHovered();
+                    if (!isSceneView && activeView && !scene.GetGameSession()->IsPaused()) {
+                        const auto origin = ImGui::GetMainViewport()->Pos;
+                        pointerArea = {static_cast<LONG>(imageMin.x-origin.x),static_cast<LONG>(imageMin.y-origin.y),static_cast<LONG>(imageMin.x-origin.x+viewportWidth_),static_cast<LONG>(imageMin.y-origin.y+viewportHeight_)};
+                        pointerAreaAvailable = true;
+                    }
+                    if(isSceneView)DrawAssetViewportDrop(scene,imageMin.x,imageMin.y,static_cast<float>(viewportWidth_),static_cast<float>(viewportHeight_));
                     viewportVisible_ = true;
+                    const ImVec2 pointer = ImGui::GetMousePos();
+                    const auto mapping = UILayout::Map(scene, static_cast<float>(viewportWidth_),
+                                                       static_cast<float>(viewportHeight_));
+                    uiCanvasPointer_ =
+                        mapping.ToCanvas(pointer.x - imageMin.x, pointer.y - imageMin.y);
+                    uiCanvasLogicalSize_ = mapping.logical;
 
                     bool gizmoControlHovered = false;
                     if (isSceneView) {
@@ -90,16 +112,19 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                         ImGui::PushStyleVar(
                             ImGuiStyleVar_FramePadding, ImVec2(7.0f, 4.0f));
                         ImGui::PushStyleColor(
-                            ImGuiCol_FrameBg, ImVec4(0.08f, 0.09f, 0.12f, 0.88f));
-                        ImGui::PushStyleColor(
                             ImGuiCol_FrameBgHovered,
-                            ImVec4(0.14f, 0.16f, 0.21f, 0.95f));
+                            ImGui::GetStyleColorVec4(ImGuiCol_ButtonHovered));
                         ImGui::Checkbox("ギズモ###Gizmos", &showSceneGizmos_);
                         gizmoControlHovered =
                             ImGui::IsItemHovered() || ImGui::IsItemActive();
+                        ImGui::SameLine();
+                        ImGui::Checkbox("グリッド###SceneGrid", &showSceneGrid_);
+                        gizmoControlHovered = gizmoControlHovered || ImGui::IsItemHovered() || ImGui::IsItemActive();
                         const auto drawModeButton =
                             [this, &gizmoControlHovered](
-                                const char* label,
+                                const char* name,
+                                const char* command,
+                                const char* id,
                                 TransformGizmoOperation operation) {
                                 ImGui::SameLine();
                                 const bool selected =
@@ -107,12 +132,15 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                                 if (selected) {
                                     ImGui::PushStyleColor(
                                         ImGuiCol_Button,
-                                        ImVec4(
-                                            0.18f, 0.42f, 0.68f, 0.96f));
+                                        ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
                                 }
                                 ImGui::BeginDisabled(
                                     transformGizmoActive_);
-                                if (ImGui::Button(label)) {
+                                const std::string keys =
+                                    EditorCommands::Get().Commands().KeyText(command);
+                                const std::string label = std::string(name) +
+                                    (keys.empty() ? "" : " (" + keys + ")") + "###" + id;
+                                if (ImGui::Button(label.c_str())) {
                                     transformGizmoOperation_ = operation;
                                 }
                                 gizmoControlHovered =
@@ -125,13 +153,13 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                                 }
                             };
                         drawModeButton(
-                            "移動 (G)###MoveGizmo",
+                            "移動", "gizmo.translate", "MoveGizmo",
                             TransformGizmoOperation::Translate);
                         drawModeButton(
-                            "回転 (R)###RotateGizmo",
+                            "回転", "gizmo.rotate", "RotateGizmo",
                             TransformGizmoOperation::Rotate);
                         drawModeButton(
-                            "拡縮 (S)###ScaleGizmo",
+                            "拡縮", "gizmo.scale", "ScaleGizmo",
                             TransformGizmoOperation::Scale);
                         ImGui::SameLine();
                         const char* spaceLabel =
@@ -152,7 +180,7 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                             ImGui::IsItemHovered() ||
                             ImGui::IsItemActive();
                         ImGui::EndDisabled();
-                        ImGui::PopStyleColor(2);
+                        ImGui::PopStyleColor();
                         ImGui::PopStyleVar();
 
                         // Scene View上のモデルを左クリックで選択する。
@@ -172,10 +200,10 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                         }
                     }
                     viewportHovered_ =
-                        imageHovered &&
-                        !gizmoControlHovered &&
-                        !transformGizmoHovered_ &&
-                        !transformGizmoActive_;
+                        imageHovered && !gizmoControlHovered && !transformGizmoHovered_ &&
+                        !transformGizmoActive_ &&
+                        (isSceneView ||
+                         mapping.content.Contains(pointer.x - imageMin.x, pointer.y - imageMin.y));
                 }
             } else {
                 ImGui::SetCursorPos(ImVec2(16.0f, 16.0f));
@@ -197,5 +225,6 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
         isPlaying,
         false,
         "再生するとゲームカメラが表示されます。");
+    if (inputManager_) inputManager_->SetPointerCaptureArea(pointerAreaAvailable,pointerArea);
 }
 #endif

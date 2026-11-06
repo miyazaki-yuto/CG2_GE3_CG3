@@ -1,4 +1,5 @@
 #include "PrimitiveDrawer.h"
+#include "Source/Rendering/RenderDevice.h"
 
 #include "DebugCamera.h"
 #include "DirectXCommon.h"
@@ -15,13 +16,13 @@ namespace {
 DynamicBufferAllocation AllocateMaterialData(
     DirectXCommon* dxCommon,
     const Vector4& color,
-    const UVTransform& uvTransform) {
+    const UVTransform& uvTransform, bool lightingEnabled) {
     DynamicBufferAllocation allocation = dxCommon->AllocateDynamicBuffer(
         sizeof(MaterialConstants), D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
     auto* material = static_cast<MaterialConstants*>(allocation.cpuAddress);
     *material = {};
     material->color = { color.x, color.y, color.z, color.w };
-    material->enableLighting = 1;
+    material->enableLighting = lightingEnabled ? 1 : 0;
     material->uvTransform = MakeUVTransformMatrix(uvTransform);
     // プリミティブにはMTLがないため、白いKsとシーン共通のShininessを使う。
     material->specularColor = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -183,7 +184,9 @@ void PrimitiveDrawer::SetCommonDrawState(
     commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
     commandList->SetGraphicsRootSignature(rootSignature_.Get());
     commandList->SetPipelineState(
-        pipelineStates_[GetBlendModeIndex(blendMode)].Get());
+        Rendering::CurrentDrawPipelines().objects[GetBlendModeIndex(blendMode)]
+            ? Rendering::CurrentDrawPipelines().objects[GetBlendModeIndex(blendMode)]
+            : pipelineStates_[GetBlendModeIndex(blendMode)].Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     // 全描画クラスで共有する平行光源を、ルートパラメータ3（b2）へ設定する。
     commandList->SetGraphicsRootConstantBufferView(
@@ -201,6 +204,7 @@ void PrimitiveDrawer::SetCommonDrawState(
         6, textureManager_->GetSrvHandleGPU(environmentTextureHandle));
     commandList->SetGraphicsRootDescriptorTable(
         7, textureManager_->GetPointShadowSrvHandleGPU());
+    commandList->SetGraphicsRootDescriptorTable(11, textureManager_->GetSpotShadowSrvGPU());
     // PrimitiveはPBR Mapを持たないため、有効なDummy SRVだけ設定する。
     commandList->SetGraphicsRootDescriptorTable(
         9, textureManager_->GetSrvHandleGPU(fallbackTextureHandle));
@@ -210,22 +214,32 @@ void PrimitiveDrawer::SetCommonDrawState(
 
 void PrimitiveDrawer::SetShadowDrawState() {
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
-    commandList->SetGraphicsRootSignature(shadowRootSignature_.Get());
-    commandList->SetPipelineState(shadowPipelineState_.Get());
+    commandList->SetGraphicsRootSignature(Rendering::CurrentDrawPipelines().shadowRoot
+                                              ? Rendering::CurrentDrawPipelines().shadowRoot
+                                              : shadowRootSignature_.Get());
+    commandList->SetPipelineState(Rendering::CurrentDrawPipelines().shadow
+                                      ? Rendering::CurrentDrawPipelines().shadow
+                                      : shadowPipelineState_.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->SetGraphicsRootConstantBufferView(
         1, disabledSkinningGpuAddress_);
 }
 
-void PrimitiveDrawer::DrawTriangle(
-    const TextureVertexData* vertices,
-    const Matrix4x4& worldMatrix,
-    const Vector4& color,
-    int textureHandle,
-    const UVTransform& uvTransform,
-    BlendMode blendMode) {
+void PrimitiveDrawer::DrawTriangle(const TextureVertexData* vertices, const Matrix4x4& worldMatrix,
+                                   const Vector4& color, int textureHandle,
+                                   const UVTransform& uvTransform, BlendMode blendMode,
+                                   bool lightingEnabled) {
+    DrawTriangleBatch(vertices, kTriangleVertexCount, worldMatrix, color, textureHandle,
+                      uvTransform, blendMode, lightingEnabled);
+}
+void PrimitiveDrawer::DrawTriangleBatch(const TextureVertexData* vertices, uint32_t vertexCount,
+                                        const Matrix4x4& worldMatrix, const Vector4& color,
+                                        int textureHandle, const UVTransform& uvTransform,
+                                        BlendMode blendMode, bool lightingEnabled) {
     assert(dxCommon_ != nullptr);
     assert(vertices != nullptr);
+    if (vertexCount == 0 || vertexCount % 3 != 0 || vertexCount > 1000000)
+        return;
     assert(textureHandle >= 0);
 
     if (triangleDrawCount_ >= kMaxTriangleCount) {
@@ -235,11 +249,11 @@ void PrimitiveDrawer::DrawTriangle(
     ++triangleDrawCount_;
 
     // 動的頂点・Material・行列は、現在フレーム専用領域からDrawごとに別アドレスを確保する。
-    DynamicBufferAllocation vertexAllocation = dxCommon_->AllocateDynamicBuffer(
-        sizeof(TextureVertexData) * kTriangleVertexCount, 16);
+    DynamicBufferAllocation vertexAllocation =
+        dxCommon_->AllocateDynamicBuffer(sizeof(TextureVertexData) * vertexCount, 16);
     auto* dynamicVertices =
         static_cast<TextureVertexData*>(vertexAllocation.cpuAddress);
-    for (uint32_t i = 0; i < kTriangleVertexCount; ++i) {
+    for (uint32_t i = 0; i < vertexCount; ++i) {
         dynamicVertices[i] = vertices[i];
     }
     D3D12_VERTEX_BUFFER_VIEW triangleVertexBufferView{};
@@ -249,7 +263,7 @@ void PrimitiveDrawer::DrawTriangle(
     triangleVertexBufferView.StrideInBytes = sizeof(TextureVertexData);
 
     const DynamicBufferAllocation materialAllocation =
-        AllocateMaterialData(dxCommon_, color, uvTransform);
+        AllocateMaterialData(dxCommon_, color, uvTransform, lightingEnabled);
     const DynamicBufferAllocation transformationAllocation =
         AllocateTransformationData(
             dxCommon_, worldMatrix, debugCamera_->GetViewProjectionMatrix());
@@ -257,7 +271,7 @@ void PrimitiveDrawer::DrawTriangle(
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
     SetCommonDrawState(textureHandle, blendMode);
     commandList->IASetVertexBuffers(0, 1, &triangleVertexBufferView);
-    commandList->IASetIndexBuffer(&triangleIndexBufferView_);
+
     commandList->SetGraphicsRootConstantBufferView(
         0, materialAllocation.gpuAddress);
 
@@ -266,7 +280,7 @@ void PrimitiveDrawer::DrawTriangle(
         1, transformationAllocation.gpuAddress);
     commandList->SetGraphicsRootDescriptorTable(
         2, textureManager_->GetSrvHandleGPU(textureHandle));
-    commandList->DrawIndexedInstanced(kTriangleIndexCount, 1, 0, 0, 0);
+    commandList->DrawInstanced(vertexCount, 1, 0, 0);
 }
 
 void PrimitiveDrawer::DrawSphere(
@@ -274,7 +288,7 @@ void PrimitiveDrawer::DrawSphere(
     const Vector4& color,
     int textureHandle,
     const UVTransform& uvTransform,
-    BlendMode blendMode) {
+    BlendMode blendMode, bool lightingEnabled) {
     assert(dxCommon_ != nullptr);
     assert(textureHandle >= 0);
 
@@ -284,7 +298,7 @@ void PrimitiveDrawer::DrawSphere(
     }
     ++sphereDrawCount_;
     const DynamicBufferAllocation materialAllocation =
-        AllocateMaterialData(dxCommon_, color, uvTransform);
+        AllocateMaterialData(dxCommon_, color, uvTransform, lightingEnabled);
     const DynamicBufferAllocation transformationAllocation =
         AllocateTransformationData(
             dxCommon_, worldMatrix, debugCamera_->GetViewProjectionMatrix());

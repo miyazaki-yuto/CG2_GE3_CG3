@@ -58,6 +58,7 @@ bool AudioManager::Initialize() {
         return false;
     }
     masteringVoice_.reset(masteringVoice);
+    if (playbackPaused_) { xaudio2_->StopEngine(); }
     lastError_.clear();
     return true;
 }
@@ -100,6 +101,32 @@ int AudioManager::LoadWave(const std::string& filePath) {
     soundCache_.emplace(filePath, soundHandle);
     lastError_.clear();
     return soundHandle;
+}
+
+int AudioManager::CreateInstance(int sourceHandle) {
+    const Sound* source = GetSound(sourceHandle);
+    if (source == nullptr || xaudio2_ == nullptr) { SetError("Invalid audio source."); return -1; }
+    auto sound = std::make_unique<Sound>();
+    sound->waveFormat = source->waveFormat;
+    sound->audioData = source->audioData;
+    sound->isInstance = true;
+    IXAudio2SourceVoice* voice = nullptr;
+    if (FAILED(xaudio2_->CreateSourceVoice(&voice, &sound->waveFormat.Format))) { SetError("CreateSourceVoice failed for audio instance."); return -1; }
+    sound->sourceVoice.reset(voice);
+    for (size_t i = 0; i < sounds_.size(); ++i) {
+        if (sounds_[i] == nullptr) { sounds_[i] = std::move(sound); lastError_.clear(); return static_cast<int>(i); }
+    }
+    if (sounds_.size() >= static_cast<size_t>((std::numeric_limits<int>::max)())) { SetError("Too many audio instances."); return -1; }
+    const int handle = static_cast<int>(sounds_.size());
+    sounds_.push_back(std::move(sound)); lastError_.clear(); return handle;
+}
+
+void AudioManager::ReleaseInstance(int instanceHandle) {
+    Sound* sound = GetSound(instanceHandle);
+    if (sound != nullptr && sound->isInstance) {
+        Stop(instanceHandle);
+        sounds_[static_cast<size_t>(instanceHandle)].reset();
+    }
 }
 
 bool AudioManager::LoadWaveFile(const std::string& filePath, Sound& sound) {
@@ -155,9 +182,9 @@ bool AudioManager::LoadWaveFile(const std::string& filePath, Sound& sound) {
                 SetError("WAV data chunk is empty: " + filePath);
                 return false;
             }
-            sound.audioData.resize(chunkSize);
+            sound.audioData->resize(chunkSize);
             if (!file.read(
-                reinterpret_cast<char*>(sound.audioData.data()),
+                reinterpret_cast<char*>(sound.audioData->data()),
                 static_cast<std::streamsize>(chunkSize))) {
                 SetError("WAV data chunk is truncated: " + filePath);
                 return false;
@@ -193,6 +220,7 @@ bool AudioManager::Play(int soundHandle, bool loop) {
         return false;
     }
 
+    sound->isStopped = true;
     // 再生中の同じ音を先頭から鳴らし直せるよう、前のバッファを空にする。
     HRESULT hr = sound->sourceVoice->Stop();
     if (FAILED(hr)) {
@@ -206,8 +234,8 @@ bool AudioManager::Play(int soundHandle, bool loop) {
     }
 
     XAUDIO2_BUFFER buffer{};
-    buffer.AudioBytes = static_cast<UINT32>(sound->audioData.size());
-    buffer.pAudioData = sound->audioData.data();
+    buffer.AudioBytes = static_cast<UINT32>(sound->audioData->size());
+    buffer.pAudioData = sound->audioData->data();
     buffer.Flags = XAUDIO2_END_OF_STREAM;
     buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0;
 
@@ -224,6 +252,8 @@ bool AudioManager::Play(int soundHandle, bool loop) {
     }
 
     sound->isPaused = false;
+    sound->loop = loop;
+    sound->isStopped = false;
     lastError_.clear();
     return true;
 }
@@ -233,6 +263,7 @@ void AudioManager::Stop(int soundHandle) {
     if (sound == nullptr || sound->sourceVoice == nullptr) {
         return;
     }
+    sound->isStopped = true;
     sound->sourceVoice->Stop();
     sound->sourceVoice->FlushSourceBuffers();
     sound->isPaused = false;
@@ -276,7 +307,7 @@ void AudioManager::SetMasterVolume(float volume) {
 
 bool AudioManager::IsPlaying(int soundHandle) const {
     const Sound* sound = GetSound(soundHandle);
-    if (sound == nullptr || sound->sourceVoice == nullptr || sound->isPaused) {
+    if (sound == nullptr || sound->sourceVoice == nullptr || sound->isPaused || sound->isStopped) {
         return false;
     }
 
@@ -285,6 +316,17 @@ bool AudioManager::IsPlaying(int soundHandle) const {
     return state.BuffersQueued > 0;
 }
 
+float AudioManager::GetVolume(int soundHandle) const {
+    const auto* sound = GetSound(soundHandle);
+    float volume = 0;
+    if (sound && sound->sourceVoice)
+        sound->sourceVoice->GetVolume(&volume);
+    return volume;
+}
+bool AudioManager::IsLooping(int soundHandle) const {
+    const auto* sound = GetSound(soundHandle);
+    return sound && sound->loop;
+}
 bool AudioManager::IsPaused(int soundHandle) const {
     const Sound* sound = GetSound(soundHandle);
     return sound != nullptr && sound->isPaused;
@@ -309,4 +351,13 @@ const AudioManager::Sound* AudioManager::GetSound(int soundHandle) const {
 void AudioManager::SetError(const std::string& message) {
     lastError_ = message;
     OutputDebugStringA((message + "\n").c_str());
+}
+
+void AudioManager::SetPlaybackPaused(bool paused) {
+    if (paused == playbackPaused_) { return; }
+    if (xaudio2_ != nullptr) {
+        if (paused) { xaudio2_->StopEngine(); }
+        else if (FAILED(xaudio2_->StartEngine())) { SetError("XAudio2 engine resume failed."); return; }
+    }
+    playbackPaused_ = paused;
 }

@@ -12,6 +12,9 @@ class Scene;
 // GPUリソースの生成はGraphicsへ任せ、Serializerは構造と設定値だけを扱う。
 class SceneSerializer {
 public:
+    bool ApplySettingsFromJson(const std::string& json, std::string& resultMessage) const;
+    void SetSimulationSandbox(bool enabled){simulationSandbox_=enabled;}
+    static bool ValidateJson(const std::string& json, std::string& error);
     void Initialize(
         AssetManager* assetManager,
         Graphics* graphics,
@@ -37,7 +40,7 @@ public:
         const Scene& scene,
         const GameObject& hierarchyRoot,
         std::string& json,
-        std::string& resultMessage) const;
+        std::string& resultMessage, bool bakePrefabParameters = true) const;
     bool DeserializeFromString(
         Scene& scene,
         const std::string& json,
@@ -49,8 +52,9 @@ private:
         const Scene& scene,
         const GameObject* hierarchyRoot,
         std::string& json,
-        std::string& resultMessage) const;
+        std::string& resultMessage, bool bakePrefabParameters = true) const;
 
+    bool simulationSandbox_=false;
     AssetManager* assetManager_ = nullptr;
     Graphics* graphics_ = nullptr;
     InputManager* inputManager_ = nullptr;

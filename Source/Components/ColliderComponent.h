@@ -4,6 +4,8 @@
 #include "RendererComponent.h"
 
 #include <array>
+#include <vector>
+#include <string>
 
 class PrimitiveDrawer;
 
@@ -14,12 +16,19 @@ public:
     enum class ColliderType {
         Sphere,
         Aabb,
-        Obb
+        Obb,
+        Mesh,
+        Capsule
     };
 
     struct WorldSphere {
         Vector3 center{};
         float radius = 0.5f;
+    };
+
+    struct WorldCapsule {
+        Vector3 a{0, -.55f, 0}, b{0, .55f, 0};
+        float radius = .35f;
     };
 
     struct WorldBox {
@@ -64,6 +73,19 @@ public:
     void SetRadius(float radius);
     const Vector3& GetHalfExtents() const { return halfExtents_; }
     void SetHalfExtents(const Vector3& halfExtents);
+    using Triangle = std::array<Vector3, 3>;
+    float GetHeight() const {
+        return height_;
+    }
+    void SetHeight(float height);
+    WorldCapsule GetWorldCapsule() const;
+    void QueryMeshTriangles(const WorldAabb& bounds, std::vector<Triangle>& triangles) const;
+    // Static, model-local triangle surface. Data is baked once and saved with the scene/Prefab.
+    bool SetMeshTriangles(std::vector<Triangle> triangles, std::string& error);
+    bool LoadStaticMesh(const std::string& filePath, std::string& error);
+    const std::vector<Triangle>& GetMeshTriangles() const {
+        return meshTriangles_;
+    }
     bool IsTrigger() const { return isTrigger_; }
     void SetTrigger(bool trigger) { isTrigger_ = trigger; }
     bool IsDebugDrawEnabled() const { return debugDrawEnabled_; }
@@ -71,6 +93,7 @@ public:
     bool IsColliding() const { return isColliding_; }
     void SetColliding(bool colliding) { isColliding_ = colliding; }
 
+    bool Raycast(const Vector3& origin, const Vector3& unitDirection, float maxDistance, float& distance, Vector3& normal) const;
     WorldSphere GetWorldSphere() const;
     WorldBox GetWorldBox() const;
     WorldAabb GetWorldAabb() const;
@@ -85,6 +108,20 @@ public:
 private:
     void DrawDebugBox(const WorldBox& box, const Vector4& color);
 
+    Triangle WorldTriangle(const Triangle& triangle, const Matrix4x4& world) const;
+    bool ComputeMeshContact(const ColliderComponent& other, Contact& contact) const;
+    void DrawDebugCapsule(const Vector4& color);
+    void BuildMeshTree();
+    struct MeshNode {
+        WorldAabb bounds;
+        int left = -1, right = -1;
+        size_t start = 0, count = 0;
+    };
+    std::vector<MeshNode> meshTree_;
+    std::vector<size_t> meshOrder_;
+    float height_ = 1.8f;
+    std::vector<Triangle> meshTriangles_;
+    Vector3 meshMinimum_{}, meshMaximum_{};
     PrimitiveDrawer* primitiveDrawer_ = nullptr;
     int debugTextureHandle_ = -1;
     ColliderType colliderType_ = ColliderType::Sphere;

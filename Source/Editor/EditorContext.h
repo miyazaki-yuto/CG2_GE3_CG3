@@ -2,7 +2,6 @@
 
 #include <string>
 
-class AudioManager;
 class Scene;
 
 // Editorの各Panelが1フレーム中だけ参照する実行状態。
@@ -11,7 +10,4 @@ struct EditorContext {
     Scene& scene;
     bool isPlaying = false;
     const std::string& playModeMessage;
-    AudioManager* audioManager = nullptr;
-    int bgmHandle = -1;
-    float* bgmVolume = nullptr;
 };

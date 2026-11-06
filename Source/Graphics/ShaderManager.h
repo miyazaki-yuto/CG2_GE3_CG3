@@ -1,5 +1,7 @@
 #pragma once
 
+#include "BlendMode.h"
+#include "ShaderParameterPresentation.h"
 #include <Windows.h>
 #include <d3d12.h>
 #include <dxcapi.h>
@@ -15,6 +17,8 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+
+class AssetManager;
 
 enum class ShaderParameterType {
     Float,
@@ -36,6 +40,42 @@ struct ShaderParameterDefinition {
     ShaderParameterType type = ShaderParameterType::Float;
     uint32_t offset = 0;
     ShaderParameterValue defaultValue{};
+    std::string id;
+    bool color = false;
+    std::string displayName;
+    std::vector<std::string> aliases;
+    ShaderParameterPresentation ui;
+};
+
+struct ShaderTextureDefinition {
+    std::string id, name, guid;
+    bool srgb = true;
+    uint32_t slot = 0;
+    ShaderParameterPresentation ui;
+};
+struct ShaderMaterialMetadata {
+    std::vector<ShaderTextureDefinition> textures;
+    bool vertexDeformed = false, graph = false, alphaClip = false, preview = false;
+    int renderOrder = 0;
+    bool sceneRead = false;
+};
+
+// C++ and JSON share this material ABI (standard mesh input and root signature).
+// Paths in C++ are relative to the game's working directory. b3 is 256 bytes.
+struct MaterialShaderDefinition {
+    std::string name;
+    std::filesystem::path vertexShaderPath = "Shaders/Object3d.VS.hlsl";
+    std::filesystem::path pixelShaderPath, shadowPixelPath;
+    std::wstring vertexProfile = L"vs_6_0", pixelProfile = L"ps_6_0";
+    std::wstring vertexEntry = L"main", pixelEntry = L"main";
+    BlendMode blendMode = BlendMode::None;
+    std::string cull = "Back";
+    bool depthWrite = true, depthTest = true;
+    std::vector<ShaderParameterDefinition> parameters;
+    ShaderMaterialMetadata metadata;
+    MaterialShaderDefinition() {
+        metadata.graph = true;
+    }
 };
 
 // DXC、JSONシェーダー定義、PSO、ホットリロードを一元管理する。
@@ -50,6 +90,7 @@ public:
     ShaderManager& operator=(const ShaderManager&) = delete;
 
     void Initialize(std::ostream& logStream);
+    std::filesystem::path MaterialDefinitionPath(const std::string& name) const;
 
     Microsoft::WRL::ComPtr<IDxcBlob> LoadShader(
         const std::wstring& filePath,
@@ -73,13 +114,28 @@ public:
         const std::filesystem::path& jsonPath,
         std::ostream& logStream,
         bool forceReload = false);
-    size_t LoadShaderDefinitions(
-        const std::filesystem::path& directory,
-        std::ostream& logStream);
+    size_t LoadShaderDefinitions(const std::filesystem::path& directory, std::ostream& logStream,
+                                 bool watchNewFiles = true);
+    void WatchDirectory(const std::filesystem::path& directory);
+
+    // Atomic registration: invalid definitions/compiles preserve the last valid PSO.
+    // Names owned by a JSON asset cannot be replaced by code, or vice versa.
+    static bool ValidateMaterialShader(const MaterialShaderDefinition& definition,
+                                       std::string& error);
+    bool RegisterMaterialShader(const MaterialShaderDefinition& definition, std::ostream& logStream,
+                                bool replaceExisting = false);
+    size_t LoadRegisteredMaterialShaders(std::ostream& logStream);
+    const std::vector<std::string>& CodeRegistrationErrors() const {
+        return codeRegistrationErrors_;
+    }
 
     // 500ms間隔でJSON、HLSL、直接・間接includeファイルを確認する。
     void UpdateHotReload(std::ostream& logStream);
 
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC GetMaterialPipelineTemplate() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return materialPipelineTemplate_;
+    }
     ID3D12PipelineState* GetMaterialPipelineState(
         const std::string& shaderName) const;
     std::vector<ShaderParameterDefinition> GetParameterDefinitions(
@@ -88,6 +144,15 @@ public:
     uint64_t GetShaderGeneration(const std::string& shaderName) const;
     const std::string& GetLastError() const { return lastError_; }
 
+    void SetAssets(AssetManager* assets) {
+        assets_ = assets;
+    }
+    AssetManager* Assets() const {
+        return assets_;
+    }
+    ShaderMaterialMetadata GetMaterialMetadata(const std::string& name) const;
+    ID3D12PipelineState* GetShadowPipelineState(const std::string& name) const;
+    void ReleaseRetiredStates(uint64_t submitted, uint64_t completed);
     void ClearCache();
     size_t GetCachedShaderCount() const;
     bool IsInitialized() const;
@@ -126,6 +191,9 @@ private:
         std::vector<ShaderParameterDefinition> parameters;
         std::vector<DependencyStamp> dependencies;
         Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState;
+        Microsoft::WRL::ComPtr<ID3D12PipelineState> shadowPipeline;
+        ShaderMaterialMetadata metadata;
+        MaterialShaderDefinition codeDefinition;
         uint64_t generation = 1;
     };
 
@@ -139,6 +207,11 @@ private:
         const ShaderKey& key,
         std::ostream& logStream);
 
+    bool BuildMaterialPipeline(MaterialShaderDefinition definition,
+                               const std::filesystem::path& jsonPath, std::ostream& logStream,
+                               bool forceReload, bool replaceExisting);
+    std::vector<std::string> codeRegistrationErrors_;
+    AssetManager* assets_ = nullptr;
     mutable std::mutex mutex_;
     Microsoft::WRL::ComPtr<IDxcUtils> dxcUtils_;
     Microsoft::WRL::ComPtr<IDxcCompiler3> dxcCompiler_;
@@ -155,8 +228,11 @@ private:
     std::unordered_map<std::string, MaterialShaderRecord> materialShaders_;
     std::vector<std::filesystem::path> definitionDirectories_;
     // GPUが旧PSOを参照中でも解放されないよう、置換後も寿命を保持する。
-    std::vector<Microsoft::WRL::ComPtr<ID3D12PipelineState>>
-        retiredPipelineStates_;
+    struct RetiredState {
+        Microsoft::WRL::ComPtr<ID3D12PipelineState> state;
+        uint64_t fence = 0;
+    };
+    std::vector<RetiredState> retiredPipelineStates_;
     std::chrono::steady_clock::time_point lastHotReloadCheck_{};
     std::string lastError_;
 };

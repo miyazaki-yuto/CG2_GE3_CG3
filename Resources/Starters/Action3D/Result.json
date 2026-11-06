@@ -1,0 +1,115 @@
+{
+  "format": "CG2Scene",
+  "version": 2,
+  "name": "Result",
+  "hierarchyDrawOrder": true,
+  "uiCanvas": {"version":1,"width":1280,"height":720,"scaleMode":0},
+  "lighting": {
+    "mode": "Current",
+    "specularStrength": 1,
+    "specularShininess": 32,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "toneMapping": "ACES",
+    "exposure": 0,
+    "antiAliasing": "FXAA",
+    "ssaoEnabled": false,
+    "ssaoStrength": 0.699999988,
+    "bloomEnabled": false,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1
+  },
+  "gameObjects": [
+    {
+      "id": 1,
+      "authoringId": "35523133-342e-4bf1-8d00-72fb7ff34c5b",
+      "siblingOrder": 0,
+      "name": "説明",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "E09E4509-2CD1-4D8E-BFF9-41BA3798279D",
+          "type":"UIElement","enabled":true,"kind":0,"position":[40, 50, 0],"size":[1160, 160, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"結果画面 — もう一度遊んで設定を調整しましょう","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":28,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "authoringId": "23030d5a-69d1-4104-a232-2cdd0dd70564",
+      "siblingOrder": 1,
+      "name": "Retry",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "B4B162C3-837D-4662-9A01-8F4C906CDAE3",
+          "type":"UIElement","enabled":true,"kind":1,"position":[480, 300, 0],"size":[320, 64, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"リトライ","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":24,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        },
+        {
+          "prefabComponentId": "2C6CC60B-AF02-40B7-A5C9-415F2B8319CC",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"1DB8EAF4-DDCD-49CA-9026-80FE4BF05F1E\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ボタンクリック\",\"stringValue\":\"Click\",\"type\":\"EventButtonClick\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"5659D6A4-9CED-47AC-9911-762EACBF93BD\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"指定シーンへ\",\"stringValue\":\"0DF2A294-A0C0-4839-82C2-A5FD4A1905B4\",\"type\":\"GoToScene\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":0}],\"variables\":[]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "authoringId": "a95b9e74-8b14-416d-8cc8-948c0ae41e9f",
+      "siblingOrder": 2,
+      "name": "Title",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "927B4F01-7B45-4A61-956B-5918756AA8AA",
+          "type":"UIElement","enabled":true,"kind":1,"position":[480, 390, 0],"size":[320, 64, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"タイトルへ","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":24,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        },
+        {
+          "prefabComponentId": "E61F4193-FE29-465A-8ABB-ED49E58EEDE4",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"09DEA92B-EC2A-4977-B8F7-55E481DDE598\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ボタンクリック\",\"stringValue\":\"Click\",\"type\":\"EventButtonClick\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"BBA19B5E-3D25-4889-A8E1-8236F4ABB262\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"指定シーンへ\",\"stringValue\":\"BE220A70-FEE9-4B7A-8721-CCB41523A058\",\"type\":\"GoToScene\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":0}],\"variables\":[]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        }
+      ]
+    }
+  ]
+}

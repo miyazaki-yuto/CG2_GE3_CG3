@@ -1,4 +1,6 @@
 #include "Editor.h"
+#include "EditorCommands.h"
+#include "EditorTheme.h"
 
 #include "CameraComponent.h"
 #include "DebugCamera.h"
@@ -298,6 +300,7 @@ void DrawSceneOrientationCompass(
 } // namespace
 
 
+
 void Editor::DrawSceneGizmos(
     Scene& scene,
     float viewportLeft,
@@ -412,6 +415,39 @@ void Editor::DrawSceneGizmos(
                     }
                     DrawGizmoLabel(
                         drawList, lightScreen, label, lightColor);
+                }
+
+                if (selected && light->GetLightType() == LightComponent::LightType::Spot &&
+                    light->GetRadius() > 0) {
+                    const auto direction = light->GetDirection();
+                    auto right =
+                        Cross(std::abs(direction.y) > .99f ? Vector3{1, 0, 0} : Vector3{0, 1, 0},
+                              direction);
+                    right.Normalize();
+                    const auto up = Cross(direction, right);
+                    for (bool inner : {false, true}) {
+                        const float angle = inner ? light->GetInnerAngle() : light->GetOuterAngle();
+                        const auto center =
+                            worldPosition + direction * (light->GetRadius() * std::cos(angle));
+                        const float radius = light->GetRadius() * std::sin(angle);
+                        const auto color =
+                            inner ? MakeGizmoColor(light->GetColor(), alpha * .5f) : lightColor;
+                        constexpr int segments = 32;
+                        for (int i = 0; i < segments; ++i) {
+                            const float a = 2 * kPi * static_cast<float>(i) / segments,
+                                        b = 2 * kPi * static_cast<float>(i + 1) / segments;
+                            const auto point = center +
+                                               (right * std::cos(a) + up * std::sin(a)) * radius,
+                                       next = center +
+                                              (right * std::cos(b) + up * std::sin(b)) * radius;
+                            DrawProjectedLine(drawList, point, next, viewProjection, viewportMin,
+                                              viewportSize, color, inner ? 1.f : 2.f);
+                            if (i % 8 == 0)
+                                DrawProjectedLine(drawList, worldPosition, point, viewProjection,
+                                                  viewportMin, viewportSize, color,
+                                                  inner ? 1.f : 2.f);
+                        }
+                    }
                 }
 
                 if (light->GetLightType() !=
@@ -785,7 +821,7 @@ void Editor::UpdateTransformGizmo(
             }
             Vector3 up = NormalizeVector(Cross(forward, right));
             const float worldPerPixel =
-                worldLength / 82.0f;
+                worldLength / (82.0f * EditorTheme::DpiScale());
             displacement =
                 right * (mouseDeltaX * worldPerPixel) +
                 up * (-mouseDeltaY * worldPerPixel);
@@ -966,6 +1002,7 @@ void Editor::DrawTransformGizmo(
     float viewportTop,
     float viewportWidth,
     float viewportHeight) {
+    if (scene.HasPendingDebugFrame()) { transformGizmoActive_ = false; return; }
     if (transformGizmoActive_ &&
         transformGizmoGameObjectId_ != gameObject.GetId()) {
         if (GameObject* previous =
@@ -1004,7 +1041,7 @@ void Editor::DrawTransformGizmo(
         : 2.0f * cameraDistance *
             std::tan(sceneCamera.GetFovY() * 0.5f);
     const float worldLength = (std::max)(
-        visibleWorldHeight * 82.0f /
+        visibleWorldHeight * 82.0f * EditorTheme::DpiScale() /
             (std::max)(viewportHeight, 1.0f),
         0.05f);
 
@@ -1027,26 +1064,36 @@ void Editor::DrawTransformGizmo(
         mouse.y <= viewportTop + viewportHeight;
 
     const ImGuiIO& io = ImGui::GetIO();
+    // Hovering is enough: pressing a key must not require clicking the view first,
+    // and focus stays where it is so Hierarchy shortcuts keep working.
     const bool hotkeysAllowed =
         mouseInside &&
-        ImGui::IsWindowFocused(
-            ImGuiFocusedFlags_RootAndChildWindows) &&
+        ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows) &&
         !io.WantTextInput &&
+        !ImGui::IsAnyItemActive() &&
         !io.KeyCtrl &&
         !transformGizmoActive_;
     if (hotkeysAllowed) {
         TransformGizmoOperation operation =
             transformGizmoOperation_;
         bool startKeyboard = false;
-        if (ImGui::IsKeyPressed(ImGuiKey_G, false)) {
-            operation = TransformGizmoOperation::Translate;
-            startKeyboard = true;
-        } else if (ImGui::IsKeyPressed(ImGuiKey_R, false)) {
-            operation = TransformGizmoOperation::Rotate;
-            startKeyboard = true;
-        } else if (ImGui::IsKeyPressed(ImGuiKey_S, false)) {
-            operation = TransformGizmoOperation::Scale;
-            startKeyboard = true;
+        // Only the Blender keymap starts a drag from the keyboard. Unity keys and the palette
+        // pick the tool in ProcessEditorCommands instead.
+        auto& commands = EditorCommands::Get();
+        if (commands.Commands().GetGizmoKeymap() == EditorCommands::GizmoKeymap::Blender) {
+            const auto started = [&commands](const char* id) {
+                return commands.Pressed(id) && !commands.Triggered(id);
+            };
+            if (started("gizmo.translate")) {
+                operation = TransformGizmoOperation::Translate;
+                startKeyboard = true;
+            } else if (started("gizmo.rotate")) {
+                operation = TransformGizmoOperation::Rotate;
+                startKeyboard = true;
+            } else if (started("gizmo.scale")) {
+                operation = TransformGizmoOperation::Scale;
+                startKeyboard = true;
+            }
         }
         if (startKeyboard) {
             BeginTransformGizmo(
@@ -1064,7 +1111,8 @@ void Editor::DrawTransformGizmo(
 
     ImDrawList* drawList = ImGui::GetWindowDrawList();
     TransformGizmoAxis hoveredAxis = TransformGizmoAxis::None;
-    float closestHit = 9.0f;
+    const float hitRadius = 9.0f * EditorTheme::DpiScale();
+    float closestHit = hitRadius;
     std::array<ImVec2, 3> axisEnds{};
     std::array<bool, 3> axisVisible{};
 
@@ -1094,11 +1142,11 @@ void Editor::DrawTransformGizmo(
             (mouse.x - center.x) * (mouse.x - center.x) +
             (mouse.y - center.y) * (mouse.y - center.y));
         const bool centerHovered =
-            mouseInside && centerDistance <= 10.0f;
+            mouseInside && centerDistance <= 10.0f * EditorTheme::DpiScale();
         if (centerHovered) {
             hoveredAxis = TransformGizmoAxis::None;
             transformGizmoHovered_ = true;
-        } else if (closestHit < 9.0f) {
+        } else if (closestHit < hitRadius) {
             transformGizmoHovered_ = true;
         }
 
@@ -1242,16 +1290,16 @@ void Editor::DrawTransformGizmo(
         const float mouseRadius = std::sqrt(
             (mouse.x - center.x) * (mouse.x - center.x) +
             (mouse.y - center.y) * (mouse.y - center.y));
-        constexpr float kViewRingRadius = 68.0f;
+        const float kViewRingRadius = 68.0f * EditorTheme::DpiScale();
         const bool viewRingHovered =
             mouseInside &&
-            closestHit >= 9.0f &&
-            std::abs(mouseRadius - kViewRingRadius) <= 6.0f;
+            closestHit >= hitRadius &&
+            std::abs(mouseRadius - kViewRingRadius) <= 6.0f * EditorTheme::DpiScale();
         if (viewRingHovered) {
             hoveredAxis = TransformGizmoAxis::None;
         }
         transformGizmoHovered_ =
-            closestHit < 9.0f || viewRingHovered;
+            closestHit < hitRadius || viewRingHovered;
         const bool viewHighlighted =
             (transformGizmoActive_ &&
              transformGizmoAxis_ == TransformGizmoAxis::None) ||

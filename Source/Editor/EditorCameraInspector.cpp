@@ -1,10 +1,13 @@
 #include "Editor.h"
 #include "CameraComponent.h"
+#include "Graphics.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
 
 void Editor::DrawCameraInspector(CameraComponent& camera) {
+    if (graphics_)
+        graphics_->Renderer().DrawCameraSettings(camera);
     bool inputEnabled = camera.IsInputEnabled();
     if (ImGui::Checkbox("入力有効###InputEnabled", &inputEnabled)) {
         camera.SetInputEnabled(inputEnabled);

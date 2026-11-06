@@ -1,4 +1,4 @@
-#include "Editor.h"
+﻿#include "Editor.h"
 #include "AssetManager.h"
 #include "EditorInspectorUtilities.h"
 #include "PrimitiveRendererComponent.h"
@@ -18,7 +18,11 @@ void Editor::DrawPrimitiveRendererInspector(PrimitiveRendererComponent& primitiv
             ? PrimitiveRendererComponent::PrimitiveType::Triangle
             : PrimitiveRendererComponent::PrimitiveType::Sphere);
     }
+    bool lighting = primitiveRenderer.IsLightingEnabled();
+    if (ImGui::Checkbox("ライティングを使用###PrimitiveLighting",&lighting)) primitiveRenderer.SetLightingEnabled(lighting);
+    DrawPrefabPropertyActions(*primitiveRenderer.GetOwner(),primitiveRenderer.GetPrefabComponentId(),"lightingEnabled");
     DrawColor(primitiveRenderer.GetColor());
+    DrawPrefabPropertyActions(*primitiveRenderer.GetOwner(),primitiveRenderer.GetPrefabComponentId(),"color");
     DrawUVTransform(primitiveRenderer.GetUVTransform());
     const std::string texturePath = assetManager_ != nullptr
         ? assetManager_->GetAssetPath(primitiveRenderer.GetTextureGuid())
@@ -41,5 +45,7 @@ void Editor::DrawPrimitiveRendererInspector(PrimitiveRendererComponent& primitiv
             }
         }
     }
+    DrawAssetDropTarget(primitiveRenderer,EditorAssetActions::Target::Texture);
+
 }
 #endif

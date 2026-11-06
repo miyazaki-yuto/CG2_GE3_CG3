@@ -4,6 +4,7 @@
 #include <wrl.h>
 
 #include <array>
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -18,6 +19,8 @@ class DebugCamera;
 class LightingManager;
 class Material;
 class TextureManager;
+class ModelImportService;
+struct ModelImportSettings;
 
 // Assimpから取得したマテリアル1つ分を保持する。
 // 色・光沢・PBR値・テクスチャをCPU側で保持し、各SubMeshのDraw時にGPUへ渡す。
@@ -96,9 +99,22 @@ struct ModelAnimationChannel {
 };
 
 struct ModelAnimationClip {
+    std::string id;
+    std::vector<std::string> aliases;
+    float sourceStartSeconds = 0, sourceEndSeconds = -1;
+    bool defaultLoop = true;
     std::string name;
     float durationSeconds = 0.0f;
     std::vector<ModelAnimationChannel> channels;
+};
+
+struct AnimationLocalTransform {
+    Vector3 translation{}, scale{1, 1, 1};
+    ModelNode::Quaternion rotation{};
+    bool useBindMatrix = true;
+};
+struct AnimationLocalPose {
+    std::vector<AnimationLocalTransform> nodes;
 };
 
 // Model本体は複数GameObjectで共有し、このPoseだけをインスタンスごとに持つ。
@@ -130,14 +146,16 @@ public:
         ID3D12PipelineState* outlinePipelineState,
         ID3D12RootSignature* shadowRootSignature,
         ID3D12PipelineState* shadowPipelineState,
-        const std::string& modelFilePath);
+        const std::string& modelFilePath,
+        const ModelImportSettings* importSettings = nullptr);
 
     // 拡張子をAssimpに判定させ、OBJ／glTF／GLBを共通データへ変換する。
     bool LoadModelFile(
         const std::string& filePath,
         std::vector<TextureVertexData>& vertices,
         std::vector<uint32_t>& indices,
-        std::string& materialTexturePath);
+        std::string& materialTexturePath,
+        const ModelImportSettings* importSettings = nullptr);
 
     // 旧APIとの互換用。内部ではLoadModelFileと同じAssimp経路を使用する。
     // GPUリソースを作らず、読み込み結果だけ利用したい場合にも使用できる。
@@ -164,19 +182,48 @@ public:
         const std::vector<std::shared_ptr<Material>>& shaderMaterials = {},
         BlendMode blendMode = BlendMode::Normal,
         const ModelPose* pose = nullptr);
-    void DrawShadow(
-        const Matrix4x4& worldMatrix,
-        const Matrix4x4& lightViewProjection,
-        const ModelPose* pose = nullptr);
+    struct ShadowMaterialContext {
+        const std::vector<std::shared_ptr<Material>>* materials = nullptr;
+        const std::vector<int>* textures = nullptr;
+        const std::vector<UVTransform>* uvOverrides = nullptr;
+        const std::vector<uint8_t>* uvEnabled = nullptr;
+        Vector4 color{1, 1, 1, 1};
+        UVTransform uv{{1, 1}, 0, {0, 0}};
+        int fallback = -1;
+    };
+    void DrawShadow(const Matrix4x4& worldMatrix, const Matrix4x4& lightViewProjection,
+                    const ModelPose* pose = nullptr,
+                    const ShadowMaterialContext* context = nullptr);
     void DrawOutline(
         const Matrix4x4& worldMatrix,
         const ModelPose* pose = nullptr);
 
+    bool SampleAnimationLocal(uint32_t animationIndex, float timeSeconds,
+                              AnimationLocalPose& pose) const;
+    bool BuildAnimationPose(const AnimationLocalPose& local, ModelPose& pose) const;
     bool EvaluateAnimation(
         uint32_t animationIndex,
         float timeSeconds,
         ModelPose& pose) const;
 
+    D3D12_VERTEX_BUFFER_VIEW GetVertexBufferView() const {
+        return vertexBufferView_;
+    }
+    D3D12_INDEX_BUFFER_VIEW GetIndexBufferView() const {
+        return indexBufferView_;
+    }
+    Microsoft::WRL::ComPtr<ID3D12Resource> GetVertexResource() const {
+        return vertexResource_;
+    }
+    Microsoft::WRL::ComPtr<ID3D12Resource> GetIndexResource() const {
+        return indexResource_;
+    }
+    const std::vector<ModelSubMesh>& GetSubMeshes() const {
+        return subMeshes_;
+    }
+    const std::vector<Vector3>& GetRayTracingTriangles() const {
+        return rayTracingTriangles_;
+    }
     uint32_t GetVertexCount() const { return vertexCount_; }
     uint32_t GetIndexCount() const { return indexCount_; }
     uint32_t GetMaterialCount() const {
@@ -201,7 +248,8 @@ public:
     }
     int FindAnimationIndex(const std::string& animationName) const {
         for (size_t index = 0; index < animations_.size(); ++index) {
-            if (animations_[index].name == animationName) {
+            if (animations_[index].name == animationName || animations_[index].id == animationName ||
+                std::find(animations_[index].aliases.begin(), animations_[index].aliases.end(), animationName) != animations_[index].aliases.end()) {
                 return static_cast<int>(index);
             }
         }
@@ -232,6 +280,9 @@ public:
         return -1;
     }
     const std::string& GetSourcePath() const { return sourcePath_; }
+    uint64_t ImportRevision() const { return importRevision_; }
+    void SwapImportedData(Model& other);
+    const std::vector<std::string>& GetImportWarnings() const { return importWarnings_; }
     bool IsSkySphere() const { return isSkySphere_; }
     void SetSkySphere(bool isSkySphere) { isSkySphere_ = isSkySphere; }
     bool HasBounds() const { return hasBounds_; }
@@ -246,6 +297,10 @@ public:
     const std::string& GetLastError() const { return lastError_; }
 
 private:
+    friend class ModelImportService;
+    uint64_t importRevision_ = 1;
+    Matrix4x4 importTransform_ = MakeIdentity4x4();
+    std::vector<std::string> importWarnings_;
     struct EmbeddedTextureData {
         std::vector<uint8_t> bytes;
         uint32_t width = 0;
@@ -281,6 +336,7 @@ private:
     D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
     uint32_t indexCount_ = 0;
 
+    std::vector<Vector3> rayTracingTriangles_;
     std::vector<ModelMaterial> materials_;
     std::vector<ModelSubMesh> subMeshes_;
     std::vector<ModelNode> nodes_;

@@ -1,7 +1,10 @@
 #pragma once
 #include <d3d12.h>
+#include <array>
+#include <map>
 #include <cstdint>
 #include <string>
+#include <stdexcept>
 #include <unordered_map>
 #include <wrl.h>
 #include <vector>
@@ -36,12 +39,21 @@ public:
         ID3D12GraphicsCommandList* commandList,
         bool useSrgb = true);
 
+    bool UpdateRgbaTexture(int handle, const uint8_t* pixels, uint32_t width, uint32_t height, ID3D12GraphicsCommandList* commands);
+
     // 描画時にDescriptorHeapをセットするため
     ID3D12DescriptorHeap* GetSrvHeap() const { return srvDescriptorHeap_.Get(); }
 
     // 描画時に使用するGPU上のハンドルを取得する
     D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(int textureIndex) const;
 
+    D3D12_CPU_DESCRIPTOR_HANDLE GetSrvHandleCPU(int index) const {
+        if (index < 0 || static_cast<size_t>(index) >= textureCount_)
+            throw std::out_of_range("Texture descriptor");
+        auto h = cpuDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+        h.ptr += static_cast<SIZE_T>(descriptorSize_) * static_cast<size_t>(index);
+        return h;
+    }
     // Scene保存では一時的なハンドル番号ではなく、元画像のパスを記録する。
     // 無効なハンドルの場合は空文字列を返す。
     const std::string& GetTexturePath(int textureIndex) const;
@@ -53,16 +65,18 @@ public:
 
     // ImGui font + Editor Viewport用の予約領域を除き、ゲーム用テクスチャは128枚まで読み込める。
     static constexpr size_t kMaxTextures = 128;
-    static constexpr UINT kEngineDescriptorCount = 6;
+    static constexpr UINT kFeatureDescriptorsPerFrame = 64;
+    static constexpr UINT kFeatureDescriptorCount = kFeatureDescriptorsPerFrame * 2;
+    static constexpr UINT kGraphDescriptorsPerFrame = 8192;
+    static constexpr UINT kEngineDescriptorCount =
+        7 + kFeatureDescriptorCount + kGraphDescriptorsPerFrame * 2;
     static constexpr UINT kTextureDescriptorOffset = kEngineDescriptorCount;
+    // ImGui creates a new atlas texture when dynamic fonts outgrow the current one, and keeps the
+    // old one until in-flight frames finish, so it needs several descriptors, not one.
+    static constexpr UINT kImGuiDescriptorCount = 16;
 
-    D3D12_CPU_DESCRIPTOR_HANDLE GetImGuiSrvHandleCPU() const {
-        return srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
-    }
-
-    D3D12_GPU_DESCRIPTOR_HANDLE GetImGuiSrvHandleGPU() const {
-        return srvDescriptorHeap_->GetGPUDescriptorHandleForHeapStart();
-    }
+    bool AllocateImGuiDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE& cpu, D3D12_GPU_DESCRIPTOR_HANDLE& gpu);
+    void FreeImGuiDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu);
 
     D3D12_CPU_DESCRIPTOR_HANDLE GetEditorViewportSrvHandleCPU() const {
         D3D12_CPU_DESCRIPTOR_HANDLE handle =
@@ -134,12 +148,60 @@ public:
         return handle;
     }
 
-private:
-    int CreateTextureFromImage(
-        const std::string& cacheKey,
-        const std::string& sourcePath,
-        const DirectX::ScratchImage& mipImages,
-        ID3D12GraphicsCommandList* commandList);
+    D3D12_CPU_DESCRIPTOR_HANDLE GetUIEditorSrvCPU() const {
+        auto h = srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+        h.ptr += descriptorSize_ * 6;
+        return h;
+    }
+    D3D12_GPU_DESCRIPTOR_HANDLE GetUIEditorSrvGPU() const {
+        auto h = srvDescriptorHeap_->GetGPUDescriptorHandleForHeapStart();
+        h.ptr += descriptorSize_ * 6;
+        return h;
+    }
+
+    D3D12_CPU_DESCRIPTOR_HANDLE GetFeatureSrvCPU(UINT index) const {
+        auto h = srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+        h.ptr += static_cast<SIZE_T>(descriptorSize_) *
+                 (7 + featureFrame_ * kFeatureDescriptorsPerFrame + index);
+        return h;
+    }
+    D3D12_GPU_DESCRIPTOR_HANDLE GetFeatureSrvGPU(UINT index) const {
+        auto h = srvDescriptorHeap_->GetGPUDescriptorHandleForHeapStart();
+        h.ptr += static_cast<UINT64>(descriptorSize_) *
+                 (7 + featureFrame_ * kFeatureDescriptorsPerFrame + index);
+        return h;
+    }
+    void BeginFeatureFrame(UINT frame) {
+        featureFrame_ = frame % 2;
+        featureCursor_ = 1;
+        spotShadowSlot_ = 0;
+        graphCursor_ = 0;
+        graphTables_.clear();
+    }
+    UINT ReserveFeatureSrv() {
+        if (featureCursor_ >= kFeatureDescriptorsPerFrame)
+            throw std::runtime_error("Feature view descriptor capacity exceeded.");
+        return featureCursor_++;
+    }
+    void SetSpotShadowSlot(UINT slot) {
+        spotShadowSlot_ = slot;
+    }
+    UINT GetSpotShadowSlot() const {
+        return spotShadowSlot_;
+    }
+    D3D12_GPU_DESCRIPTOR_HANDLE GetSpotShadowSrvGPU() const {
+        return GetFeatureSrvGPU(spotShadowSlot_);
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE GraphTextureTable(const std::array<int, 8>& handles);
+
+  private:
+    UINT graphCursor_ = 0;
+    std::map<std::array<int, 8>, D3D12_GPU_DESCRIPTOR_HANDLE> graphTables_;
+    UINT featureFrame_ = 0, featureCursor_ = 1, spotShadowSlot_ = 0;
+    int CreateTextureFromImage(const std::string& cacheKey, const std::string& sourcePath,
+                               const DirectX::ScratchImage& mipImages,
+                               ID3D12GraphicsCommandList* commandList);
 
     struct IntermediateResourceBatch {
         uint64_t fenceValue = 0;
@@ -148,7 +210,7 @@ private:
 
     // TextureManagerはデバイスを所有せず、Graphics/DirectXCommonが寿命を管理する。
     ID3D12Device* device_ = nullptr;
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap_;
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap_, cpuDescriptorHeap_;
 
     // 重複読み込み防止用のキャッシュ
     std::unordered_map<std::string, int> textureCache_;
@@ -165,4 +227,5 @@ private:
 
     // ディスクリプタを1個進めるためのバイト数（GPUごとに異なる）。
     UINT descriptorSize_ = 0;
+    std::array<bool, kImGuiDescriptorCount> imGuiDescriptorUsed_{};
 };

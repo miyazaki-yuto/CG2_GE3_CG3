@@ -25,8 +25,21 @@ public:
     GameObject& operator=(const GameObject&) = delete;
 
     Id GetId() const { return id_; }
+    const std::string& GetAuthoringId() const {
+        return authoringId_;
+    }
+    void SetAuthoringId(const std::string& id) {
+        authoringId_ = id;
+    }
+    const std::string& GetPrefabObjectId() const { return prefabObjectId_; }
+    void SetPrefabObjectId(const std::string& id) { prefabObjectId_=id; }
     const std::string& GetName() const { return name_; }
     void SetName(const std::string& name) { name_ = name; }
+
+    const std::string& GetTag() const { return tag_; }
+    void SetTag(const std::string& tag) { tag_ = tag; }
+    uint32_t GetLayer() const { return layer_; }
+    void SetLayer(uint32_t layer) { layer_ = layer < 32 ? layer : 0; }
 
     bool IsActive() const { return active_; }
     void SetActive(bool active) { active_ = active; }
@@ -89,19 +102,29 @@ public:
     // Transformは必須Componentなので削除できない。
     // 削除時はOnDestroyを呼び、成功した場合だけtrueを返す。
     bool RemoveComponent(Component* component);
+    void AdoptPrefabState(GameObject& source);
+    size_t GetSiblingIndex() const;
+    void SetSiblingIndex(size_t index);
 
 private:
     friend class Scene;
 
-    void UpdateComponents(float deltaTime);
+    void UpdateComponents(float deltaTime, bool deferCameras = false, bool startOnly = false);
+    void UpdateAnimationComponents(float deltaTime);
+    void UpdateCameraComponents(float deltaTime);
+    void UpdateCharacterPhysics(float deltaTime);
     void MarkForDestroy();
     void DestroyComponents();
     void DetachFromHierarchy();
     void RemoveChild(GameObject* child);
 
     Scene* scene_ = nullptr;
+    std::string authoringId_;
     Id id_ = 0;
     std::string name_;
+    std::string prefabObjectId_;
+    std::string tag_ = "Untagged";
+    uint32_t layer_ = 0;
     bool active_ = true;
     bool pendingDestroy_ = false;
     bool destroyCallbacksCalled_ = false;

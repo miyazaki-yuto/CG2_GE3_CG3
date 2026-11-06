@@ -12,7 +12,9 @@
 // クラッシュダンプはDebug/Releaseの両方で利用するため、ImGuiとは独立して読み込む。
 #include <DbgHelp.h>
 #include <strsafe.h>
+#include <dwmapi.h>
 #pragma comment(lib, "Dbghelp.lib")
+#pragma comment(lib, "dwmapi.lib")
 
 #ifdef _DEBUG
 #include <dxgidebug.h>
@@ -22,6 +24,7 @@
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
 #include "externals/imgui/imgui_impl_win32.h"
+#include "EditorTheme.h"
 // ImGuiのメッセージハンドラーの宣言
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #endif
@@ -62,6 +65,17 @@ LRESULT CALLBACK Engine::WindowProc(HWND hWnd, UINT message, WPARAM wParam, LPAR
 				engine->pendingResizeHeight_ = height;
 				engine->hasPendingResize_ = true;
 			}
+		}
+		return 0;
+	case WM_DPICHANGED:
+		if (engine != nullptr) {
+			// The style changes at the next frame boundary, like resizing. The move below
+			// sends WM_SIZE, which resizes the swap chain the same way.
+			engine->pendingDpi_ = HIWORD(wParam);
+			const RECT* suggested = reinterpret_cast<const RECT*>(lParam);
+			SetWindowPos(hWnd, nullptr, suggested->left, suggested->top,
+				suggested->right - suggested->left, suggested->bottom - suggested->top,
+				SWP_NOZORDER | SWP_NOACTIVATE);
 		}
 		return 0;
 	case WM_DESTROY:
@@ -134,6 +148,23 @@ void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 		wrc.right - wrc.left, wrc.bottom - wrc.top,
 		nullptr, nullptr, hInstance, this);
 
+	// Match the native title bar and border to the near-black editor theme.
+	// Unsupported DWM attributes are ignored on older Windows versions.
+	if (hWnd_ != nullptr) {
+		const BOOL useDarkMode = TRUE;
+		DwmSetWindowAttribute(hWnd_, DWMWA_USE_IMMERSIVE_DARK_MODE,
+			&useDarkMode, sizeof(useDarkMode));
+		const COLORREF captionColor = RGB(19, 20, 23);
+		const COLORREF textColor = RGB(230, 232, 235);
+		const COLORREF borderColor = RGB(40, 42, 46);
+		DwmSetWindowAttribute(hWnd_, DWMWA_CAPTION_COLOR,
+			&captionColor, sizeof(captionColor));
+		DwmSetWindowAttribute(hWnd_, DWMWA_TEXT_COLOR,
+			&textColor, sizeof(textColor));
+		DwmSetWindowAttribute(hWnd_, DWMWA_BORDER_COLOR,
+			&borderColor, sizeof(borderColor));
+	}
+
 	// キーボードとマウスは作成したウィンドウに対して初期化する
 	inputManager_ = std::make_unique<InputManager>();
 	inputManager_->Initialize(hWnd_);
@@ -165,12 +196,30 @@ void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 		audioManager_.reset();
 	}
 
+#ifdef USE_IMGUI
+	// The editor's UI grows with the monitor scale, so its window should too.
+	if (const UINT dpi = GetDpiForWindow(hWnd_); dpi > USER_DEFAULT_SCREEN_DPI) {
+		RECT area{};
+		SystemParametersInfo(SPI_GETWORKAREA, 0, &area, 0);
+		RECT scaled = { 0, 0, MulDiv(kWindowWidth, dpi, USER_DEFAULT_SCREEN_DPI), MulDiv(kWindowHeight, dpi, USER_DEFAULT_SCREEN_DPI) };
+		AdjustWindowRectExForDpi(&scaled, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
+		SetWindowPos(hWnd_, nullptr, 0, 0,
+			(std::min)(scaled.right - scaled.left, area.right - area.left),
+			(std::min)(scaled.bottom - scaled.top, area.bottom - area.top),
+			SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+	}
+#endif
+
 	// 初期化時間を最初のDeltaTimeへ含めないよう、全システムの準備完了後に計測を開始する
 	gameTimer_.Reset();
 }
 
 bool Engine::ProcessMessage()
 {
+	// Wait before reading messages and input so this frame uses the newest input.
+	if (dxCommon_ != nullptr) {
+		dxCommon_->WaitForPresentReady();
+	}
 	MSG msg{};
 	// メッセージがある限り処理する。メッセージがない場合はすぐ戻り、ゲーム更新・描画を続ける
 	while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
@@ -184,6 +233,12 @@ bool Engine::ProcessMessage()
 		DispatchMessage(&msg);
 	}
 	ApplyPendingResize();
+#ifdef USE_IMGUI
+	if (pendingDpi_ != 0) {
+		EditorTheme::ApplyDpiScale(static_cast<float>(pendingDpi_) / 96.0f);
+		pendingDpi_ = 0;
+	}
+#endif
 	if (inputManager_ != nullptr) {
 		inputManager_->Update();
 	}

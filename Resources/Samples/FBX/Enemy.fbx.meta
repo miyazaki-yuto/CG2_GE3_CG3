@@ -1,0 +1,49 @@
+{
+  "contentHash": "ee1c1bbc0ede771a",
+  "fileSize": 6554,
+  "guid": "8595d84d-cca2-4428-9675-1466805a9fa2",
+  "modelImport": {
+    "animations": true,
+    "automaticUnits": true,
+    "clips": [
+      {
+        "aliases": [],
+        "end": -1,
+        "id": "legacy-0bc9adcc8c6e73d7",
+        "loop": true,
+        "name": "Idle",
+        "sourceGuid": "",
+        "start": 0,
+        "take": "Idle"
+      },
+      {
+        "aliases": [],
+        "end": -1,
+        "id": "legacy-dc9f25426f472ecc",
+        "loop": true,
+        "name": "Walk",
+        "sourceGuid": "872f8682-24c1-4ccd-bffd-1b972799456d",
+        "start": 0,
+        "take": "Walk"
+      },
+      {
+        "aliases": [],
+        "end": -1,
+        "id": "legacy-09996881e5df9759",
+        "loop": false,
+        "name": "Attack",
+        "sourceGuid": "",
+        "start": 0,
+        "take": "Attack"
+      }
+    ],
+    "displayFps": 30,
+    "fallbackTicksPerSecond": 25,
+    "preservePivots": true,
+    "scale": 1,
+    "textures": {},
+    "version": 1,
+    "yawDegrees": 0
+  },
+  "type": "Model"
+}

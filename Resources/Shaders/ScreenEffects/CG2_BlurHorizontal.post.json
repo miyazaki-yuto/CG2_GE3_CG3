@@ -1,0 +1,93 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_BlurHorizontal.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": true,
+  "enabled": false,
+  "featureId": "032ed419-5d6d-4de2-af98-44c8d01bb561",
+  "graph": true,
+  "name": "CG2_BlurHorizontal",
+  "parameters": [
+    {
+      "aliases": [
+        "Float7"
+      ],
+      "default": 3,
+      "displayName": "ぼかし幅（ピクセル）",
+      "id": "80ad97b2-09da-4f0a-8eea-942d7d7ce904",
+      "name": "Parameter7",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          3,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "1ピクセルの幅を使って解像度に依存しないぼかし幅を指定します。",
+        "displayName": "",
+        "exposed": true,
+        "maximum": 64,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Vector28"
+      ],
+      "default": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "displayName": "ぼかす方向",
+      "id": "1243490d-fc8e-44c6-a2ca-67d2edfa5bab",
+      "name": "Parameter8",
+      "offset": 16,
+      "type": "float2",
+      "ui": {
+        "category": "",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "",
+        "displayName": "",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_BlurHorizontal.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "scope": 0,
+  "shadowPixelShader": "CG2_BlurHorizontal.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_BlurHorizontal.generated.VS.hlsl"
+}

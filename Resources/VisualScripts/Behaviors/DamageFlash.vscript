@@ -1,0 +1,436 @@
+{
+  "behaviors": [
+    {
+      "category": "見た目",
+      "defaultCondition": 4,
+      "description": "開始前の見た目へ戻します。別の処理の変更は上書きしません。",
+      "graph": {
+        "commentFrames": [],
+        "formatVersion": 12,
+        "functions": [],
+        "graphId": "behavior-FD2C5432-FD9B-457E-ADAB-9C276B4FE7B5",
+        "links": [
+          {
+            "id": 1,
+            "sourceNode": 1,
+            "sourcePin": 0,
+            "targetNode": 6,
+            "targetPin": 0
+          },
+          {
+            "id": 2,
+            "sourceNode": 5,
+            "sourcePin": 0,
+            "targetNode": 6,
+            "targetPin": 1
+          },
+          {
+            "id": 3,
+            "sourceNode": 6,
+            "sourcePin": 0,
+            "targetNode": 7,
+            "targetPin": 0
+          },
+          {
+            "id": 4,
+            "sourceNode": 7,
+            "sourcePin": 0,
+            "targetNode": 8,
+            "targetPin": 0
+          }
+        ],
+        "nodes": [
+          {
+            "authoringId": "3F995371-0EB4-4DF3-93C2-BC660AC7FA9D",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 1,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の開始時",
+            "stringValue": "",
+            "type": "EventBehaviorBegin",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 100
+          },
+          {
+            "authoringId": "F76784FD-038A-47B7-B8CD-F50873836960",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 2,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の更新中",
+            "stringValue": "",
+            "type": "EventBehaviorUpdate",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 520
+          },
+          {
+            "authoringId": "8ADCC8CB-6CFF-49C0-835A-A895F8619FBB",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 3,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の終了時",
+            "stringValue": "",
+            "type": "EventBehaviorEnd",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 940
+          },
+          {
+            "authoringId": "891AAF70-F887-47E6-BC6F-F26A3DF9BE25",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 4,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の中断時",
+            "stringValue": "",
+            "type": "EventBehaviorCancel",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 1360
+          },
+          {
+            "authoringId": "620FDFBB-77B4-4028-BFCA-F455C50D323E",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 5,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "GameObject変数を取得",
+            "stringValue": "対象",
+            "type": "GetGameObjectVariable",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 1780
+          },
+          {
+            "authoringId": "A85A5588-CFF2-4CD2-8721-59BDD7A28034",
+            "boolValue": true,
+            "floatValue": 1,
+            "floatValueB": 0,
+            "id": 6,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "色を変更",
+            "stringValue": "",
+            "type": "SetRendererColor",
+            "vectorValue": [
+              1,
+              0.10000000149011612,
+              0.10000000149011612
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 100
+          },
+          {
+            "authoringId": "0B71C6D9-5F2B-4F11-9DD0-C3908748DA68",
+            "boolValue": true,
+            "floatValue": 0.11999999731779099,
+            "floatValueB": 0,
+            "id": 7,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "待機",
+            "stringValue": "",
+            "type": "Delay",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 780,
+            "y": 100
+          },
+          {
+            "authoringId": "E81E5CE1-E196-46F6-88D4-894274A5B974",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 8,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "この処理を完了",
+            "stringValue": "",
+            "type": "CompleteBehavior",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 1140,
+            "y": 100
+          }
+        ],
+        "variables": [
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "target",
+            "metadata": {
+              "category": "",
+              "description": "対象",
+              "displayName": "対象",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "対象",
+            "type": "GameObject",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "color",
+            "metadata": {
+              "category": "",
+              "description": "点滅の色",
+              "displayName": "点滅の色",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "点滅の色",
+            "type": "Vector3",
+            "vectorValue": [
+              1,
+              0.10000000149011612,
+              0.10000000149011612
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 1,
+            "id": "alpha",
+            "metadata": {
+              "category": "",
+              "description": "不透明度",
+              "displayName": "不透明度",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "不透明度",
+            "type": "Float",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0.11999999731779099,
+            "id": "duration",
+            "metadata": {
+              "category": "",
+              "description": "表示時間",
+              "displayName": "表示時間",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "表示時間",
+            "type": "Float",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "id": "behavior-FD2C5432-FD9B-457E-ADAB-9C276B4FE7B5",
+      "name": "被弾時に点滅して戻す",
+      "parameters": [
+        {
+          "bindings": [],
+          "category": "",
+          "default": 0,
+          "description": "対象",
+          "hasRange": false,
+          "id": "target",
+          "kind": 4,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "対象",
+          "role": "self",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "Color",
+              "node": 6
+            }
+          ],
+          "category": "",
+          "default": [
+            1,
+            0.10000000149011612,
+            0.10000000149011612
+          ],
+          "description": "点滅の色",
+          "hasRange": false,
+          "id": "color",
+          "kind": 3,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "点滅の色",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "Alpha",
+              "node": 6
+            }
+          ],
+          "category": "",
+          "default": 1,
+          "description": "不透明度",
+          "hasRange": true,
+          "id": "alpha",
+          "kind": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "不透明度",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "Duration",
+              "node": 7
+            }
+          ],
+          "category": "",
+          "default": 0.12,
+          "description": "表示時間",
+          "hasRange": true,
+          "id": "duration",
+          "kind": 0,
+          "maximum": 10,
+          "minimum": 0,
+          "name": "表示時間",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "秒",
+          "visibleValue": true,
+          "visibleWhen": ""
+        }
+      ],
+      "whileCondition": false
+    }
+  ],
+  "commentFrames": [],
+  "formatVersion": 12,
+  "functions": [],
+  "graphId": "main",
+  "links": [],
+  "nodes": [],
+  "variables": []
+}

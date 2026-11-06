@@ -22,8 +22,10 @@ void Editor::DrawLightInspector(LightComponent& light) {
     }
     if (light.GetLightType() != LightComponent::LightType::Directional) {
         float radius = light.GetRadius();
-        if (ImGui::DragFloat(
-            "半径###Radius", &radius, 0.05f, 0.001f, 1000.0f)) {
+        if (ImGui::DragFloat(light.GetLightType() == LightComponent::LightType::Spot
+                                 ? "照射距離###Radius"
+                                 : "半径###Radius",
+                             &radius, 0.05f, 0.001f, 1000.0f)) {
             light.SetRadius(radius);
         }
         float decay = light.GetDecay();
@@ -46,6 +48,12 @@ void Editor::DrawLightInspector(LightComponent& light) {
             light.SetOuterAngle(outerAngle * kDegreesToRadians);
         }
         ImGui::TextDisabled("方向はGameObjectの回転（+Z）に従います。");
+        ImGui::Text("全体の開き: %.1f度", light.GetOuterAngle() * kRadiansToDegrees * 2);
+        ImGui::TextWrapped(
+            "内側は明るい範囲、外側までの間で光が弱まります。角度は中心方向から片側の角度です。");
+        if (light.IsEnabled() && light.IsLightEnabled() && graphics_ && !light.IsRegistered())
+            ImGui::TextWrapped(
+                "スポットライトの登録枠がありません。不要なライトのコンポーネントを無効にしてください（最大%u個）。", kMaxSpotLights);
     }
     ImGui::Text("スロット: %d", light.GetLightHandle());
     light.ApplyLight();

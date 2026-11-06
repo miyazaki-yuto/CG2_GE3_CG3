@@ -1,9 +1,11 @@
 #include "ShaderManager.h"
+#include "VisualScriptJson.h"
 
 #include "DX12Utility.h"
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <fstream>
 #include <format>
 #include <regex>
@@ -247,20 +249,12 @@ bool ParseParameterType(
     return true;
 }
 
-struct ParsedDefinition {
-    std::string name;
+struct ParsedDefinition : MaterialShaderDefinition {
     std::filesystem::path jsonPath;
-    std::filesystem::path vertexShaderPath;
-    std::filesystem::path pixelShaderPath;
-    std::wstring vertexProfile = L"vs_6_0";
-    std::wstring pixelProfile = L"ps_6_0";
-    std::wstring vertexEntry = L"main";
-    std::wstring pixelEntry = L"main";
-    BlendMode blendMode = BlendMode::Normal;
-    std::string cull = "Back";
-    bool depthWrite = true;
-    bool depthTest = true;
-    std::vector<ShaderParameterDefinition> parameters;
+    ParsedDefinition() {
+        blendMode = BlendMode::Normal;
+        metadata.graph = false;
+    }
 };
 
 bool ParseDefinition(
@@ -346,6 +340,31 @@ bool ParseDefinition(
             }
             occupied[byteIndex] = true;
         }
+        ReadStringField(object, "id", parameter.id, false);
+        parameter.color = typeText == "color";
+        ReadStringField(object, "displayName", parameter.displayName, false);
+        VisualScriptJson::JsonValue parameterJson;
+        std::string aliasError;
+        if (!VisualScriptJson::JsonParser(object).Parse(parameterJson, aliasError)) {
+            error = aliasError;
+            return false;
+        }
+        if (const auto* aliases = parameterJson.Find("aliases")) {
+            if (aliases->type != VisualScriptJson::JsonValue::Type::Array ||
+                aliases->array.size() > 16) {
+                error = "Invalid parameter aliases";
+                return false;
+            }
+            for (const auto& alias : aliases->array) {
+                if (alias.type != VisualScriptJson::JsonValue::Type::String ||
+                    alias.string.size() > 255) {
+                    error = "Invalid parameter alias";
+                    return false;
+                }
+                parameter.aliases.push_back(alias.string);
+            }
+        }
+
         parameter.defaultValue.type = parameter.type;
         const std::vector<float> defaults = ReadDefaultNumbers(object);
         for (size_t index = 0;
@@ -363,7 +382,66 @@ bool ParseDefinition(
                 parameter.defaultValue.integer = boolDefault ? 1 : 0;
             }
         }
+        if (!ShaderParameterUI::Read(parameterJson.Find("ui"), parameter.ui, error))
+            return false;
         definition.parameters.push_back(std::move(parameter));
+    }
+    VisualScriptJson::JsonValue root;
+    std::string parseError;
+    if (!VisualScriptJson::JsonParser(json).Parse(root, parseError)) {
+        error = parseError;
+        return false;
+    }
+    if (const auto* preview = root.Find("preview");
+        preview && preview->type == VisualScriptJson::JsonValue::Type::Boolean)
+        definition.metadata.preview = preview->boolean;
+    if (const auto* graph = root.Find("graph");
+        graph && graph->type == VisualScriptJson::JsonValue::Type::Boolean)
+        definition.metadata.graph = graph->boolean;
+    if (const auto* clip = root.Find("alphaClip");
+        clip && clip->type == VisualScriptJson::JsonValue::Type::Boolean)
+        definition.metadata.alphaClip = clip->boolean;
+    if (const auto* deform = root.Find("vertexDeformed");
+        deform && deform->type == VisualScriptJson::JsonValue::Type::Boolean)
+        definition.metadata.vertexDeformed = deform->boolean;
+    if (const auto* sceneRead = root.Find("sceneRead");
+        sceneRead && sceneRead->type == VisualScriptJson::JsonValue::Type::Boolean)
+        definition.metadata.sceneRead = sceneRead->boolean;
+    if (const auto* order = root.Find("renderOrder");
+        order && order->type == VisualScriptJson::JsonValue::Type::Number)
+        definition.metadata.renderOrder = order->number >= 100 ? 100 : 0;
+    if (const auto* shadow = root.Find("shadowPixelShader");
+        shadow && shadow->type == VisualScriptJson::JsonValue::Type::String)
+        definition.shadowPixelPath = ResolvePath(jsonPath.parent_path(), shadow->string);
+    if (const auto* textures = root.Find("textures")) {
+        using J = VisualScriptJson::JsonValue;
+        if (textures->type != J::Type::Array || textures->array.size() > 8) {
+            error = "Invalid graph texture definitions.";
+            return false;
+        }
+        std::set<unsigned> slots;
+        std::set<std::string> ids;
+        for (const auto& t : textures->array) {
+            const auto* id = t.Find("id");
+            const auto* name = t.Find("name");
+            const auto* guid = t.Find("guid");
+            const auto* srgb = t.Find("srgb");
+            const auto* slot = t.Find("slot");
+            if (!id || id->type != J::Type::String || id->string.empty() || !name ||
+                name->type != J::Type::String || !guid || guid->type != J::Type::String || !srgb ||
+                srgb->type != J::Type::Boolean || !slot || slot->type != J::Type::Number ||
+                slot->number < 0 || slot->number >= 8 || std::floor(slot->number) != slot->number ||
+                !slots.insert(static_cast<unsigned>(slot->number)).second ||
+                !ids.insert(id->string).second) {
+                error = "Invalid graph texture reference.";
+                return false;
+            }
+            ShaderTextureDefinition texture{id->string, name->string, guid->string, srgb->boolean,
+                                            static_cast<uint32_t>(slot->number)};
+            if (!ShaderParameterUI::Read(t.Find("ui"), texture.ui, error))
+                return false;
+            definition.metadata.textures.push_back(std::move(texture));
+        }
     }
     return true;
 }
@@ -456,8 +534,8 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::LoadShaderInternal(
     const std::wstring& entryPoint,
     bool forceReload) {
     std::scoped_lock lock(mutex_);
-    if (dxcUtils_ == nullptr || filePath.empty() ||
-        profile.empty() || entryPoint.empty()) {
+    if (dxcUtils_ == nullptr || filePath.empty() || profile.empty() ||
+        (entryPoint.empty() && !profile.starts_with(L"lib_"))) {
         return {};
     }
     ShaderKey key{ ResolveShaderPath(filePath), profile, entryPoint };
@@ -500,10 +578,12 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::CompileShader(
     };
     const std::wstring includeDirectory =
         std::filesystem::path(key.filePath).parent_path().wstring();
-    std::vector<std::wstring> argumentStorage{
-        key.filePath, L"-E", key.entryPoint, L"-T", key.profile,
-        L"-I", includeDirectory, L"-HV", L"2021", L"-Zpr"
-    };
+    std::vector<std::wstring> argumentStorage{key.filePath,     L"-T",  key.profile, L"-I",
+                                              includeDirectory, L"-HV", L"2021",     L"-Zpr"};
+    if (!key.profile.starts_with(L"lib_")) {
+        argumentStorage.push_back(L"-E");
+        argumentStorage.push_back(key.entryPoint);
+    }
 #ifdef _DEBUG
     argumentStorage.insert(
         argumentStorage.end(), { L"-Zi", L"-Qembed_debug", L"-Od" });
@@ -576,35 +656,74 @@ bool ShaderManager::LoadShaderDefinition(
         DX12Utility::Log(logStream, error);
         return false;
     }
+    return BuildMaterialPipeline(definition, definition.jsonPath, logStream, forceReload, true);
+}
+
+bool ShaderManager::RegisterMaterialShader(const MaterialShaderDefinition& definition,
+                                           std::ostream& logStream, bool replaceExisting) {
+    return BuildMaterialPipeline(definition, {}, logStream, replaceExisting, replaceExisting);
+}
+
+bool ShaderManager::BuildMaterialPipeline(MaterialShaderDefinition definition,
+                                          const std::filesystem::path& jsonPath,
+                                          std::ostream& logStream, bool forceReload,
+                                          bool replaceExisting) {
+    std::string error;
+    if (!ValidateMaterialShader(definition, error)) {
+        lastError_ = definition.name + ": " + error;
+        DX12Utility::Log(logStream, lastError_);
+        return false;
+    }
+    const auto source = jsonPath.empty()
+                            ? std::filesystem::path{}
+                            : std::filesystem::path(ResolveShaderPath(jsonPath.wstring()));
+    {
+        std::scoped_lock lock(mutex_);
+        auto found = materialShaders_.find(definition.name);
+        if (found != materialShaders_.end() &&
+            (!replaceExisting || found->second.jsonPath != source)) {
+            lastError_ =
+                "Material shader name is already registered by another source: " + definition.name;
+            DX12Utility::Log(logStream, lastError_);
+            return false;
+        }
+    }
+    definition.vertexShaderPath = ResolveShaderPath(definition.vertexShaderPath.wstring());
+    definition.pixelShaderPath = ResolveShaderPath(definition.pixelShaderPath.wstring());
+    if (!definition.shadowPixelPath.empty())
+        definition.shadowPixelPath = ResolveShaderPath(definition.shadowPixelPath.wstring());
+    if (jsonPath.empty()) {
+        for (auto& parameter : definition.parameters)
+            if (parameter.id.empty())
+                parameter.id = parameter.name;
+        if ((definition.metadata.vertexDeformed || definition.metadata.alphaClip) &&
+            definition.shadowPixelPath.empty()) {
+            lastError_ = "Deformed/alpha-clipped code materials require a shadow pixel shader: " +
+                         definition.name;
+            DX12Utility::Log(logStream, lastError_);
+            return false;
+        }
+    }
     if (device_ == nullptr || materialRootSignature_ == nullptr) {
         lastError_ = "Material pipeline template is not configured.";
         return false;
     }
 
-    auto vertexShader = forceReload
-        ? ReloadShader(
-            definition.vertexShaderPath.wstring(),
-            definition.vertexProfile,
-            logStream,
-            definition.vertexEntry)
-        : LoadShader(
-            definition.vertexShaderPath.wstring(),
-            definition.vertexProfile,
-            logStream,
-            definition.vertexEntry);
-    auto pixelShader = forceReload
-        ? ReloadShader(
-            definition.pixelShaderPath.wstring(),
-            definition.pixelProfile,
-            logStream,
-            definition.pixelEntry)
-        : LoadShader(
-            definition.pixelShaderPath.wstring(),
-            definition.pixelProfile,
-            logStream,
-            definition.pixelEntry);
+    std::ostringstream compileLog;
+    auto vertexShader =
+        forceReload ? ReloadShader(definition.vertexShaderPath.wstring(), definition.vertexProfile,
+                                   compileLog, definition.vertexEntry)
+                    : LoadShader(definition.vertexShaderPath.wstring(), definition.vertexProfile,
+                                 compileLog, definition.vertexEntry);
+    auto pixelShader =
+        forceReload ? ReloadShader(definition.pixelShaderPath.wstring(), definition.pixelProfile,
+                                   compileLog, definition.pixelEntry)
+                    : LoadShader(definition.pixelShaderPath.wstring(), definition.pixelProfile,
+                                 compileLog, definition.pixelEntry);
+    logStream << compileLog.str();
     if (vertexShader == nullptr || pixelShader == nullptr) {
-        lastError_ = "Shader definition compile failed: " + definition.name;
+        lastError_ =
+            "Shader definition compile failed: " + definition.name + "\n" + compileLog.str();
         return false;
     }
 
@@ -644,8 +763,36 @@ bool ShaderManager::LoadShaderDefinition(
         return false;
     }
 
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> shadowPipeline;
+    if (!definition.shadowPixelPath.empty()) {
+        std::ostringstream shadowLog;
+        auto ps = ReloadShader(definition.shadowPixelPath.wstring(), L"ps_6_0", shadowLog);
+        logStream << shadowLog.str();
+        if (!ps) {
+            lastError_ = "Shadow shader failed: " + definition.name + "\n" + shadowLog.str();
+            return false;
+        }
+        auto desc = pipelineDesc;
+        desc.PS = {ps->GetBufferPointer(), ps->GetBufferSize()};
+        desc.NumRenderTargets = 0;
+        for (auto& format : desc.RTVFormats)
+            format = DXGI_FORMAT_UNKNOWN;
+        desc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+        desc.DepthStencilState.DepthEnable = TRUE;
+        desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+        desc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+        desc.RasterizerState.DepthBias = 500;
+        desc.RasterizerState.SlopeScaledDepthBias = 1;
+        if (FAILED(device_->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&shadowPipeline)))) {
+            lastError_ = "Graph shadow PSO failed: " + definition.name;
+            return false;
+        }
+    }
     std::set<std::filesystem::path> dependencyPaths;
-    dependencyPaths.insert(definition.jsonPath);
+    if (!source.empty())
+        dependencyPaths.insert(source);
+    if (!definition.shadowPixelPath.empty())
+        CollectDependenciesRecursive(definition.shadowPixelPath, dependencyPaths);
     CollectDependenciesRecursive(
         definition.vertexShaderPath, dependencyPaths);
     CollectDependenciesRecursive(
@@ -663,14 +810,19 @@ bool ShaderManager::LoadShaderDefinition(
     uint64_t generation = 1;
     if (existing != materialShaders_.end()) {
         generation = existing->second.generation + 1;
+        if (existing->second.shadowPipeline)
+            retiredPipelineStates_.push_back({existing->second.shadowPipeline, 0});
         if (existing->second.pipelineState != nullptr) {
-            retiredPipelineStates_.push_back(
-                existing->second.pipelineState);
+            retiredPipelineStates_.push_back({existing->second.pipelineState, 0});
         }
     }
     MaterialShaderRecord record{};
     record.name = definition.name;
-    record.jsonPath = definition.jsonPath;
+    record.shadowPipeline = shadowPipeline;
+    record.metadata = definition.metadata;
+    record.jsonPath = source;
+    if (source.empty())
+        record.codeDefinition = definition;
     record.vertexShaderPath = definition.vertexShaderPath;
     record.pixelShaderPath = definition.pixelShaderPath;
     record.vertexProfile = definition.vertexProfile;
@@ -689,9 +841,8 @@ bool ShaderManager::LoadShaderDefinition(
     return true;
 }
 
-size_t ShaderManager::LoadShaderDefinitions(
-    const std::filesystem::path& directory,
-    std::ostream& logStream) {
+size_t ShaderManager::LoadShaderDefinitions(const std::filesystem::path& directory,
+                                            std::ostream& logStream, bool watchNewFiles) {
     std::error_code error;
     if (!std::filesystem::exists(directory, error)) {
         DX12Utility::Log(
@@ -706,9 +857,8 @@ size_t ShaderManager::LoadShaderDefinitions(
         !error ? canonicalDirectory : directory.lexically_normal();
     {
         std::scoped_lock lock(mutex_);
-        if (std::ranges::find(
-                definitionDirectories_, resolvedDirectory) ==
-            definitionDirectories_.end()) {
+        if (watchNewFiles && std::ranges::find(definitionDirectories_, resolvedDirectory) ==
+                                 definitionDirectories_.end()) {
             definitionDirectories_.push_back(resolvedDirectory);
         }
     }
@@ -738,19 +888,20 @@ void ShaderManager::UpdateHotReload(std::ostream& logStream) {
     lastHotReloadCheck_ = now;
 
     std::vector<std::filesystem::path> changedDefinitions;
+    std::vector<MaterialShaderDefinition> changedCode;
     std::vector<std::filesystem::path> directories;
     std::set<std::filesystem::path> knownDefinitions;
     {
         std::scoped_lock lock(mutex_);
         directories = definitionDirectories_;
         for (const auto& [name, record] : materialShaders_) {
-            std::error_code canonicalError;
-            const auto canonicalPath = std::filesystem::weakly_canonical(
-                record.jsonPath, canonicalError);
-            knownDefinitions.insert(
-                !canonicalError
-                ? canonicalPath
-                : record.jsonPath.lexically_normal());
+            if (!record.jsonPath.empty()) {
+                std::error_code canonicalError;
+                const auto canonicalPath =
+                    std::filesystem::weakly_canonical(record.jsonPath, canonicalError);
+                knownDefinitions.insert(!canonicalError ? canonicalPath
+                                                        : record.jsonPath.lexically_normal());
+            }
             bool changed = false;
             for (const DependencyStamp& dependency : record.dependencies) {
                 std::error_code error;
@@ -762,7 +913,10 @@ void ShaderManager::UpdateHotReload(std::ostream& logStream) {
                 }
             }
             if (changed) {
-                changedDefinitions.push_back(record.jsonPath);
+                if (record.jsonPath.empty())
+                    changedCode.push_back(record.codeDefinition);
+                else
+                    changedDefinitions.push_back(record.jsonPath);
             }
         }
     }
@@ -795,6 +949,11 @@ void ShaderManager::UpdateHotReload(std::ostream& logStream) {
             logStream,
             "Discovered new shader definition: " + PathToUtf8(path));
         LoadShaderDefinition(path, logStream);
+    }
+    for (const auto& definition : changedCode) {
+        if (!RegisterMaterialShader(definition, logStream, true))
+            DX12Utility::Log(logStream,
+                             "Code shader hot reload failed; previous PSO remains active.");
     }
     for (const auto& path : changedDefinitions) {
         DX12Utility::Log(
@@ -831,7 +990,8 @@ std::vector<std::string> ShaderManager::GetShaderNames() const {
     std::vector<std::string> names;
     names.reserve(materialShaders_.size());
     for (const auto& [name, record] : materialShaders_) {
-        names.push_back(name);
+        if (!record.metadata.preview)
+            names.push_back(name);
     }
     std::ranges::sort(names);
     return names;
@@ -871,4 +1031,41 @@ size_t ShaderManager::ShaderKeyHash::operator()(
     result ^= hasher(key.entryPoint) +
         0x9e3779b9u + (result << 6) + (result >> 2);
     return result;
+}
+
+void ShaderManager::ReleaseRetiredStates(uint64_t submitted, uint64_t completed) {
+    std::scoped_lock lock(mutex_);
+    for (auto& state : retiredPipelineStates_)
+        if (!state.fence)
+            state.fence = submitted;
+    std::erase_if(retiredPipelineStates_,
+                  [&](const auto& state) { return state.fence <= completed; });
+}
+
+ShaderMaterialMetadata ShaderManager::GetMaterialMetadata(const std::string& name) const {
+    std::scoped_lock lock(mutex_);
+    auto i = materialShaders_.find(name);
+    return i == materialShaders_.end() ? ShaderMaterialMetadata{} : i->second.metadata;
+}
+ID3D12PipelineState* ShaderManager::GetShadowPipelineState(const std::string& name) const {
+    std::scoped_lock lock(mutex_);
+    auto i = materialShaders_.find(name);
+    return i == materialShaders_.end() ? nullptr : i->second.shadowPipeline.Get();
+}
+
+void ShaderManager::WatchDirectory(const std::filesystem::path& directory) {
+    std::error_code error;
+    const auto path = std::filesystem::weakly_canonical(directory, error);
+    if (error)
+        return;
+    std::scoped_lock lock(mutex_);
+    if (std::find(definitionDirectories_.begin(), definitionDirectories_.end(), path) ==
+        definitionDirectories_.end())
+        definitionDirectories_.push_back(path);
+}
+
+std::filesystem::path ShaderManager::MaterialDefinitionPath(const std::string& name) const {
+    std::scoped_lock lock(mutex_);
+    auto p = materialShaders_.find(name);
+    return p == materialShaders_.end() ? std::filesystem::path{} : p->second.jsonPath;
 }

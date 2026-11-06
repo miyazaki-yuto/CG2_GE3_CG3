@@ -1,7 +1,8 @@
-#pragma once
+﻿#pragma once
 
 #include "Component.h"
 #include "Vector3.h"
+#include <string>
 
 class DebugCamera;
 class InputManager;
@@ -23,6 +24,7 @@ public:
     void Awake() override;
     void Update(float deltaTime) override;
 
+    InputManager* GetInputManager() const { return inputManager_; }
     DebugCamera* GetCamera() const { return camera_; }
 
     const Vector3& GetTarget() const { return target_; }
@@ -43,6 +45,7 @@ public:
         float fovY,
         float nearClip,
         float farClip);
+    void SetScriptCameraState(const Vector3& target,float yaw,float pitch,float distance,bool orthographic,float fov) {SetCameraState(target,yaw,pitch,distance,orthographic,fov,nearClip_,farClip_);scriptPosePending_=true;}
     void SetProjectionSettings(
         bool isOrthographic,
         float fovY,
@@ -64,6 +67,12 @@ public:
 
     // カメラを初期状態へ戻し、Transformと鏡面反射用カメラ座標も更新する。
     void Reset();
+    const std::string& GetRenderFeatureOverrides() const {
+        return renderFeatureOverrides_;
+    }
+    void SetRenderFeatureOverrides(std::string json) {
+        renderFeatureOverrides_ = std::move(json);
+    }
 
 private:
     void ApplyStoredState();
@@ -75,6 +84,7 @@ private:
     InputManager* inputManager_ = nullptr;
     LightingManager* lightingManager_ = nullptr;
 
+    std::string renderFeatureOverrides_ = "{}";
     bool inputEnabled_ = true;
     bool mouseControlEnabled_ = true;
 
@@ -87,4 +97,5 @@ private:
     float farClip_ = 1000.0f;
     bool isOrthographic_ = false;
     bool applyStoredStateOnNextUpdate_ = true;
+    bool scriptPosePending_ = false;
 };

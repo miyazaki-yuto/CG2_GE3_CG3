@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CommonTypes.h"
 #include "Component.h"
@@ -23,6 +23,7 @@ public:
     void OnDisable() override {
         isGrounded_ = false;
         accumulatedForce_ = {};
+        graphImpulse_={};graphForcesConsumed_=false;
     }
 
     BodyType GetBodyType() const { return bodyType_; }
@@ -53,12 +54,19 @@ public:
     // Dynamic Bodyへ継続力または瞬間的な速度変化を与える。
     void AddForce(const Vector3& force);
     void AddImpulse(const Vector3& impulse);
-    void ClearForces() { accumulatedForce_ = {}; }
+    Vector3 GetPendingAcceleration() const {return acceleration_+accumulatedForce_*GetInverseMass();}
+    const Vector3& GetGraphImpulse() const {return graphImpulse_;}
+    void QueueGraphVelocityChange(const Vector3& change){graphImpulse_=graphImpulse_+change;}
+    bool ClaimGraphCommit(uint64_t frame){if(lastGraphCommit_==frame)return false;lastGraphCommit_=frame;return true;}
+    void ConsumeGraphForces(){graphImpulse_={};accumulatedForce_={};graphForcesConsumed_=true;}
+    void ClearForces() { accumulatedForce_ = {};graphImpulse_={}; }
+
 
     static constexpr Vector3 kGravity{ 0.0f, -9.80665f, 0.0f };
 
 private:
     friend class Scene;
+    friend class CharacterMotorComponent;
 
     void SetGrounded(bool grounded) { isGrounded_ = grounded; }
 
@@ -67,6 +75,9 @@ private:
     Vector3 velocity_{};
     Vector3 acceleration_{};
     Vector3 accumulatedForce_{};
+    Vector3 graphImpulse_{};
+    bool graphForcesConsumed_=false;
+    uint64_t lastGraphCommit_=UINT64_MAX;
     bool useGravity_ = true;
     float drag_ = 0.0f;
     float restitution_ = 0.0f;

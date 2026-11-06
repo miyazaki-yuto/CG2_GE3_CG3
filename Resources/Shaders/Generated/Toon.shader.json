@@ -1,0 +1,216 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "Toon.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": true,
+  "featureId": "f8958638-b928-4cb8-a028-af8d39187402",
+  "graph": true,
+  "name": "Toon",
+  "parameters": [
+    {
+      "default": [
+        0.25586101412773132,
+        0.40174314379692078,
+        0.48051947355270386,
+        1
+      ],
+      "displayName": "ベースの色",
+      "id": "ade59a33-eb05-4c18-8ce0-2288212cdcbe.simple.base",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.20000000298023224,
+          0.5,
+          0.89999997615814209,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "光が当たる面の色です。",
+        "displayName": "ベースの色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "default": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "displayName": "影の色",
+      "id": "ade59a33-eb05-4c18-8ce0-2288212cdcbe.simple.shadow",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.029999999329447746,
+          0.075000002980232239,
+          0.13500000536441803,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "暗い面の色です。Aで影色の明るさを調整します。",
+        "displayName": "影の色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "default": 4,
+      "displayName": "階調数",
+      "id": "ade59a33-eb05-4c18-8ce0-2288212cdcbe.simple.steps",
+      "name": "Parameter6",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "トゥーン",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          4,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "明暗を何段階に分けるか。小数部分は切り捨てます。",
+        "displayName": "階調数",
+        "exposed": true,
+        "maximum": 16,
+        "minimum": 1,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "default": 1,
+      "displayName": "明るさ",
+      "id": "ade59a33-eb05-4c18-8ce0-2288212cdcbe.simple.brightness",
+      "name": "Parameter7",
+      "offset": 48,
+      "type": "float",
+      "ui": {
+        "category": "トゥーン",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "色全体の明るさです。",
+        "displayName": "明るさ",
+        "exposed": true,
+        "maximum": 5,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "default": [
+        0.30000001192092896,
+        0.80000001192092896,
+        -0.5,
+        0
+      ],
+      "displayName": "光の方向",
+      "id": "ade59a33-eb05-4c18-8ce0-2288212cdcbe.simple.light",
+      "name": "Parameter8",
+      "offset": 64,
+      "type": "float3",
+      "ui": {
+        "category": "照明",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.30000001192092896,
+          0.80000001192092896,
+          -0.5,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "トゥーンの明暗に使う固定方向です。シーンのライト設定とは独立しています。",
+        "displayName": "光の方向",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "Toon.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "scope": 0,
+  "shadowPixelShader": "Toon.generated.Shadow.PS.hlsl",
+  "textures": [
+    {
+      "guid": "",
+      "id": "ade59a33-eb05-4c18-8ce0-2288212cdcbe.simple.texture",
+      "name": "カラー画像",
+      "slot": 0,
+      "srgb": true,
+      "ui": {
+        "category": "画像",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "色へ掛ける画像。未指定なら白として扱います。",
+        "displayName": "カラー画像",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "vertexDeformed": false,
+  "vertexShader": "Toon.generated.VS.hlsl"
+}

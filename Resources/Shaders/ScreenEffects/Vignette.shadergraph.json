@@ -1,0 +1,443 @@
+{
+  "graphId": "68806f81-c4e1-4dc2-9994-0449865655dd",
+  "name": "CG2_Vignette",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "Color": {
+          "node": 10,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "画面効果出力",
+      "propertyId": "46d37da6-9443-4895-8967-7fea2c883494",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "PostOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ScreenUV2",
+      "name": "画面UV",
+      "propertyId": "16148ad9-fbea-405c-ac62-01f2cffa9c5f",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ScreenUV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "A": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor3",
+      "name": "元の画面",
+      "propertyId": "53b070a2-574e-4450-b941-67ddbe83bab7",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "id": 4,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float4",
+      "name": "周辺減光の強さ",
+      "propertyId": "e4ea9610-dd2c-4acd-aeda-da3aeb0819dd",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.64999997615814209,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "周辺を指定した色へ近づけます。0で無効です。",
+        "displayName": "周辺減光の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.64999997615814209,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float5",
+      "name": "内側の半径",
+      "propertyId": "138e6289-1666-4ec2-a53f-e67bd7b1199e",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.40000000596046448,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "加工を開始する位置。大きいほど中心部分を広く保ちます。",
+        "displayName": "内側の半径",
+        "exposed": true,
+        "maximum": 1.5,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.40000000596046448,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float6",
+      "name": "境界の柔らかさ",
+      "propertyId": "ccb21ff1-17b1-4eb4-9289-ee3e1f5dd7f7",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.64999997615814209,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "中心から周辺へなじませる幅。",
+        "displayName": "境界の柔らかさ",
+        "exposed": true,
+        "maximum": 1.5,
+        "minimum": 0.0099999997764825821,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.64999997615814209,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Color7",
+      "name": "周辺の色",
+      "propertyId": "029e2a55-e01f-4de6-8d1e-56d78bdbd78b",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "黒で減光、赤などにすると被弾演出にも使えます。",
+        "displayName": "周辺の色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "x": 32,
+      "y": 816
+    },
+    {
+      "function": {
+        "code": "float aspect=max(gGraphFrameSize.x,1)/max(gGraphFrameSize.y,1);\u000afloat distance=length((UV-.5)*2*float2(aspect,1));\u000afloat mask=smoothstep(Radius,Radius+max(Softness,.001),distance)*Amount;\u000areturn float4(lerp(Color.rgb,Tint.rgb,saturate(mask)),Color.a);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面の色",
+            "name": "Color",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "強さ",
+            "name": "Amount",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "半径",
+            "name": "Radius",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "柔らかさ",
+            "name": "Softness",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "色",
+            "name": "Tint",
+            "space": 0,
+            "type": 3
+          }
+        ],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 8,
+      "inputs": {
+        "Amount": {
+          "node": 4,
+          "pin": "Value"
+        },
+        "Color": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "Radius": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Softness": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "Tint": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL8",
+      "name": "画面の周辺を着色",
+      "propertyId": "9730d8c0-d159-4c31-93e9-d3d6d5884c9f",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 9,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float9",
+      "name": "効果の強さ",
+      "propertyId": "35668a64-d581-4f4d-aab4-08e5eab5082b",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1008
+    },
+    {
+      "id": 10,
+      "inputs": {
+        "A": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 8,
+          "pin": "Value"
+        },
+        "T": {
+          "node": 9,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Lerp10",
+      "name": "元の画面と混ぜる",
+      "propertyId": "ff414b3c-85e4-4506-9b88-02d644de2414",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Lerp",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": false,
+    "domain": 2,
+    "twoSided": false
+  },
+  "version": 5
+}

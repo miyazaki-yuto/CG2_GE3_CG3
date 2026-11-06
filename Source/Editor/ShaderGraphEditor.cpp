@@ -1,1104 +1,1172 @@
+#include "EditorMaterialAssets.h"
+#include "EditorCommands.h"
+#include "EditorTheme.h"
 #include "ShaderGraphEditor.h"
-
 #include "Graphics.h"
+#include "ShaderGraphCompiler.h"
 #include "ShaderManager.h"
-
+#include "AssetManager.h"
 #include <algorithm>
-#include <cctype>
 #include <cmath>
-#include <filesystem>
-#include <fstream>
-#include <format>
-#include <iostream>
-#include <regex>
-#include <set>
-#include <sstream>
-
+#include <cstring>
 #ifdef USE_IMGUI
-#include <commdlg.h>
 #include "externals/imgui/imgui.h"
+#include <commdlg.h>
 #pragma comment(lib, "Comdlg32.lib")
-#endif
-
 namespace {
-
-#ifdef USE_IMGUI
-constexpr float kNodeWidth = 210.0f;
-constexpr float kNodeHeight = 150.0f;
-constexpr float kSocketRadius = 7.0f;
-#endif
-
-std::string SanitizeName(const char* source) {
-    std::string result;
-    for (const unsigned char character : std::string(source)) {
-        if (std::isalnum(character) || character == '_') {
-            result.push_back(static_cast<char>(character));
-        }
-    }
-    return result;
+std::filesystem::path Utf8Path(const std::string &value) {
+    return std::filesystem::path(
+        std::u8string(reinterpret_cast<const char8_t *>(value.data()), value.size()));
 }
-
-bool ReadTextFile(
-    const std::filesystem::path& path,
-    std::string& text) {
-    std::ifstream input(path, std::ios::binary);
-    if (!input.is_open()) {
-        return false;
-    }
-    std::ostringstream stream;
-    stream << input.rdbuf();
-    text = stream.str();
-    return input.good() || input.eof();
-}
-
-std::string UnescapeJsonString(const std::string& text) {
-    std::string result;
-    result.reserve(text.size());
-    bool escaped = false;
-    for (const char character : text) {
-        if (escaped) {
-            if (character == 'n') {
-                result.push_back('\n');
-            } else if (character == 't') {
-                result.push_back('\t');
-            } else {
-                result.push_back(character);
-            }
-            escaped = false;
-        } else if (character == '\\') {
-            escaped = true;
-        } else {
-            result.push_back(character);
-        }
-    }
-    return result;
-}
-
-bool ReadStringField(
-    const std::string& object,
-    const std::string& field,
-    std::string& result) {
-    const std::regex pattern(
-        "\"" + field + "\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\"",
-        std::regex::ECMAScript);
-    std::smatch match;
-    if (!std::regex_search(object, match, pattern)) {
-        return false;
-    }
-    result = UnescapeJsonString(match[1].str());
-    return true;
-}
-
-bool ReadIntField(
-    const std::string& object,
-    const std::string& field,
-    int& result) {
-    const std::regex pattern(
-        "\"" + field + "\"\\s*:\\s*(-?[0-9]+)");
-    std::smatch match;
-    if (!std::regex_search(object, match, pattern)) {
-        return false;
-    }
-    try {
-        result = std::stoi(match[1].str());
-        return true;
-    } catch (...) {
-        return false;
-    }
-}
-
-bool ReadFloatField(
-    const std::string& object,
-    const std::string& field,
-    float& result) {
-    const std::regex pattern(
-        "\"" + field + "\"\\s*:\\s*"
-        "(-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)");
-    std::smatch match;
-    if (!std::regex_search(object, match, pattern)) {
-        return false;
-    }
-    try {
-        result = std::stof(match[1].str());
-        return std::isfinite(result);
-    } catch (...) {
-        return false;
-    }
-}
-
-std::vector<float> ReadFloatArrayField(
-    const std::string& object,
-    const std::string& field) {
-    const std::regex arrayPattern(
-        "\"" + field + "\"\\s*:\\s*\\[([^\\]]*)\\]");
-    const std::regex numberPattern(
-        "-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?");
-    std::smatch match;
-    if (!std::regex_search(object, match, arrayPattern)) {
-        return {};
-    }
-    const std::string values = match[1].str();
-    std::vector<float> result;
-    for (std::sregex_iterator iterator(
-            values.begin(), values.end(), numberPattern), end;
-        iterator != end;
-        ++iterator) {
-        try {
-            const float value = std::stof((*iterator)[0].str());
-            if (!std::isfinite(value)) {
-                return {};
-            }
-            result.push_back(value);
-        } catch (...) {
-            return {};
-        }
-    }
-    return result;
-}
-
-std::vector<std::string> ExtractObjectArray(
-    const std::string& json,
-    const std::string& field) {
-    const size_t fieldPosition = json.find("\"" + field + "\"");
-    if (fieldPosition == std::string::npos) {
-        return {};
-    }
-    const size_t arrayStart = json.find('[', fieldPosition);
-    if (arrayStart == std::string::npos) {
-        return {};
-    }
-
-    std::vector<std::string> result;
-    int depth = 0;
-    size_t objectStart = std::string::npos;
-    bool inString = false;
-    bool escaped = false;
-    for (size_t index = arrayStart + 1; index < json.size(); ++index) {
-        const char character = json[index];
-        if (inString) {
-            if (escaped) {
-                escaped = false;
-            } else if (character == '\\') {
-                escaped = true;
-            } else if (character == '"') {
-                inString = false;
-            }
-            continue;
-        }
-        if (character == '"') {
-            inString = true;
-        } else if (character == '{') {
-            if (depth++ == 0) {
-                objectStart = index;
-            }
-        } else if (character == '}') {
-            if (--depth == 0 && objectStart != std::string::npos) {
-                result.push_back(
-                    json.substr(objectStart, index - objectStart + 1));
-                objectStart = std::string::npos;
-            }
-        } else if (character == ']' && depth == 0) {
-            break;
-        }
-    }
-    return result;
-}
-
-#ifdef USE_IMGUI
-std::filesystem::path OpenShaderGraphDialog() {
-    std::array<wchar_t, 32768> selectedPath{};
-    const wchar_t filter[] =
-        L"Shader Graph (*.shadergraph.json)\0*.shadergraph.json\0"
-        L"JSON Files (*.json)\0*.json\0All Files (*.*)\0*.*\0";
-    const std::filesystem::path initialDirectory =
-        std::filesystem::absolute("Resources/Shaders/Generated");
-
+constexpr float Width = 224, Height = 164;
+std::filesystem::path OpenDialog() {
+    std::array<wchar_t, 32768> selected{};
     OPENFILENAMEW dialog{};
     dialog.lStructSize = sizeof(dialog);
-    dialog.lpstrFile = selectedPath.data();
-    dialog.nMaxFile = static_cast<DWORD>(selectedPath.size());
-    dialog.lpstrFilter = filter;
-    dialog.nFilterIndex = 1;
-    dialog.lpstrInitialDir = initialDirectory.c_str();
+    dialog.lpstrFile = selected.data();
+    dialog.nMaxFile = static_cast<DWORD>(selected.size());
+    dialog.lpstrFilter = L"Shader Graph (*.shadergraph.json)\0*.shadergraph.json\0JSON "
+                         L"(*.json)\0*.json\0\0";
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
-    if (GetOpenFileNameW(&dialog) == FALSE) {
-        return {};
-    }
-    return std::filesystem::path(selectedPath.data());
+    return GetOpenFileNameW(&dialog) ? std::filesystem::path(selected.data())
+                                     : std::filesystem::path{};
 }
-
-ImVec2 GetOutputSocketPosition(
-    float nodeX,
-    float nodeY,
-    float originX,
-    float originY) {
-    return {
-        originX + nodeX + kNodeWidth,
-        originY + nodeY + 76.0f
-    };
+std::filesystem::path FunctionSaveDialog() {
+    std::array<wchar_t, 32768> file{};
+    OPENFILENAMEW d{};
+    d.lStructSize = sizeof(d);
+    d.lpstrFile = file.data();
+    d.nMaxFile = static_cast<DWORD>(file.size());
+    d.lpstrFilter = L"Shader subgraph (*.shadersubgraph.json)\0*.shadersubgraph.json\0";
+    d.lpstrDefExt = L"shadersubgraph.json";
+    d.lpstrInitialDir = L"Resources/Shaders/Functions";
+    d.Flags = OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST;
+    return GetSaveFileNameW(&d) ? std::filesystem::path(file.data()) : std::filesystem::path{};
 }
-
-ImVec2 GetInputSocketPosition(
-    float nodeX,
-    float nodeY,
-    int inputIndex,
-    float originX,
-    float originY) {
-    return {
-        originX + nodeX,
-        originY + nodeY + 76.0f + inputIndex * 30.0f
-    };
+ImU32 NodeColor(ShaderGraphEditor::NodeType type) {
+    using T = ShaderGraphEditor::NodeType;
+    if (type == T::CustomHLSL || type == T::Subgraph || type == T::FunctionInput)
+        return IM_COL32(79, 65, 89, 255);
+    if (type == T::Output)
+        return IM_COL32(79, 64, 88, 255);
+    if (type == T::Texture || type == T::UV || type == T::Normal || type == T::WorldPosition)
+        return IM_COL32(49, 74, 76, 255);
+    if (type == T::Color || type == T::Float)
+        return IM_COL32(72, 70, 49, 255);
+    return IM_COL32(53, 63, 83, 255);
 }
-#endif
-
+std::filesystem::path DefaultPath(const char *name) {
+    return std::filesystem::path("Resources/Shaders/Generated") /
+           Utf8Path(std::string(name) + ".shadergraph.json");
+}
 } // namespace
-
-void ShaderGraphEditor::Initialize(Graphics* graphics) {
-    graphics_ = graphics;
-    ResetGraph();
-}
-
-void ShaderGraphEditor::ResetGraph() {
-    nodes_.clear();
-    nextNodeId_ = 1;
-    selectedNodeId_ = 0;
-    draggingSourceNodeId_ = 0;
-    pendingDeleteNodeId_ = 0;
-    graphName_.fill('\0');
-    const std::string defaultName = "NewShaderGraph";
-    std::copy(defaultName.begin(), defaultName.end(), graphName_.begin());
-
-    Node texture{};
-    texture.id = nextNodeId_++;
-    texture.type = NodeType::Texture;
-    texture.name = "Main Texture";
-    texture.x = 30.0f;
-    texture.y = 80.0f;
-    nodes_.push_back(texture);
-
-    Node tint{};
-    tint.id = nextNodeId_++;
-    tint.type = NodeType::Color;
-    tint.name = "Tint";
-    tint.x = 30.0f;
-    tint.y = 250.0f;
-    nodes_.push_back(tint);
-
-    Node multiply{};
-    multiply.id = nextNodeId_++;
-    multiply.type = NodeType::Multiply;
-    multiply.name = "Multiply";
-    multiply.x = 300.0f;
-    multiply.y = 150.0f;
-    multiply.inputA = texture.id;
-    multiply.inputB = tint.id;
-    nodes_.push_back(multiply);
-
-    Node output{};
-    output.id = nextNodeId_++;
-    output.type = NodeType::Output;
-    output.name = "Output";
-    output.x = 570.0f;
-    output.y = 170.0f;
-    output.inputA = multiply.id;
-    nodes_.push_back(output);
-    status_ = "標準グラフを作成しました。";
-}
-
-void ShaderGraphEditor::AddNode(NodeType type) {
-    Node node{};
-    node.id = nextNodeId_++;
-    node.type = type;
-    node.name = std::format("{}{}", GetNodeTypeName(type), node.id);
-    node.x = 80.0f + static_cast<float>((node.id % 4) * 150);
-    node.y = 80.0f + static_cast<float>((node.id % 3) * 120);
-    nodes_.push_back(std::move(node));
-}
-
-void ShaderGraphEditor::DeleteNode(int nodeId) {
-    const Node* node = FindNode(nodeId);
-    if (node == nullptr) {
+#endif
+void ShaderGraphEditor::FocusNode(int id) {
+    const auto *n = FindNode(id);
+    if (!n)
         return;
-    }
-    if (node->type == NodeType::Output) {
-        status_ = "出力ノードは削除できません。";
-        return;
-    }
-
-    nodes_.erase(
-        std::remove_if(
-            nodes_.begin(),
-            nodes_.end(),
-            [nodeId](const Node& value) { return value.id == nodeId; }),
-        nodes_.end());
-    for (Node& target : nodes_) {
-        if (target.inputA == nodeId) {
-            target.inputA = 0;
-        }
-        if (target.inputB == nodeId) {
-            target.inputB = 0;
-        }
-    }
-    if (selectedNodeId_ == nodeId) {
-        selectedNodeId_ = 0;
-    }
-    if (draggingSourceNodeId_ == nodeId) {
-        draggingSourceNodeId_ = 0;
-    }
-    status_ = "ノードと、そのノードを使う接続を削除しました。";
+    selection_ = {id};
+    panX_ = canvasWidth_ * .5f - (n->x + 112) * zoom_;
+    panY_ = canvasHeight_ * .5f - (n->y + 82) * zoom_;
 }
-
-const char* ShaderGraphEditor::GetNodeTypeName(NodeType type) const {
-    switch (type) {
-    case NodeType::Texture: return "Texture";
-    case NodeType::Color: return "Color";
-    case NodeType::Float: return "Float";
-    case NodeType::Multiply: return "Multiply";
-    case NodeType::Add: return "Add";
-    case NodeType::Output: return "Output";
-    }
-    return "Unknown";
-}
-
-bool ShaderGraphEditor::TryParseNodeType(
-    const std::string& name,
-    NodeType& type) const {
-    if (name == "Texture") {
-        type = NodeType::Texture;
-    } else if (name == "Color") {
-        type = NodeType::Color;
-    } else if (name == "Float") {
-        type = NodeType::Float;
-    } else if (name == "Multiply") {
-        type = NodeType::Multiply;
-    } else if (name == "Add") {
-        type = NodeType::Add;
-    } else if (name == "Output") {
-        type = NodeType::Output;
-    } else {
-        return false;
-    }
-    return true;
-}
-
 void ShaderGraphEditor::Draw() {
 #ifdef USE_IMGUI
     if (!ImGui::Begin("シェーダーグラフ###Shader Graph")) {
         ImGui::End();
         return;
     }
-
-    ImGui::InputText("グラフ名###GraphName", graphName_.data(), graphName_.size());
-    if (ImGui::Button("新規###NewGraph")) {
-        ResetGraph();
+    if (openLinkRequested_) {
+        openLinkRequested_ = false;
+        OpenLinkedDocument(linkPath_, linkFocusNode_);
+        linkFocusNode_ = 0;
     }
-    ImGui::SameLine();
-    if (ImGui::Button("読み込み...###LoadGraph")) {
-        const std::filesystem::path path = OpenShaderGraphDialog();
-        if (!path.empty()) {
-            LoadGraph(path);
+    if (!navigation_.empty()) {
+        if (ImGui::Button("呼び出し元へ戻る"))
+            BackToDocument();
+        ImGui::SameLine();
+    }
+    const char* modes[]{"かんたん設定", "ノード編集", "コード・描画拡張"};
+    for (int i = 0; i < 3; ++i) {
+        if (i)
+            ImGui::SameLine();
+        if (ImGui::Selectable(modes[i], static_cast<int>(mode_) == i, 0,
+                              ImVec2(i == 2 ? 150.f : 115.f, 0)))
+            SetEditMode(static_cast<EditMode>(i));
+    }
+    ImGui::Separator();
+    if (graphics_ && graphics_->GetShaderManager()) {
+        const auto* shaders = graphics_->GetShaderManager();
+        if ((!shaders->CodeRegistrationErrors().empty() || !shaders->GetLastError().empty()) &&
+            ImGui::CollapsingHeader("シェーダー登録・コンパイルエラー###CodeShaderErrors")) {
+            for (const auto& error : shaders->CodeRegistrationErrors())
+                ImGui::TextWrapped("%s", error.c_str());
+            if (!shaders->GetLastError().empty())
+                ImGui::TextWrapped("%s", shaders->GetLastError().c_str());
         }
     }
+    if ((mode_ == EditMode::Simple || (mode_ == EditMode::Advanced && advancedTab_ != 0)) &&
+        ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+        !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput &&
+        !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) {
+        if (EditorCommands::Pressed("edit.undo"))
+            Undo();
+        if (EditorCommands::Pressed("edit.redo"))
+            Redo();
+        if (EditorCommands::Pressed("file.save"))
+            SaveGraph(path_.empty() ? (settings_.domain == Domain::Function
+                                           ? std::filesystem::path("Resources/Shaders/Functions") /
+                                                 Utf8Path(std::string(graphName_.data()) +
+                                                          ".shadersubgraph.json")
+                                           : DefaultPath(graphName_.data()))
+                                    : path_);
+    }
+    const auto nameBefore = Capture();
+    ImGui::SetNextItemWidth(200);
+    ImGui::InputText("グラフ名###Name", graphName_.data(), graphName_.size());
+    if (ImGui::IsItemActivated()) {
+        editBefore_ = nameBefore;
+        editing_ = true;
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit())
+        EndEdit();
     ImGui::SameLine();
-    if (ImGui::Button("保存してコンパイル###SaveAndCompile")) {
-        SaveAndCompile();
-    }
-    if (ImGui::Button("カラーを追加###AddColor")) {
-        AddNode(NodeType::Color);
+    ImGui::TextUnformatted(IsDirty() ? "● 未保存" : "保存済み");
+    const auto request = [&](int action) {
+        pendingDocumentAction_ = action;
+        if (IsDirty())
+            ImGui::OpenPopup("未保存の変更###UnsavedShader");
+        else {
+            if (action == 1)
+                ResetGraph();
+            else if (action == 3)
+                ResetFunctionGraph();
+            else
+                LoadGraph(pendingOpen_);
+            pendingDocumentAction_ = 0;
+        }
+    };
+    if (ImGui::Button("新規"))
+        request(1);
+    if (mode_ != EditMode::Simple) {
+        ImGui::SameLine();
+        if (ImGui::Button("新規サブグラフ"))
+            request(3);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Floatを追加###AddFloat")) {
-        AddNode(NodeType::Float);
+    if (ImGui::Button("開く...")) {
+        pendingOpen_ = OpenDialog();
+        if (!pendingOpen_.empty())
+            request(2);
     }
     ImGui::SameLine();
-    if (ImGui::Button("乗算を追加###AddMultiply")) {
-        AddNode(NodeType::Multiply);
+    if (ImGui::Button("グラフを保存"))
+        SaveGraph(path_.empty()
+                      ? (settings_.domain == Domain::Function
+                             ? std::filesystem::path("Resources/Shaders/Functions") /
+                                   Utf8Path(std::string(graphName_.data()) + ".shadersubgraph.json")
+                             : DefaultPath(graphName_.data()))
+                      : path_);
+    if (mode_ != EditMode::Simple || settings_.domain == Domain::PostProcess) {
+        ImGui::SameLine();
+        if (ImGui::Button("保存して適用"))
+            SaveAndCompile();
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip(
+                "この材質・画面効果を使っている場所の見た目を更新します。モデルへ新しく割り当てる場合は「モデルへ適用」を使います。");
+    }
+    if (settings_.domain == Domain::Unlit || settings_.domain == Domain::PBR) {
+        ImGui::SameLine();
+        ImGui::BeginDisabled(materialAssetLocked_);
+        if (ImGui::Button("材質を作成")) {
+            const auto path =
+                EditorMaterialAssets::SaveDialog(std::string(graphName_.data()) + ".material");
+            if (!path.empty()) {
+                std::string guid;
+                if (EditorMaterialAssets::CreateFromGraph(*this, path, guid, status_)) {
+                    status_ = "材質を作成しました。アセットブラウザーから割り当てできます。";
+                    if (materialCreated_)
+                        materialCreated_(guid);
+                }
+            }
+        }
+        ImGui::EndDisabled();
+    }
+    if (mode_ != EditMode::Simple) {
+        ImGui::SameLine();
+        if (ImGui::Button("コンパイル検証"))
+            Compile();
     }
     ImGui::SameLine();
-    if (ImGui::Button("加算を追加###AddAdd")) {
-        AddNode(NodeType::Add);
-    }
-    ImGui::SameLine();
-    const Node* selectedNode = FindNode(selectedNodeId_);
-    const bool canDelete =
-        selectedNode != nullptr && selectedNode->type != NodeType::Output;
-    ImGui::BeginDisabled(!canDelete);
-    if (ImGui::Button("選択ノードを削除###DeleteSelected")) {
-        pendingDeleteNodeId_ = selectedNodeId_;
-    }
+    ImGui::BeginDisabled(!applyHandler_ || (settings_.domain == Domain::Function ||
+                                            settings_.domain == Domain::PostProcess));
+    if (ImGui::Button("モデルへ適用"))
+        ApplyToSelected();
     ImGui::EndDisabled();
-    ImGui::TextDisabled(
-        "出力の丸から入力の丸へドラッグして接続します。"
-        "入力を右クリックすると接続を解除します。");
-    ImGui::TextWrapped("%s", status_.c_str());
-
-    ImGui::BeginChild(
-        "ShaderGraphCanvas",
-        ImVec2(0.0f, 0.0f),
-        true,
-        ImGuiWindowFlags_HorizontalScrollbar);
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    drawList->AddRectFilled(
-        origin,
-        ImVec2(origin.x + 1200.0f, origin.y + 800.0f),
-        IM_COL32(28, 30, 34, 255));
-    for (float x = 0.0f; x < 1200.0f; x += 32.0f) {
-        drawList->AddLine(
-            ImVec2(origin.x + x, origin.y),
-            ImVec2(origin.x + x, origin.y + 800.0f),
-            IM_COL32(45, 48, 54, 255));
-    }
-    for (float y = 0.0f; y < 800.0f; y += 32.0f) {
-        drawList->AddLine(
-            ImVec2(origin.x, origin.y + y),
-            ImVec2(origin.x + 1200.0f, origin.y + y),
-            IM_COL32(45, 48, 54, 255));
-    }
-
-    for (const Node& target : nodes_) {
-        const int inputs[2] = { target.inputA, target.inputB };
-        for (int inputIndex = 0; inputIndex < 2; ++inputIndex) {
-            if (inputs[inputIndex] == 0 ||
-                (inputIndex == 1 &&
-                 target.type != NodeType::Multiply &&
-                 target.type != NodeType::Add)) {
-                continue;
-            }
-            const Node* source = FindNode(inputs[inputIndex]);
-            if (source == nullptr) {
-                continue;
-            }
-            const ImVec2 start = GetOutputSocketPosition(
-                source->x, source->y, origin.x, origin.y);
-            const ImVec2 end = GetInputSocketPosition(
-                target.x, target.y, inputIndex, origin.x, origin.y);
-            drawList->AddBezierCubic(
-                start,
-                ImVec2(start.x + 70.0f, start.y),
-                ImVec2(end.x - 70.0f, end.y),
-                end,
-                IM_COL32(95, 190, 255, 255),
-                3.0f);
+    if (ImGui::BeginPopupModal("未保存の変更###UnsavedShader", nullptr,
+                               ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted("現在のグラフに未保存の変更があります。");
+        bool proceed = false;
+        if (ImGui::Button("保存して続行"))
+            proceed = SaveGraph(
+                path_.empty()
+                    ? (settings_.domain == Domain::Function
+                           ? std::filesystem::path("Resources/Shaders/Functions") /
+                                 Utf8Path(std::string(graphName_.data()) + ".shadersubgraph.json")
+                           : DefaultPath(graphName_.data()))
+                    : path_);
+        ImGui::SameLine();
+        if (ImGui::Button("破棄して続行"))
+            proceed = true;
+        ImGui::SameLine();
+        if (ImGui::Button("キャンセル")) {
+            pendingDocumentAction_ = 0;
+            ImGui::CloseCurrentPopup();
         }
+        if (proceed) {
+            if (pendingDocumentAction_ == 1)
+                ResetGraph();
+            else if (pendingDocumentAction_ == 3)
+                ResetFunctionGraph();
+            else
+                LoadGraph(pendingOpen_);
+            pendingDocumentAction_ = 0;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
     }
-
-    if (const Node* draggingSource = FindNode(draggingSourceNodeId_)) {
-        const ImVec2 start = GetOutputSocketPosition(
-            draggingSource->x,
-            draggingSource->y,
-            origin.x,
-            origin.y);
-        const ImVec2 end = ImGui::GetMousePos();
-        drawList->AddBezierCubic(
-            start,
-            ImVec2(start.x + 70.0f, start.y),
-            ImVec2(end.x - 70.0f, end.y),
-            end,
-            IM_COL32(255, 205, 90, 255),
-            3.0f);
+    if (mode_ == EditMode::Simple) {
+        if (ImGui::Button("作りたい見た目を選ぶ"))
+            showPresets_ = !showPresets_;
+        ImGui::SameLine();
+        ImGui::BeginDisabled(undo_.empty());
+        if (ImGui::Button("元に戻す"))
+            Undo();
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(redo_.empty());
+        if (ImGui::Button("やり直す"))
+            Redo();
+        ImGui::EndDisabled();
+        if (!status_.empty())
+            ImGui::TextWrapped("%s", status_.c_str());
+        if (showPresets_)
+            DrawPresetPicker();
+        else {
+            const float side = std::clamp(ImGui::GetContentRegionAvail().x * .38f, 220.f, 420.f);
+            ImGui::BeginChild("EasyParameters", ImVec2(side, 0), true);
+            DrawEasySettings();
+            DrawDiagnostics();
+            ImGui::EndChild();
+            ImGui::SameLine();
+            ImGui::BeginChild("EasyPreview", ImVec2(0, 0), true);
+            DrawPreview();
+            ImGui::EndChild();
+        }
+        ImGui::End();
+        return;
     }
-
-    for (Node& node : nodes_) {
-        DrawNode(node, origin.x, origin.y);
-        DrawNodeSockets(node, origin.x, origin.y);
+    if (ImGui::Button("作例に置き換え..."))
+        ImGui::OpenPopup("ShaderExamples");
+    if (ImGui::BeginPopup("ShaderExamples")) {
+        ImGui::TextDisabled("全体を置き換えます。1回のUndoで戻せます。");
+        if (ImGui::MenuItem("画像2枚とノイズで動く水（PBR）"))
+            CreateExample(0);
+        if (ImGui::MenuItem("頂点の波（通常描画と影）"))
+            CreateExample(1);
+        if (ImGui::MenuItem("画面の色調（Compute）"))
+            CreateExample(2);
+        if (ImGui::MenuItem("フレネルのリムライト"))
+            CreateExample(3);
+        if (ImGui::MenuItem("地形のトライプラナー"))
+            CreateExample(4);
+        if (ImGui::MenuItem("背景をずらすガラス"))
+            CreateExample(5);
+        if (ImGui::MenuItem("自作HLSLのトゥーン階調"))
+            CreateExample(6);
+        ImGui::EndPopup();
     }
-
-    const bool canvasFocused = ImGui::IsWindowFocused(
-        ImGuiFocusedFlags_RootAndChildWindows);
-    if (canvasFocused &&
-        !ImGui::GetIO().WantTextInput &&
-        ImGui::IsKeyPressed(ImGuiKey_Delete)) {
-        pendingDeleteNodeId_ = selectedNodeId_;
+    ImGui::SameLine();
+    if (ImGui::Button("ノードを追加 / Tab")) {
+        searchSource_ = 0;
+        query_.fill(0);
+        searchIndex_ = 0;
+        searchFocus_ = true;
+        addX_ = (canvasWidth_ * .5f - panX_) / zoom_;
+        addY_ = (canvasHeight_ * .5f - panY_) / zoom_;
+        ImGui::OpenPopup("ノードを検索###ShaderNodeSearch");
     }
-    if (draggingSourceNodeId_ != 0 && ImGui::IsMouseReleased(0)) {
-        draggingSourceNodeId_ = 0;
-        status_ = "接続をキャンセルしました。";
+    ImGui::SameLine();
+    ImGui::BeginDisabled(undo_.empty());
+    if (ImGui::Button("元に戻す"))
+        Undo();
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(redo_.empty());
+    if (ImGui::Button("やり直す"))
+        Redo();
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("整頓"))
+        Arrange();
+    ImGui::SameLine();
+    if (ImGui::Button("全体表示 / F")) {
+        float right = 0, bottom = 0, left = 0, top = 0;
+        for (const auto &n : nodes_) {
+            left = (std::min)(left, n.x);
+            top = (std::min)(top, n.y);
+            right = (std::max)(right, n.x + Width);
+            bottom = (std::max)(bottom, n.y + NodeHeight(n));
+        }
+        zoom_ = std::clamp((std::min)((canvasWidth_ - 48) / (std::max)(right - left, 1.f),
+                                      (canvasHeight_ - 48) / (std::max)(bottom - top, 1.f)),
+                           .35f, 1.8f * EditorTheme::DpiScale());
+        panX_ = 24 - left * zoom_;
+        panY_ = 24 - top * zoom_;
     }
-    if (pendingDeleteNodeId_ != 0) {
-        const int nodeId = pendingDeleteNodeId_;
-        pendingDeleteNodeId_ = 0;
-        DeleteNode(nodeId);
+    ImGui::Checkbox("グリッド", &grid_);
+    ImGui::SameLine();
+    ImGui::Checkbox("吸着", &snap_);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(75);
+    ImGui::SliderInt("間隔", &gridSize_, 8, 64);
+    ImGui::SameLine();
+    ImGui::Text("%.0f%% / %zu ノード / 選択 %zu", zoom_ * 100, nodes_.size(), selection_.size());
+    ImGui::TextDisabled("Ctrl+ホイール:ズーム  中ドラッグ:移動  "
+                        "空白ドラッグ:範囲選択  Shift:追加選択  Alt:吸着解除");
+    if (!status_.empty())
+        ImGui::TextWrapped("%s", status_.c_str());
+    if (searchRequested_) {
+        searchRequested_ = false;
+        ImGui::OpenPopup("ノードを検索###ShaderNodeSearch");
     }
-    ImGui::SetCursorScreenPos(
-        ImVec2(origin.x + 1200.0f, origin.y + 800.0f));
-    ImGui::Dummy(ImVec2(1.0f, 1.0f));
+    DrawSearch();
+    const float side = std::clamp(ImGui::GetContentRegionAvail().x * .3f, 240.f, 380.f);
+    ImGui::BeginChild("ShaderProperties", ImVec2(side, 0), true);
+    DrawMaterialSettings();
+    DrawInspector();
+    DrawConnectionHelp();
+    DrawDiagnostics();
+    DrawPreview();
+    ImGui::EndChild();
+    ImGui::SameLine();
+    ImGui::BeginChild("ShaderGraphCanvas", ImVec2(0, 0), true,
+                      mode_ == EditMode::Advanced
+                          ? ImGuiWindowFlags_None
+                          : ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    if (mode_ == EditMode::Advanced && ImGui::BeginTabBar("AdvancedShaderTabs")) {
+        const char* tabs[]{"ノード", "HLSL", "診断・描画拡張"};
+        for (int i = 0; i < 3; ++i) {
+            const auto flags = selectAdvancedTab_ && advancedTab_ == i
+                                   ? ImGuiTabItemFlags_SetSelected
+                                   : ImGuiTabItemFlags_None;
+            if (ImGui::BeginTabItem(tabs[i], nullptr, flags)) {
+                if (!selectAdvancedTab_)
+                    advancedTab_ = i;
+                if (i == 0)
+                    DrawCanvas();
+                else if (i == 1) {
+                    auto* node = selection_.size() == 1
+                                     ? const_cast<Node*>(FindNode(*selection_.begin()))
+                                     : nullptr;
+                    if (node && node->type == NodeType::CustomHLSL)
+                        DrawCodeInspector(*node);
+                    else
+                        ImGui::TextWrapped("自作HLSLノードを選ぶとコードを編集できます。");
+                    if (ImGui::CollapsingHeader("生成コード",
+                                                !node || node->type != NodeType::CustomHLSL
+                                                    ? ImGuiTreeNodeFlags_DefaultOpen
+                                                    : 0)) {
+                        ImGui::Combo("ステージ", &generatedStage_,
+                                     "Pixel\0Vertex\0Shadow\0Compute\0");
+                        if (ImGui::Button("生成HLSLを更新")) {
+                            std::vector<Diagnostic> errors;
+                            generatedSource_ = ShaderGraphCompiler::Generate(
+                                *this, static_cast<ShaderGraphCompiler::Stage>(generatedStage_),
+                                errors);
+                            diagnostics_ = std::move(errors);
+                        }
+                        ImGui::SameLine();
+                        if (ImGui::Button("コピー"))
+                            ImGui::SetClipboardText(generatedSource_.c_str());
+                        generatedCodeEditor_.DrawReadOnly(
+                            "GeneratedCode", generatedSource_,
+                            (std::max)(120.f, ImGui::GetContentRegionAvail().y));
+                    }
+                } else
+                    DrawAdvancedTools();
+                ImGui::EndTabItem();
+            }
+        }
+        selectAdvancedTab_ = false;
+        ImGui::EndTabBar();
+    } else if (mode_ != EditMode::Advanced)
+        DrawCanvas();
     ImGui::EndChild();
     ImGui::End();
 #endif
 }
-
-void ShaderGraphEditor::DrawNode(
-    Node& node,
-    float originX,
-    float originY) {
+void ShaderGraphEditor::DrawSearch() {
 #ifdef USE_IMGUI
-    ImGui::PushID(node.id);
-    const ImVec2 position(originX + node.x, originY + node.y);
-    ImGui::SetCursorScreenPos(position);
-    ImGui::BeginGroup();
-    ImGui::InvisibleButton("Header", ImVec2(kNodeWidth, 28.0f));
-    if (ImGui::IsItemClicked()) {
-        selectedNodeId_ = node.id;
+    ImGui::SetNextWindowSize(ImVec2(470, 400), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(330, 240), ImVec2(1000, 1000));
+    if (!ImGui::BeginPopup("ノードを検索###ShaderNodeSearch"))
+        return;
+    if (!searchSource_ && ImGui::Button("コメント枠を追加")) {
+        AddComment(addX_, addY_);
+        ImGui::CloseCurrentPopup();
     }
-    if (ImGui::IsItemActive() && ImGui::IsMouseDragging(0)) {
-        const ImVec2 delta = ImGui::GetIO().MouseDelta;
-        node.x = (std::max)(0.0f, node.x + delta.x);
-        node.y = (std::max)(0.0f, node.y + delta.y);
+    if (searchFocus_) {
+        ImGui::SetKeyboardFocusHere();
+        searchFocus_ = false;
     }
-    if (ImGui::BeginPopupContextItem("NodeContext")) {
-        selectedNodeId_ = node.id;
-        ImGui::BeginDisabled(node.type == NodeType::Output);
-        if (ImGui::MenuItem("ノードを削除###DeleteNode")) {
-            pendingDeleteNodeId_ = node.id;
-        }
-        ImGui::EndDisabled();
-        if (node.type == NodeType::Output) {
-            ImGui::TextDisabled("出力ノードは必須です。");
-        }
-        ImGui::EndPopup();
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::InputTextWithHint("##Query", "日本語・英語・関連語", query_.data(), query_.size()))
+        searchIndex_ = 0;
+    auto normal = Search(query_.data());
+    if (settings_.domain != Domain::Function)
+        std::erase(normal, NodeType::FunctionOutput);
+    const auto candidates = searchSource_
+                                ? ConnectionCandidates(searchSource_, searchPin_, query_.data())
+                                : std::vector<AddCandidate>{};
+    const size_t count = searchSource_ ? candidates.size() : normal.size();
+    if (searchSource_)
+        ImGui::TextWrapped("%sから接続できる入力を選びます。", searchPin_.c_str());
+    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow))
+        ++searchIndex_;
+    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow))
+        --searchIndex_;
+    searchIndex_ = std::clamp(searchIndex_, 0, (std::max)(0, static_cast<int>(count) - 1));
+    int selected = count && ImGui::IsKeyPressed(ImGuiKey_Enter) ? searchIndex_ : -1;
+    ImGui::TextDisabled("%zu 件 / ↑↓ 選択 / Enter 追加 / Esc キャンセル", count);
+    ImGui::BeginChild("Results", ImVec2(0, 0));
+    for (size_t i = 0; i < count; ++i) {
+        const auto type = searchSource_ ? candidates[i].type : normal[i];
+        const auto& info = Info(type);
+        const auto label = (searchSource_ ? candidates[i].label
+                                          : std::string(info.label) + " [" + info.category + "]") +
+                           "##" + std::to_string(i);
+        if (ImGui::Selectable(label.c_str(), static_cast<int>(i) == searchIndex_))
+            selected = static_cast<int>(i);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s\n%s", info.description, ConnectionExample(type));
     }
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    drawList->AddRectFilled(
-        position,
-        ImVec2(position.x + kNodeWidth, position.y + kNodeHeight),
-        IM_COL32(54, 58, 66, 245),
-        7.0f);
-    drawList->AddRectFilled(
-        position,
-        ImVec2(position.x + kNodeWidth, position.y + 28.0f),
-        IM_COL32(45, 110, 165, 255),
-        7.0f);
-    drawList->AddRect(
-        position,
-        ImVec2(position.x + kNodeWidth, position.y + kNodeHeight),
-        selectedNodeId_ == node.id
-            ? IM_COL32(255, 205, 90, 255)
-            : IM_COL32(92, 98, 108, 255),
-        7.0f,
-        0,
-        selectedNodeId_ == node.id ? 2.5f : 1.0f);
-    drawList->AddText(
-        ImVec2(position.x + 8.0f, position.y + 6.0f),
-        IM_COL32_WHITE,
-        node.name.c_str());
-
-    ImGui::SetNextItemWidth(190.0f);
-    if (node.type != NodeType::Texture &&
-        node.type != NodeType::Multiply &&
-        node.type != NodeType::Add &&
-        node.type != NodeType::Output) {
-        std::array<char, 64> name{};
-        std::copy_n(
-            node.name.data(),
-            (std::min)(node.name.size(), name.size() - 1),
-            name.data());
-        if (ImGui::InputText("名前###NodeName", name.data(), name.size())) {
-            node.name = name.data();
-        }
+    ImGui::EndChild();
+    if (selected >= 0) {
+        if (searchSource_) {
+            std::string error;
+            if (!AddConnectedNode(candidates[selected], searchSource_, searchPin_, addX_, addY_,
+                                  error))
+                status_ = error;
+        } else
+            AddNode(normal[selected], addX_, addY_);
+        searchSource_ = 0;
+        ImGui::CloseCurrentPopup();
     }
-    if (node.type == NodeType::Color) {
-        ImGui::ColorEdit4("値###ColorValue", node.value.data());
-    } else if (node.type == NodeType::Float) {
-        ImGui::DragFloat("値###FloatValue", &node.value[0], 0.01f);
-    } else if (node.type == NodeType::Multiply ||
-               node.type == NodeType::Add) {
-        DrawInputSelector("A", node.id, node.inputA);
-        DrawInputSelector("B", node.id, node.inputB);
-    } else if (node.type == NodeType::Output) {
-        DrawInputSelector("カラー###Color", node.id, node.inputA);
-    } else {
-        ImGui::TextDisabled("メインテクスチャ（t0）を使用します");
-    }
-    ImGui::EndGroup();
-    ImGui::PopID();
+    ImGui::EndPopup();
 #endif
 }
-
-void ShaderGraphEditor::DrawNodeSockets(
-    Node& node,
-    float originX,
-    float originY) {
+void ShaderGraphEditor::DrawInspector() {
 #ifdef USE_IMGUI
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImGui::PushID(node.id);
-
-    if (node.type != NodeType::Output) {
-        const ImVec2 center = GetOutputSocketPosition(
-            node.x, node.y, originX, originY);
-        ImGui::SetCursorScreenPos(ImVec2(
-            center.x - kSocketRadius,
-            center.y - kSocketRadius));
-        ImGui::InvisibleButton(
-            "OutputSocket",
-            ImVec2(kSocketRadius * 2.0f, kSocketRadius * 2.0f));
-        const bool hovered = ImGui::IsItemHovered();
-        if (hovered) {
-            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        }
-        if (ImGui::IsItemActivated()) {
-            draggingSourceNodeId_ = node.id;
-            selectedNodeId_ = node.id;
-            status_ = "入力ソケットへドラッグしてください。";
-        }
-        drawList->AddCircleFilled(
-            center,
-            kSocketRadius,
-            draggingSourceNodeId_ == node.id
-                ? IM_COL32(255, 205, 90, 255)
-                : (hovered
-                    ? IM_COL32(150, 220, 255, 255)
-                    : IM_COL32(95, 190, 255, 255)));
-        drawList->AddCircle(
-            center,
-            kSocketRadius,
-            IM_COL32(12, 16, 22, 255),
-            16,
-            1.5f);
+    DrawCommentInspector();
+    ImGui::TextUnformatted("ノードの設定");
+    ImGui::Separator();
+    if (selection_.size() != 1) {
+        ImGui::Text("%zu 個を選択中", selection_.size());
+        ImGui::TextWrapped("ノードを選ぶと、値・名前・接続を編集できます。");
+        return;
     }
-
-    const int inputCount =
-        node.type == NodeType::Multiply || node.type == NodeType::Add
-        ? 2
-        : (node.type == NodeType::Output ? 1 : 0);
-    for (int inputIndex = 0; inputIndex < inputCount; ++inputIndex) {
-        int& sourceId = inputIndex == 0 ? node.inputA : node.inputB;
-        const ImVec2 center = GetInputSocketPosition(
-            node.x, node.y, inputIndex, originX, originY);
-        ImGui::PushID(inputIndex);
-        ImGui::SetCursorScreenPos(ImVec2(
-            center.x - kSocketRadius,
-            center.y - kSocketRadius));
-        ImGui::InvisibleButton(
-            "InputSocket",
-            ImVec2(kSocketRadius * 2.0f, kSocketRadius * 2.0f));
-        const ImVec2 mousePosition = ImGui::GetMousePos();
-        const bool rawHovered =
-            mousePosition.x >= center.x - kSocketRadius &&
-            mousePosition.x <= center.x + kSocketRadius &&
-            mousePosition.y >= center.y - kSocketRadius &&
-            mousePosition.y <= center.y + kSocketRadius;
-        const bool hovered =
-            ImGui::IsItemHovered() ||
-            (draggingSourceNodeId_ != 0 && rawHovered);
-        if (hovered) {
-            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    const int id = *selection_.begin();
+    auto it = std::find_if(nodes_.begin(), nodes_.end(), [&](const auto &n) { return n.id == id; });
+    if (it == nodes_.end())
+        return;
+    auto &node = *it;
+    const auto &info = Info(node.type);
+    ImGui::Text("%s / ID %d", info.label, id);
+    ImGui::TextWrapped("%s", info.description);
+    auto before = Capture();
+    std::array<char, 256> name{};
+    std::copy_n(node.name.data(), (std::min)(node.name.size(), name.size() - 1), name.data());
+    if (ImGui::InputText("名前", name.data(), name.size()) && name[0])
+        node.name = name.data();
+    if (ImGui::IsItemActivated()) {
+        editBefore_ = before;
+        editing_ = true;
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit())
+        EndEdit();
+    before = Capture();
+    if (node.type == NodeType::Color)
+        ImGui::ColorEdit4("カラー", node.value.data());
+    else if (node.type == NodeType::Float)
+        ImGui::DragFloat("数値", node.value.data(), .01f, -1000000, 1000000, "%.3f",
+                         ImGuiSliderFlags_AlwaysClamp);
+    if (node.type == NodeType::Color || node.type == NodeType::Float) {
+        if (ImGui::IsItemActivated()) {
+            editBefore_ = before;
+            editing_ = true;
         }
-        if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
-            sourceId = 0;
-            status_ = "入力の接続を解除しました。";
+        if (ImGui::IsItemDeactivatedAfterEdit())
+            EndEdit();
+        ImGui::TextWrapped("公開名: %s", ParameterName(node).c_str());
+    }
+    if (node.type == NodeType::Vector2 || node.type == NodeType::Vector3 ||
+        node.type == NodeType::Vector4) {
+        before = Capture();
+        if (node.type == NodeType::Vector2)
+            ImGui::DragFloat2("値", node.value.data(), .01f);
+        else if (node.type == NodeType::Vector3)
+            ImGui::DragFloat3("値", node.value.data(), .01f);
+        else
+            ImGui::DragFloat4("値", node.value.data(), .01f);
+        if (ImGui::IsItemActivated()) {
+            editBefore_ = before;
+            editing_ = true;
         }
-        if (hovered &&
-            draggingSourceNodeId_ != 0 &&
-            ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
-            std::vector<int> visited;
-            if (draggingSourceNodeId_ == node.id ||
-                DependsOn(
-                    draggingSourceNodeId_,
-                    node.id,
-                    visited)) {
-                status_ = "循環参照になるため接続できません。";
-            } else {
-                sourceId = draggingSourceNodeId_;
-                status_ = "ノードを接続しました。";
+        if (ImGui::IsItemDeactivatedAfterEdit())
+            EndEdit();
+    }
+    if (node.type == NodeType::TextureReference) {
+        std::array<char, 128> guid{};
+        std::copy_n(node.textureGuid.data(), (std::min)(node.textureGuid.size(), guid.size() - 1),
+                    guid.data());
+        before = Capture();
+        if (ImGui::InputText("画像GUID", guid.data(), guid.size()))
+            node.textureGuid = guid.data();
+        if (ImGui::IsItemActivated()) {
+            editBefore_ = before;
+            editing_ = true;
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit())
+            EndEdit();
+        if (ImGui::BeginDragDropTarget()) {
+            if (const auto* payload = ImGui::AcceptDragDropPayload("CG2_ASSET_GUID")) {
+                if (payload->DataSize > 0 && payload->DataSize <= 128) {
+                    const auto* data = static_cast<const char*>(payload->Data);
+                    const auto length = strnlen_s(data, static_cast<size_t>(payload->DataSize));
+                    const std::string asset(data, length);
+                    const auto* record = assets_ ? assets_->FindAsset(asset) : nullptr;
+                    if (record && record->type == AssetType::Texture)
+                        SetTexture(id, asset, node.srgb);
+                    else
+                        status_ = "画像アセットをドロップしてください。";
+                }
             }
-            draggingSourceNodeId_ = 0;
+            ImGui::EndDragDropTarget();
         }
-        drawList->AddCircleFilled(
-            center,
-            kSocketRadius,
-            hovered
-                ? IM_COL32(255, 225, 135, 255)
-                : (sourceId != 0
-                    ? IM_COL32(95, 190, 255, 255)
-                    : IM_COL32(115, 122, 134, 255)));
-        drawList->AddCircle(
-            center,
-            kSocketRadius,
-            IM_COL32(12, 16, 22, 255),
-            16,
-            1.5f);
+        bool srgb = node.srgb;
+        if (ImGui::Checkbox("sRGB（色画像）", &srgb))
+            SetTexture(id, node.textureGuid, srgb);
+        if (assets_) {
+            const auto path = assets_->GetAssetPath(node.textureGuid);
+            ImGui::TextWrapped("%s", path.empty() ? "画像未設定 / 見つかりません" : path.c_str());
+        }
+    }
+    DrawFunctionInspector(node);
+    DrawParameterAuthoring(node);
+    ImGui::TextWrapped("接続例: %s", ConnectionExample(node.type));
+    for (const auto& output : OutputPins(node)) {
+        ImGui::TextWrapped("%s: %s", output.label.c_str(),
+                           TypeDescription(output.type, output.space));
+        if (ImGui::SmallButton(("この出力をプレビュー##" + output.name).c_str()))
+            SetPreviewChannel(PreviewChannel::Node, id, output.name);
+    }
+    const auto pins = InputPins(node);
+    for (size_t i = 0; i < pins.size(); ++i) {
+        const auto link = InputLink(node, static_cast<int>(i));
+        const auto* current = FindNode(link.nodeId);
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo(pins[i].label.c_str(), current
+                                                         ? (current->name + "." + link.pin).c_str()
+                                                         : "未接続 / 既定値")) {
+            std::string error;
+            if (ImGui::Selectable("接続を解除", link.nodeId == 0))
+                Connect(0, "Value", id, pins[i].name, error);
+            for (const auto& candidate : nodes_)
+                for (const auto& output : OutputPins(candidate)) {
+                    const bool valid =
+                        CanConnect(candidate.id, output.name, id, pins[i].name, error);
+                    ImGui::BeginDisabled(!valid);
+                    const auto label = candidate.name + "." + output.label + "##" +
+                                       std::to_string(candidate.id) + output.name;
+                    if (ImGui::Selectable(label.c_str(),
+                                          candidate.id == link.nodeId && output.name == link.pin))
+                        Connect(candidate.id, output.name, id, pins[i].name, error);
+                    ImGui::EndDisabled();
+                }
+            ImGui::EndCombo();
+        }
         ImGui::PopID();
     }
-    ImGui::PopID();
-#else
-    (void)node;
-    (void)originX;
-    (void)originY;
+    if (!IsMainOutput(node.type) && ImGui::Button("選択ノードを削除"))
+        DeleteSelection();
+
 #endif
 }
-
-void ShaderGraphEditor::DrawInputSelector(
-    const char* label,
-    int targetNodeId,
-    int& sourceId) {
+void ShaderGraphEditor::DrawDiagnostics() {
 #ifdef USE_IMGUI
-    const Node* selected = FindNode(sourceId);
-    const char* preview = selected != nullptr
-        ? selected->name.c_str() : "（なし）";
-    ImGui::SetNextItemWidth(150.0f);
-    if (ImGui::BeginCombo(label, preview)) {
-        for (const Node& source : nodes_) {
-            if (source.type == NodeType::Output) {
-                continue;
-            }
-            std::vector<int> visited;
-            const bool wouldCreateCycle =
-                source.id == targetNodeId ||
-                DependsOn(source.id, targetNodeId, visited);
-            ImGui::BeginDisabled(wouldCreateCycle);
-            if (ImGui::Selectable(
-                    std::format("{}##{}", source.name, source.id).c_str(),
-                    source.id == sourceId)) {
-                sourceId = source.id;
-                status_ = "ノードを接続しました。";
-            }
-            ImGui::EndDisabled();
-        }
-        ImGui::EndCombo();
+    ImGui::Separator();
+    if (ImGui::Button("接続を検証"))
+        Validate();
+    for (size_t i = 0; i < diagnostics_.size(); ++i) {
+        const auto &d = diagnostics_[i];
+        ImGui::PushID(static_cast<int>(i));
+        if (d.nodeId &&
+            ImGui::SmallButton(("ノード " + std::to_string(d.nodeId) + " へ移動").c_str()))
+            OpenError(d);
+        ImGui::TextWrapped("%s", d.message.c_str());
+        ImGui::PopID();
     }
-#else
-    (void)label;
-    (void)targetNodeId;
-    (void)sourceId;
+
+#endif
+}
+void ShaderGraphEditor::DrawCanvas() {
+#ifdef USE_IMGUI
+    const auto origin = ImGui::GetCursorScreenPos();
+    const auto avail = ImGui::GetContentRegionAvail();
+    canvasX_ = origin.x;
+    canvasY_ = origin.y;
+    canvasWidth_ = (std::max)(1.f, avail.x);
+    canvasHeight_ = (std::max)(1.f, avail.y);
+    ImGui::InvisibleButton("Canvas", ImVec2(canvasWidth_, canvasHeight_),
+                           ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
+                               ImGuiButtonFlags_MouseButtonMiddle);
+    const bool hovered = ImGui::IsItemHovered();
+    const bool focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+    const auto &io = ImGui::GetIO();
+    const auto mouse = io.MousePos;
+    auto point = [&](float x, float y) {
+        return ImVec2(origin.x + panX_ + x * zoom_, origin.y + panY_ + y * zoom_);
+    };
+    auto socket = [&](const Node& n, int input) {
+        return point(n.x + (input < 0 ? Width : 0), n.y + 64 + (input < 0 ? 0 : input * 28.f));
+    };
+    auto outputSocket = [&](const Node& n, const std::string& pin) {
+        const auto outputs = OutputPins(n);
+        size_t index = 0;
+        for (size_t i = 0; i < outputs.size(); ++i)
+            if (outputs[i].name == pin)
+                index = i;
+        return point(n.x + Width, n.y + 64 + index * 28.f);
+    };
+    auto nodeHeight = [&](const Node& n) {
+        return (std::max)(Height, 84.f + static_cast<float>((std::max)(InputPins(n).size(),
+                                                                       OutputPins(n).size())) *
+                                             28.f);
+    };
+
+    if (hovered && !moving_ && !selecting_) {
+        if (io.KeyCtrl && io.MouseWheel != 0) {
+            const float old = zoom_;
+            zoom_ = std::clamp(zoom_ * std::pow(1.15f, io.MouseWheel), .35f, 1.8f * EditorTheme::DpiScale());
+            panX_ = (mouse.x - origin.x) - (mouse.x - origin.x - panX_) * zoom_ / old;
+            panY_ = (mouse.y - origin.y) - (mouse.y - origin.y - panY_) * zoom_ / old;
+        }
+        if (ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
+            panX_ += io.MouseDelta.x;
+            panY_ += io.MouseDelta.y;
+        }
+    }
+    if (focused && resizingComment_.empty() && !moving_ && !selecting_ && !draggingSource_ &&
+        !io.WantTextInput && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) {
+        if (EditorCommands::Pressed("edit.undo"))
+            Undo();
+        if (EditorCommands::Pressed("edit.redo"))
+            Redo();
+        if (EditorCommands::Pressed("sg.selectAll")) {
+            selection_.clear();
+            for (const auto &n : nodes_)
+                selection_.insert(n.id);
+        }
+        if (EditorCommands::Pressed("sg.group") && !selection_.empty())
+            AddComment(0, 0, true);
+        if (EditorCommands::Pressed("sg.copy"))
+            CopySelection();
+        if (EditorCommands::Pressed("sg.paste"))
+            Paste();
+        if (EditorCommands::Pressed("sg.duplicate")) {
+            CopySelection();
+            Paste();
+        }
+        if (EditorCommands::Pressed("sg.delete"))
+            DeleteSelection();
+        if (EditorCommands::Pressed("sg.frame")) {
+            float l = 0, t = 0, r = 1, b = 1;
+            for (const auto &n : nodes_) {
+                l = (std::min)(l, n.x);
+                t = (std::min)(t, n.y);
+                r = (std::max)(r, n.x + Width);
+                b = (std::max)(b, n.y + NodeHeight(n));
+            }
+            for (const auto& f : comments_) {
+                l = (std::min)(l, f.x);
+                t = (std::min)(t, f.y);
+                r = (std::max)(r, f.x + f.width);
+                b = (std::max)(b, f.y + f.height);
+            }
+            zoom_ = std::clamp(
+                (std::min)((canvasWidth_ - 48) / (r - l), (canvasHeight_ - 48) / (b - t)), .35f,
+                1.8f * EditorTheme::DpiScale());
+            panX_ = 24 - l * zoom_;
+            panY_ = 24 - t * zoom_;
+        }
+        if (EditorCommands::Pressed("file.save"))
+            SaveGraph(path_.empty() ? (settings_.domain == Domain::Function
+                                           ? std::filesystem::path("Resources/Shaders/Functions") /
+                                                 Utf8Path(std::string(graphName_.data()) +
+                                                          ".shadersubgraph.json")
+                                           : DefaultPath(graphName_.data()))
+                                    : path_);
+    }
+    const auto nearSocket = [&](ImVec2 p) {
+        return std::abs(mouse.x - p.x) < 10 * zoom_ && std::abs(mouse.y - p.y) < 10 * zoom_;
+    };
+    int hitNode = 0, hitSource = 0, hitTarget = 0, hitInput = 0;
+    std::string hitSourcePin = "Value";
+    if (hovered)
+        for (auto it = nodes_.rbegin(); it != nodes_.rend(); ++it) {
+            const auto &n = *it;
+            for (const auto& output : OutputPins(n))
+                if (!hitSource && nearSocket(outputSocket(n, output.name))) {
+                    hitSource = n.id;
+                    hitSourcePin = output.name;
+                }
+            for (int i = 0; i < static_cast<int>(InputPins(n).size()); ++i)
+                if (!hitTarget && nearSocket(socket(n, i))) {
+                    hitTarget = n.id;
+                    hitInput = i;
+                }
+            const auto p = point(n.x, n.y);
+            if (!hitNode && mouse.x >= p.x && mouse.x <= p.x + Width * zoom_ && mouse.y >= p.y &&
+                mouse.y <= p.y + nodeHeight(n) * zoom_)
+                hitNode = n.id;
+        }
+    if (hitSource) {
+        for (const auto& p : OutputPins(*FindNode(hitSource)))
+            if (p.name == hitSourcePin)
+                ImGui::SetTooltip("%s: %s", p.label.c_str(), TypeDescription(p.type, p.space));
+    } else if (hitTarget) {
+        const auto pins = InputPins(*FindNode(hitTarget));
+        const auto& p = pins[hitInput];
+        std::string reason;
+        if (draggingSource_ &&
+            !CanConnect(draggingSource_, draggingPin_, hitTarget, p.name, reason))
+            ImGui::SetTooltip("%s\n%s", TypeDescription(p.type, p.space), reason.c_str());
+        else
+            ImGui::SetTooltip("%s: %s%s", p.label.c_str(), TypeDescription(p.type, p.space),
+                              InputLink(*FindNode(hitTarget), hitInput).nodeId
+                                  ? "\n既存の接続を置き換えます。"
+                                  : "");
+    }
+    std::string hitComment;
+    int hitEdges = 0;
+    if (hovered && !hitNode && !hitSource && !hitTarget)
+        for (auto i = comments_.rbegin(); i != comments_.rend(); ++i) {
+            const auto a = point(i->x, i->y), b = point(i->x + i->width, i->y + i->height);
+            if (mouse.x < a.x - 6 || mouse.x > b.x + 6 || mouse.y < a.y - 6 || mouse.y > b.y + 6)
+                continue;
+            const bool title = mouse.x >= a.x && mouse.x <= b.x && mouse.y >= a.y + 6 &&
+                               mouse.y <= a.y + 30 * zoom_;
+            int edges =
+                (std::abs(mouse.x - a.x) < 6 ? 1 : 0) | (std::abs(mouse.x - b.x) < 6 ? 2 : 0) |
+                (std::abs(mouse.y - a.y) < 6 ? 4 : 0) | (std::abs(mouse.y - b.y) < 6 ? 8 : 0);
+            if (title || edges) {
+                hitComment = i->id;
+                hitEdges = title ? 0 : edges;
+                break;
+            }
+        }
+    bool insertedRelay = false;
+    if (hovered && !hitNode && hitComment.empty() &&
+        ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+        int target = 0, source = 0;
+        std::string input, pin;
+        float best = 49;
+        for (const auto& n : nodes_)
+            for (size_t i = 0; i < InputPins(n).size(); ++i) {
+                const auto l = InputLink(n, static_cast<int>(i));
+                const auto* s = FindNode(l.nodeId);
+                if (!s)
+                    continue;
+                const auto a = outputSocket(*s, l.pin), b = socket(n, static_cast<int>(i));
+                const float reach = (std::max)(45.f, std::abs(b.x - a.x) * .4f);
+                ImVec2 previous = a;
+                for (int segment = 1; segment <= 32; ++segment) {
+                    const float t = segment / 32.f, u = 1 - t;
+                    ImVec2 p{u * u * u * a.x + 3 * u * u * t * (a.x + reach) +
+                                 3 * u * t * t * (b.x - reach) + t * t * t * b.x,
+                             u * u * u * a.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y +
+                                 t * t * t * b.y};
+                    const float dx = p.x - previous.x, dy = p.y - previous.y;
+                    const float w =
+                        std::clamp(((mouse.x - previous.x) * dx + (mouse.y - previous.y) * dy) /
+                                       (dx * dx + dy * dy + 1e-6f),
+                                   0.f, 1.f);
+                    const float dist = std::pow(mouse.x - previous.x - dx * w, 2.f) +
+                                       std::pow(mouse.y - previous.y - dy * w, 2.f);
+                    if (dist < best) {
+                        best = dist;
+                        source = l.nodeId;
+                        pin = l.pin;
+                        target = n.id;
+                        input = InputPins(n)[i].name;
+                    }
+                    previous = p;
+                }
+            }
+        if (target) {
+            insertedRelay = InsertReroute(source, pin, target, input,
+                                          (mouse.x - origin.x - panX_) / zoom_ - 112,
+                                          (mouse.y - origin.y - panY_) / zoom_ - 64, status_) != 0;
+            selecting_ = false;
+        }
+    }
+    if (hovered && !insertedRelay && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        if (!hitComment.empty()) {
+            if (!io.KeyShift) {
+                selection_.clear();
+                selectedComments_.clear();
+            }
+            if (io.KeyShift && selectedComments_.contains(hitComment))
+                selectedComments_.erase(hitComment);
+            else
+                selectedComments_.insert(hitComment);
+            BeginEdit();
+            mouseStartX_ = mouse.x;
+            mouseStartY_ = mouse.y;
+            if (hitEdges) {
+                resizingComment_ = hitComment;
+                resizeEdges_ = hitEdges;
+            } else
+                moving_ = true;
+        } else if (hitSource) {
+            draggingSource_ = hitSource;
+            draggingPin_ = hitSourcePin;
+            selection_ = {hitSource};
+        } else if (!hitTarget) {
+            if (hitNode) {
+                if (io.KeyShift) {
+                    if (selection_.contains(hitNode))
+                        selection_.erase(hitNode);
+                    else
+                        selection_.insert(hitNode);
+                } else if (!selection_.contains(hitNode)) {
+                    selection_ = {hitNode};
+                    selectedComments_.clear();
+                }
+                if (selection_.contains(hitNode)) {
+                    BeginEdit();
+                    moving_ = true;
+                    mouseStartX_ = mouse.x;
+                    mouseStartY_ = mouse.y;
+                }
+            } else {
+                if (!io.KeyShift)
+                    selectedComments_.clear();
+                boxBefore_ = io.KeyShift ? selection_ : std::set<int>{};
+                selection_ = boxBefore_;
+                selecting_ = true;
+                mouseStartX_ = mouse.x;
+                mouseStartY_ = mouse.y;
+            }
+        }
+    }
+    if (!resizingComment_.empty()) {
+        auto i = std::find_if(comments_.begin(), comments_.end(),
+                              [&](const auto& f) { return f.id == resizingComment_; });
+        auto old = std::find_if(editBefore_.comments.begin(), editBefore_.comments.end(),
+                                [&](const auto& f) { return f.id == resizingComment_; });
+        if (i != comments_.end() && old != editBefore_.comments.end()) {
+            const float dx = (mouse.x - mouseStartX_) / zoom_,
+                        dy = (mouse.y - mouseStartY_) / zoom_;
+            float l = old->x, t = old->y, r = l + old->width, b = t + old->height;
+            if (resizeEdges_ & 1)
+                l = (std::min)(l + dx, r - 160);
+            if (resizeEdges_ & 2)
+                r = (std::max)(r + dx, l + 160);
+            if (resizeEdges_ & 4)
+                t = (std::min)(t + dy, b - 100);
+            if (resizeEdges_ & 8)
+                b = (std::max)(b + dy, t + 100);
+            i->x = std::clamp(l, -1e6f, 1e6f);
+            i->y = std::clamp(t, -1e6f, 1e6f);
+            i->width = std::clamp(r - l, 160.f, 1e6f);
+            i->height = std::clamp(b - t, 100.f, 1e6f);
+        }
+        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            resizingComment_.clear();
+            EndEdit();
+        }
+    }
+    if (moving_) {
+        float dx = (mouse.x - mouseStartX_) / zoom_, dy = (mouse.y - mouseStartY_) / zoom_;
+        if (!selectedComments_.empty() && snap_ && !io.KeyAlt) {
+            dx = std::round(dx / gridSize_) * gridSize_;
+            dy = std::round(dy / gridSize_) * gridSize_;
+        }
+        const auto movement = MovementNodes();
+        for (auto& n : nodes_)
+            if (movement.contains(n.id)) {
+                const auto old = std::find_if(editBefore_.nodes.begin(), editBefore_.nodes.end(),
+                                              [&](const auto &a) { return a.id == n.id; });
+                if (old != editBefore_.nodes.end()) {
+                    n.x = std::clamp(old->x + dx, -1000000.f, 1000000.f);
+                    n.y = std::clamp(old->y + dy, -1000000.f, 1000000.f);
+                    if (selectedComments_.empty() && snap_ && !io.KeyAlt &&
+                        std::hypot(mouse.x - mouseStartX_, mouse.y - mouseStartY_) >=
+                            io.MouseDragThreshold) {
+                        n.x = std::round(n.x / gridSize_) * gridSize_;
+                        n.y = std::round(n.y / gridSize_) * gridSize_;
+                    }
+                }
+            }
+        for (auto& f : comments_)
+            if (selectedComments_.contains(f.id)) {
+                auto old = std::find_if(editBefore_.comments.begin(), editBefore_.comments.end(),
+                                        [&](const auto& p) { return p.id == f.id; });
+                if (old != editBefore_.comments.end()) {
+                    f.x = std::clamp(old->x + dx, -1e6f, 1e6f);
+                    f.y = std::clamp(old->y + dy, -1e6f, 1e6f);
+                }
+            }
+        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            moving_ = false;
+            EndEdit();
+        }
+    }
+    if (selecting_) {
+        selection_ = boxBefore_;
+        const float l = (std::min)(mouseStartX_, mouse.x), r = (std::max)(mouseStartX_, mouse.x),
+                    t = (std::min)(mouseStartY_, mouse.y), b = (std::max)(mouseStartY_, mouse.y);
+        for (const auto &n : nodes_) {
+            const auto p = point(n.x, n.y);
+            if (p.x <= r && p.x + Width * zoom_ >= l && p.y <= b &&
+                p.y + nodeHeight(n) * zoom_ >= t)
+                selection_.insert(n.id);
+        }
+        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+            selecting_ = false;
+    }
+    if (draggingSource_ && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+        if (hitTarget) {
+            std::string error;
+            const auto pins = InputPins(*FindNode(hitTarget));
+            if (Connect(draggingSource_, draggingPin_, hitTarget,
+                        pins[static_cast<size_t>(hitInput)].name, error))
+                status_ = "接続しました（既存の入力接続は置換します）。";
+            else {
+                status_ = error;
+                failedSource_ = draggingSource_;
+                failedPin_ = draggingPin_;
+                failedTarget_ = hitTarget;
+                failedInput_ = pins[static_cast<size_t>(hitInput)].name;
+                failedReason_ = error;
+            }
+        } else if (hovered && !hitNode) {
+            searchSource_ = draggingSource_;
+            searchPin_ = draggingPin_;
+            addX_ = (mouse.x - origin.x - panX_) / zoom_;
+            addY_ = (mouse.y - origin.y - panY_) / zoom_;
+            query_.fill(0);
+            searchIndex_ = 0;
+            searchFocus_ = searchRequested_ = true;
+        }
+        draggingSource_ = 0;
+    }
+    if (focused && ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        if (moving_ || !resizingComment_.empty()) {
+            resizingComment_.clear();
+            Restore(editBefore_);
+            editing_ = false;
+        }
+        moving_ = selecting_ = false;
+        draggingSource_ = 0;
+    }
+    if (hovered &&
+        (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsKeyPressed(ImGuiKey_Tab))) {
+        if (hitTarget && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+            std::string error;
+            Connect(0, hitTarget, hitInput, error);
+        } else if (hitNode && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+            if (!selection_.contains(hitNode))
+                selection_ = {hitNode};
+            ImGui::OpenPopup("ノード操作###ShaderContext");
+        } else {
+            searchSource_ = 0;
+            addX_ = (mouse.x - origin.x - panX_) / zoom_;
+            addY_ = (mouse.y - origin.y - panY_) / zoom_;
+            query_.fill(0);
+            searchIndex_ = 0;
+            searchFocus_ = true;
+            searchRequested_ = true;
+        }
+    }
+    if (ImGui::BeginPopup("ノード操作###ShaderContext")) {
+        if (ImGui::MenuItem("コピー", "Ctrl+C"))
+            CopySelection();
+        if (ImGui::MenuItem("複製", "Ctrl+D")) {
+            CopySelection();
+            Paste();
+        }
+        if (ImGui::MenuItem("削除", "Delete"))
+            DeleteSelection();
+        if (ImGui::MenuItem("選択をグループ化", "Ctrl+G"))
+            AddComment(addX_, addY_, true);
+        if (ImGui::MenuItem("選択部分をサブグラフ化")) {
+            const auto path = FunctionSaveDialog();
+            if (!path.empty())
+                ExtractSelection(path, status_);
+        }
+        if (ImGui::MenuItem("選択を整頓"))
+            Arrange();
+        ImGui::EndPopup();
+    }
+    auto *draw = ImGui::GetWindowDrawList();
+    draw->PushClipRect(origin, ImVec2(origin.x + canvasWidth_, origin.y + canvasHeight_), true);
+    draw->AddRectFilled(origin, ImVec2(origin.x + canvasWidth_, origin.y + canvasHeight_),
+                        IM_COL32(19, 20, 23, 255));
+    if (grid_) {
+        const float step = gridSize_ * zoom_;
+        for (float x = std::fmod(panX_, step); x < canvasWidth_; x += step)
+            draw->AddLine(ImVec2(origin.x + x, origin.y),
+                          ImVec2(origin.x + x, origin.y + canvasHeight_),
+                          IM_COL32(34, 36, 41, 255));
+        for (float y = std::fmod(panY_, step); y < canvasHeight_; y += step)
+            draw->AddLine(ImVec2(origin.x, origin.y + y),
+                          ImVec2(origin.x + canvasWidth_, origin.y + y), IM_COL32(34, 36, 41, 255));
+    }
+    for (const auto& f : comments_) {
+        const auto a = point(f.x, f.y), b = point(f.x + f.width, f.y + f.height);
+        draw->AddRectFilled(a, b, (f.color & 0x00ffffffu) | 0x16000000u, 5 * zoom_);
+        draw->AddRectFilled(a, ImVec2(b.x, a.y + 30 * zoom_), (f.color & 0x00ffffffu) | 0x70000000u,
+                            5 * zoom_);
+        draw->AddRect(a, b,
+                      selectedComments_.contains(f.id) ? IM_COL32(218, 187, 110, 255) : f.color,
+                      5 * zoom_, 0, selectedComments_.contains(f.id) ? 2.f : 1.f);
+        draw->PushClipRect(a, b, true);
+        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize() * zoom_ / EditorTheme::DpiScale(),
+                      ImVec2(a.x + 10 * zoom_, a.y + 6 * zoom_), IM_COL32(225, 227, 232, 255),
+                      f.title.c_str());
+        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize() * zoom_ / EditorTheme::DpiScale(),
+                      ImVec2(a.x + 12 * zoom_, a.y + 38 * zoom_), IM_COL32(169, 176, 188, 255),
+                      f.description.c_str(), nullptr, (f.width - 24) * zoom_);
+        draw->PopClipRect();
+    }
+    const auto link = [&](ImVec2 a, ImVec2 b, ImU32 color) {
+        const float reach = (std::max)(45.f, std::abs(b.x - a.x) * .4f);
+        draw->AddBezierCubic(a, ImVec2(a.x + reach, a.y), ImVec2(b.x - reach, b.y), b, color,
+                             2 * zoom_);
+    };
+    for (const auto& n : nodes_)
+        for (size_t i = 0; i < InputPins(n).size(); ++i) {
+            const auto connection = InputLink(n, static_cast<int>(i));
+            if (const auto* source = FindNode(connection.nodeId))
+                link(outputSocket(*source, connection.pin), socket(n, static_cast<int>(i)),
+                     IM_COL32(126, 151, 166, 255));
+        }
+
+    if (const auto *source = FindNode(draggingSource_))
+        link(outputSocket(*source, draggingPin_), mouse, IM_COL32(216, 186, 108, 255));
+    for (const auto &n : nodes_) {
+        const auto p = point(n.x, n.y);
+        const auto right = point(n.x + Width, n.y + nodeHeight(n));
+        bool error = std::any_of(diagnostics_.begin(), diagnostics_.end(),
+                                 [&](const auto &d) { return d.nodeId == n.id; });
+        draw->AddRectFilled(p, right, IM_COL32(29, 31, 35, 255), 5 * zoom_);
+        draw->AddRectFilled(p, ImVec2(right.x, p.y + 28 * zoom_), NodeColor(n.type), 5 * zoom_);
+        draw->AddRect(p, right,
+                      error                       ? IM_COL32(224, 96, 86, 255)
+                      : selection_.contains(n.id) ? IM_COL32(213, 183, 109, 255)
+                                                  : IM_COL32(59, 62, 68, 255),
+                      5 * zoom_, 0, selection_.contains(n.id) ? 2.f : 1.f);
+        const auto text = [&](float x, float y, const std::string &s, ImU32 color) {
+            draw->AddText(ImGui::GetFont(), ImGui::GetFontSize() * zoom_ / EditorTheme::DpiScale(), point(n.x + x, n.y + y),
+                          color, s.c_str(), nullptr, Width * zoom_ - 20 * zoom_);
+        };
+        text(10, 5, Info(n.type).label, IM_COL32(228, 230, 234, 255));
+        text(10, 32, n.name, IM_COL32(168, 173, 182, 255));
+        if (n.type == NodeType::Float)
+            text(12, 120, std::to_string(n.value[0]), IM_COL32(200, 200, 200, 255));
+        for (const auto& output : OutputPins(n)) {
+            const auto center = outputSocket(n, output.name);
+            draw->AddCircleFilled(center, 6 * zoom_,
+                                  output.type == ValueType::Texture2D
+                                      ? IM_COL32(185, 132, 176, 255)
+                                      : IM_COL32(129, 168, 179, 255));
+            if (OutputPins(n).size() > 1)
+                draw->AddText(ImGui::GetFont(), ImGui::GetFontSize() * zoom_ / EditorTheme::DpiScale(),
+                              ImVec2(center.x - 64 * zoom_, center.y - 7 * zoom_),
+                              IM_COL32(190, 196, 204, 255), output.label.c_str());
+        }
+        const auto inputs = InputPins(n);
+        for (size_t i = 0; i < inputs.size(); ++i) {
+            std::string ignored;
+            const bool candidate = draggingSource_ && CanConnect(draggingSource_, draggingPin_,
+                                                                 n.id, inputs[i].name, ignored);
+            draw->AddCircleFilled(socket(n, static_cast<int>(i)), 6 * zoom_,
+                                  candidate ? IM_COL32(119, 201, 138, 255)
+                                            : IM_COL32(129, 151, 165, 255));
+            text(12, 56 + static_cast<float>(i) * 28, inputs[i].label,
+                 IM_COL32(189, 195, 204, 255));
+        }
+    }
+    if (selecting_) {
+        const ImVec2 a((std::min)(mouse.x, mouseStartX_), (std::min)(mouse.y, mouseStartY_)),
+            b((std::max)(mouse.x, mouseStartX_), (std::max)(mouse.y, mouseStartY_));
+        draw->AddRectFilled(a, b, IM_COL32(130, 161, 182, 28));
+        draw->AddRect(a, b, IM_COL32(130, 161, 182, 220));
+    }
+    draw->PopClipRect();
 #endif
 }
 
-const ShaderGraphEditor::Node* ShaderGraphEditor::FindNode(int nodeId) const {
-    const auto node = std::ranges::find_if(
-        nodes_,
-        [nodeId](const Node& value) { return value.id == nodeId; });
-    return node != nodes_.end() ? &*node : nullptr;
-}
-
-bool ShaderGraphEditor::DependsOn(
-    int nodeId,
-    int dependencyId,
-    std::vector<int>& visited) const {
-    if (nodeId == dependencyId) {
-        return true;
+void ShaderGraphEditor::DrawMaterialSettings() {
+#ifdef USE_IMGUI
+    if (!ImGui::CollapsingHeader("グラフと描画設定", ImGuiTreeNodeFlags_DefaultOpen))
+        return;
+    auto settings = settings_;
+    int domain = static_cast<int>(settings.domain), blend = static_cast<int>(settings.blend);
+    bool changed = false;
+    const char* domains[]{"Unlit（色）", "PBR（照明）", "画面効果", "サブグラフ（関数）"};
+    if (ImGui::Combo("種類", &domain, domains, 4)) {
+        settings.domain = static_cast<Domain>(domain);
+        changed = true;
     }
-    if (std::ranges::find(visited, nodeId) != visited.end()) {
-        return false;
+    if (settings.domain == Domain::PostProcess)
+        changed |= ImGui::Combo("適用範囲", &settings.postScope,
+                                "ゲーム映像（HDR）\0UIの前\0ゲームUIを含む\0");
+    const char* blends[]{"不透明", "切り抜き", "透明", "加算"};
+    if (ImGui::Combo("描画方式", &blend, blends, 4)) {
+        settings.blend = static_cast<Blend>(blend);
+        settings.depthWrite = blend < 2;
+        changed = true;
     }
-    visited.push_back(nodeId);
-    const Node* node = FindNode(nodeId);
-    if (node == nullptr) {
-        return false;
-    }
-    return
-        (node->inputA != 0 &&
-         DependsOn(node->inputA, dependencyId, visited)) ||
-        (node->inputB != 0 &&
-         DependsOn(node->inputB, dependencyId, visited));
-}
-
-bool ShaderGraphEditor::LoadGraph(
-    const std::filesystem::path& path) {
-    std::string json;
-    if (!ReadTextFile(path, json)) {
-        status_ = "シェーダーグラフファイルを開けませんでした。";
-        return false;
-    }
-
-    std::string graphName;
-    if (!ReadStringField(json, "name", graphName) ||
-        graphName.empty()) {
-        status_ = "シェーダーグラフJSONには名前が必要です。";
-        return false;
-    }
-
-    const std::vector<std::string> nodeObjects =
-        ExtractObjectArray(json, "nodes");
-    if (nodeObjects.empty() || nodeObjects.size() > 512) {
-        status_ = "シェーダーグラフのノード数は1～512個である必要があります。";
-        return false;
-    }
-
-    std::vector<Node> loadedNodes;
-    loadedNodes.reserve(nodeObjects.size());
-    std::set<int> nodeIds;
-    int maximumNodeId = 0;
-    int outputCount = 0;
-    for (const std::string& object : nodeObjects) {
-        Node node{};
-        std::string typeName;
-        if (!ReadIntField(object, "id", node.id) ||
-            !ReadStringField(object, "type", typeName) ||
-            !ReadStringField(object, "name", node.name) ||
-            !ReadFloatField(object, "x", node.x) ||
-            !ReadFloatField(object, "y", node.y) ||
-            !ReadIntField(object, "inputA", node.inputA) ||
-            !ReadIntField(object, "inputB", node.inputB) ||
-            !TryParseNodeType(typeName, node.type)) {
-            status_ = "シェーダーグラフに不正なノードがあります。";
-            return false;
+    changed |= ImGui::Checkbox("両面描画", &settings.twoSided);
+    changed |= ImGui::Checkbox("深度を書き込む", &settings.depthWrite);
+    if (settings.blend == Blend::AlphaClip) {
+        const auto before = Capture();
+        ImGui::SliderFloat("切り抜き閾値", &settings_.cutoff, 0, 1);
+        if (ImGui::IsItemActivated()) {
+            editBefore_ = before;
+            editing_ = true;
         }
-        if (node.id <= 0 ||
-            node.id >= 1000000 ||
-            !nodeIds.insert(node.id).second) {
-            status_ = "重複または不正なノードIDがあります。";
-            return false;
-        }
-        if (node.inputA < 0 || node.inputB < 0) {
-            status_ = "接続IDに負の値があります。";
-            return false;
-        }
-        node.x = (std::max)(0.0f, node.x);
-        node.y = (std::max)(0.0f, node.y);
-        const std::vector<float> values =
-            ReadFloatArrayField(object, "value");
-        for (size_t index = 0;
-            index < values.size() && index < node.value.size();
-            ++index) {
-            node.value[index] = values[index];
-        }
-        if (node.type == NodeType::Output) {
-            ++outputCount;
-        }
-        maximumNodeId = (std::max)(maximumNodeId, node.id);
-        loadedNodes.push_back(std::move(node));
+        if (ImGui::IsItemDeactivatedAfterEdit())
+            EndEdit();
+        settings.cutoff = settings_.cutoff;
     }
-
-    if (outputCount != 1) {
-        status_ = "出力ノードは1つだけ必要です。";
-        return false;
+    if (changed)
+        SetSettings(settings);
+    unsigned bytes = 0, images = 0;
+    bool deformed = false;
+    for (const auto& n : nodes_) {
+        if (n.type == NodeType::Float || n.type == NodeType::Color || n.type == NodeType::Vector2 ||
+            n.type == NodeType::Vector3 || n.type == NodeType::Vector4)
+            bytes += settings_.domain == Domain::Function ? 0 : 16;
+        images += n.type == NodeType::TextureReference;
+        deformed |= n.type == NodeType::VertexOutput;
     }
-    for (const Node& node : loadedNodes) {
-        const int inputs[2] = { node.inputA, node.inputB };
-        for (const int sourceId : inputs) {
-            if (sourceId == 0) {
-                continue;
-            }
-            const auto source = std::ranges::find_if(
-                loadedNodes,
-                [sourceId](const Node& value) {
-                    return value.id == sourceId;
-                });
-            if (source == loadedNodes.end() ||
-                source->type == NodeType::Output) {
-                status_ =
-                    "不足または不正な接続があります。";
-                return false;
-            }
-        }
-    }
-
-    std::vector<Node> previousNodes = std::move(nodes_);
-    nodes_ = std::move(loadedNodes);
-    bool valid = true;
-    std::vector<int> recursionStack;
-    const auto outputNode = std::ranges::find_if(
-        nodes_,
-        [](const Node& node) { return node.type == NodeType::Output; });
-    BuildExpression(outputNode->id, recursionStack, valid);
-    if (!valid) {
-        nodes_ = std::move(previousNodes);
-        status_ = "循環参照または必須入力の不足があるため、"
-            "グラフを読み込めませんでした。";
-        return false;
-    }
-
-    nextNodeId_ = maximumNodeId + 1;
-    selectedNodeId_ = 0;
-    draggingSourceNodeId_ = 0;
-    pendingDeleteNodeId_ = 0;
-    graphName_.fill('\0');
-    std::copy_n(
-        graphName.data(),
-        (std::min)(graphName.size(), graphName_.size() - 1),
-        graphName_.data());
-    status_ = "シェーダーグラフを読み込みました: " + path.filename().string();
-    return true;
-}
-
-std::string ShaderGraphEditor::BuildExpression(
-    int nodeId,
-    std::vector<int>& recursionStack,
-    bool& valid) const {
-    const Node* node = FindNode(nodeId);
-    if (node == nullptr ||
-        std::ranges::find(recursionStack, nodeId) != recursionStack.end()) {
-        valid = false;
-        return "float4(1, 0, 1, 1)";
-    }
-    recursionStack.push_back(nodeId);
-    std::string expression;
-    switch (node->type) {
-    case NodeType::Texture:
-        expression = "sampledTexture";
-        break;
-    case NodeType::Color:
-        expression = std::format("gParameter{}", node->id);
-        break;
-    case NodeType::Float:
-        expression = std::format("gParameter{}.xxxx", node->id);
-        break;
-    case NodeType::Multiply:
-        expression = "(" +
-            BuildExpression(node->inputA, recursionStack, valid) + " * " +
-            BuildExpression(node->inputB, recursionStack, valid) + ")";
-        break;
-    case NodeType::Add:
-        expression = "(" +
-            BuildExpression(node->inputA, recursionStack, valid) + " + " +
-            BuildExpression(node->inputB, recursionStack, valid) + ")";
-        break;
-    case NodeType::Output:
-        expression = BuildExpression(node->inputA, recursionStack, valid);
-        break;
-    }
-    recursionStack.pop_back();
-    return expression;
-}
-
-bool ShaderGraphEditor::SaveAndCompile() {
-    const std::string graphName = SanitizeName(graphName_.data());
-    if (graphName.empty() || graphics_ == nullptr) {
-        status_ = "グラフ名が空、またはGraphicsを利用できません。";
-        return false;
-    }
-    const auto outputNode = std::ranges::find_if(
-        nodes_,
-        [](const Node& node) { return node.type == NodeType::Output; });
-    if (outputNode == nodes_.end()) {
-        status_ = "出力ノードが必要です。";
-        return false;
-    }
-    bool valid = true;
-    std::vector<int> recursionStack;
-    const std::string expression =
-        BuildExpression(outputNode->id, recursionStack, valid);
-    if (!valid) {
-        status_ = "入力不足または循環参照があります。";
-        return false;
-    }
-
-    const std::filesystem::path directory =
-        "Resources/Shaders/Generated";
-    std::error_code directoryError;
-    std::filesystem::create_directories(directory, directoryError);
-    if (directoryError) {
-        status_ = "生成シェーダーディレクトリを作成できませんでした。";
-        return false;
-    }
-
-    std::ostringstream constants;
-    std::ostringstream jsonParameters;
-    uint32_t offset = 0;
-    bool firstParameter = true;
-    for (const Node& node : nodes_) {
-        if (node.type != NodeType::Color &&
-            node.type != NodeType::Float) {
-            continue;
-        }
-        if (node.type == NodeType::Color) {
-            constants << std::format(
-                "    float4 gParameter{}; // offset {}\n",
-                node.id,
-                offset);
-        } else {
-            constants << std::format(
-                "    float gParameter{}; float3 gParameterPadding{};"
-                " // offset {}\n",
-                node.id,
-                node.id,
-                offset);
-        }
-        if (!firstParameter) {
-            jsonParameters << ",\n";
-        }
-        firstParameter = false;
-        jsonParameters << std::format(
-            "    {{ \"name\": \"{}\", \"type\": \"{}\", "
-            "\"offset\": {}, \"default\": {} }}",
-            SanitizeName(node.name.c_str()),
-            node.type == NodeType::Color ? "color" : "float",
-            offset,
-            node.type == NodeType::Color
-            ? std::format(
-                "[{}, {}, {}, {}]",
-                node.value[0], node.value[1],
-                node.value[2], node.value[3])
-            : std::format("{}", node.value[0]));
-        offset += 16;
-    }
-    if (offset > ShaderManager::kMaterialParameterBufferSize) {
-        status_ = "マテリアルパラメーターが256バイトを超えています。";
-        return false;
-    }
-
-    const auto hlslPath =
-        directory / (graphName + ".generated.PS.hlsl");
-    const auto shaderJsonPath =
-        directory / (graphName + ".shader.json");
-    const auto graphJsonPath =
-        directory / (graphName + ".shadergraph.json");
-    std::ofstream hlsl(hlslPath);
-    hlsl <<
-        "#include \"../../../Shaders/Object3d.hlsli\"\n"
-        "Texture2D<float4> gTexture : register(t0);\n"
-        "SamplerState gSampler : register(s0);\n"
-        "cbuffer CustomMaterialParameters : register(b3)\n{\n" <<
-        constants.str() <<
-        "}\n"
-        "float4 main(VertexShaderOutput input) : SV_TARGET0\n{\n"
-        "    float4 transformedUV = mul(float4(input.texcoord, 0, 1), "
-        "gUVTransform);\n"
-        "    float4 sampledTexture = gTexture.Sample(gSampler, "
-        "transformedUV.xy) * gMaterialColor;\n"
-        "    return " << expression << ";\n"
-        "}\n";
-    std::ofstream shaderJson(shaderJsonPath);
-    shaderJson << std::format(
-        "{{\n  \"name\": \"{}\",\n"
-        "  \"vertexShader\": \"../../../Shaders/Object3d.VS.hlsl\",\n"
-        "  \"pixelShader\": \"{}.generated.PS.hlsl\",\n"
-        "  \"blend\": \"Alpha\",\n"
-        "  \"cull\": \"Back\",\n"
-        "  \"depthTest\": true,\n"
-        "  \"depthWrite\": true,\n"
-        "  \"parameters\": [\n{}\n  ]\n}}\n",
-        graphName,
-        graphName,
-        jsonParameters.str());
-    std::ofstream graphJson(graphJsonPath);
-    graphJson << "{\n  \"version\": 1,\n  \"name\": \""
-        << graphName << "\",\n  \"nodes\": [\n";
-    for (size_t index = 0; index < nodes_.size(); ++index) {
-        const Node& node = nodes_[index];
-        graphJson << std::format(
-            "    {{ \"id\": {}, \"type\": \"{}\", \"name\": \"{}\", "
-            "\"x\": {}, \"y\": {}, \"value\": [{}, {}, {}, {}], "
-            "\"inputA\": {}, \"inputB\": {} }}{}",
-            node.id,
-            GetNodeTypeName(node.type),
-            SanitizeName(node.name.c_str()),
-            node.x,
-            node.y,
-            node.value[0],
-            node.value[1],
-            node.value[2],
-            node.value[3],
-            node.inputA,
-            node.inputB,
-            index + 1 < nodes_.size() ? ",\n" : "\n");
-    }
-    graphJson << "  ]\n}\n";
-    hlsl.close();
-    shaderJson.close();
-    graphJson.close();
-    if (!hlsl || !shaderJson || !graphJson) {
-        status_ = "シェーダーグラフファイルの書き込みに失敗しました。";
-        return false;
-    }
-    if (!graphics_->GetShaderManager()->LoadShaderDefinition(
-            shaderJsonPath,
-            std::cerr,
-            true)) {
-        status_ = graphics_->GetShaderManager()->GetLastError();
-        return false;
-    }
-    status_ = "保存・コンパイルしました: " + graphName;
-    return true;
+    ImGui::Text("公開値: %u / 256 バイト  画像: %u / 8", bytes, images);
+    if (deformed)
+        ImGui::TextWrapped("頂点変形は通常描画と影へ反映します。DXRの静的反射からは除外します。");
+#endif
 }

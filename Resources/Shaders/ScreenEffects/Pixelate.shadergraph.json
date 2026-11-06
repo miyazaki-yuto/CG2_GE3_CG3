@@ -1,0 +1,280 @@
+{
+  "graphId": "e227a5f2-07b3-4576-9c74-4eddae2f662a",
+  "name": "CG2_Pixelate",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "Color": {
+          "node": 8,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "画面効果出力",
+      "propertyId": "77abcb7e-1d1a-499b-bcb3-e2e551a37451",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "PostOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ScreenUV2",
+      "name": "画面UV",
+      "propertyId": "1fe26d25-0c7d-43f9-a2b5-162ac9365f43",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ScreenUV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "A": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor3",
+      "name": "元の画面",
+      "propertyId": "5d8bf9aa-f414-4348-ae1c-526b243cd382",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "id": 4,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float4",
+      "name": "ブロックサイズ",
+      "propertyId": "85c5fa56-e838-4eba-b235-22c6cdc9aef2",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          6,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "1ブロックのピクセル幅。1で元の解像度に戻します。",
+        "displayName": "ブロックサイズ",
+        "exposed": true,
+        "maximum": 64,
+        "minimum": 1,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float5",
+      "name": "ピクセル化の強さ",
+      "propertyId": "192c7e4b-1be5-49e6-b5e1-0119bfa8a611",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1でピクセル化した画面です。",
+        "displayName": "ピクセル化の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "function": {
+        "code": "float2 screen=max(gGraphFrameSize.xy,1);\u000afloat block=max(round(Size),1);\u000areturn (floor(UV*screen/block)+.5)*block/screen;",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ブロックサイズ",
+            "name": "Size",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "resultSpace": 0,
+        "resultType": 1,
+        "subgraph": ""
+      },
+      "id": 6,
+      "inputs": {
+        "Size": {
+          "node": 4,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL6",
+      "name": "ピクセル化したUV",
+      "propertyId": "ddedda08-8a56-4d93-a17d-b270eef4df4c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 240
+    },
+    {
+      "id": 7,
+      "inputs": {
+        "A": {
+          "node": 6,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor7",
+      "name": "粗い画面を読む",
+      "propertyId": "cc15ab65-c3e1-4dc2-8d7c-923cda218924",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 8,
+      "inputs": {
+        "A": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "T": {
+          "node": 5,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Lerp8",
+      "name": "元の画面と混ぜる",
+      "propertyId": "5fcce9ed-6a90-47d1-807d-bbc3b278b8a1",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Lerp",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": false,
+    "domain": 2,
+    "twoSided": false
+  },
+  "version": 5
+}

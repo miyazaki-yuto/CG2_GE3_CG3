@@ -1,0 +1,21 @@
+{
+  "format": "CG2PostStack",
+  "version": 1,
+  "scope": 1,
+  "entries": [
+    {
+      "id": "chromatic",
+      "graphGuid": "0e9b959a-00e8-48d3-a74f-d76ef67e8520",
+      "enabled": true,
+      "strength": 0.85,
+      "parameters": {}
+    },
+    {
+      "id": "vignette",
+      "graphGuid": "7eb2f9d0-6f2a-4fba-8c8f-06216cc126bb",
+      "enabled": true,
+      "strength": 0.5,
+      "parameters": {}
+    }
+  ]
+}

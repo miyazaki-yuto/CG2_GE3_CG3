@@ -27,6 +27,7 @@ VertexShaderOutput main(VertexShaderInput input)
     // 座標をWVP行列でスクリーン空間に変換
     output.position = mul(skinnedPosition, gTransformationMatrixData.WVP);
     output.texcoord = input.texcoord;
+    output.objectPosition = skinnedPosition.xyz;
     output.worldPosition = mul(
         skinnedPosition, gTransformationMatrixData.World).xyz;
     

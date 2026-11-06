@@ -42,6 +42,7 @@ private:
 	uint32_t pendingResizeWidth_ = 0;
 	uint32_t pendingResizeHeight_ = 0;
 	bool hasPendingResize_ = false;
+	uint32_t pendingDpi_ = 0;
 	GameTimer gameTimer_;
 
 	// シェーダーコンパイルなどの実行ログを書き出す。

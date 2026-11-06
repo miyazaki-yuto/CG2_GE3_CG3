@@ -1,0 +1,455 @@
+{
+  "format": "CG2Scene",
+  "gameObjects": [
+    {
+      "active": true,
+      "authoringId": "af7b1c98-a1f0-461e-b59b-305278cf7a1e",
+      "components": [
+        {
+          "animationLoop": true,
+          "animationName": "Idle",
+          "animationPlayOnStart": true,
+          "animationSettings": "{\"autoPlay\":true,\"blendSeconds\":0.15000000596046448,\"clip\":\"\",\"loop\":true,\"speed\":1}",
+          "animationSpeed": 1,
+          "blendMode": "Normal",
+          "color": [
+            1,
+            0.5,
+            0.4,
+            1
+          ],
+          "enabled": true,
+          "fallbackTextureGuid": "90ee89d6-3df7-4b61-9896-c2bf03ad3fc6",
+          "frustumCulling": true,
+          "lighting": false,
+          "materialNormalTextureOverrides": [],
+          "materialPbrOverrides": [],
+          "materialTextureOverrides": [],
+          "materialUvOverrides": [],
+          "modelGuid": "8595d84d-cca2-4428-9675-1466805a9fa2",
+          "prefabComponentId": "FB9B3391-7E1E-425F-86CB-0F571A261079",
+          "renderOrder": 0,
+          "shaderMaterials": [],
+          "skySphere": false,
+          "type": "ModelRenderer",
+          "uvTransform": {
+            "position": [
+              0,
+              0
+            ],
+            "rotation": 0,
+            "scale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "customizationJson": "",
+          "enabled": true,
+          "objectReferences": [],
+          "parametersJson": "{\"bindingId\":\"AD445551-4553-45F0-98AC-B9830AE91648\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"6066843a-7989-482a-ad0e-d0e48a6ac7f3\",\"version\":1}",
+          "prefabComponentId": "217458E2-E542-417C-88FC-99E233C1AAD2",
+          "scriptGuid": "341b291d-5323-4322-9613-aac4a3ee021d",
+          "scriptPath": "Resources/Samples/FBX/AnimationControls.vscript",
+          "type": "VisualScript"
+        },
+        {
+          "autoUpdate": true,
+          "baselineJson": "{\"format\":\"CG2PrefabModel\",\"lighting\":{\"antiAliasing\":\"FXAA\",\"bloomEnabled\":true,\"bloomIntensity\":0.18000000699999999,\"bloomThreshold\":1,\"environmentEnabled\":false,\"environmentIntensity\":0.25,\"environmentRotation\":0,\"environmentTextureGuid\":\"\",\"exposure\":0,\"mode\":\"Current\",\"specularShininess\":32,\"specularStrength\":0.5,\"ssaoEnabled\":true,\"ssaoStrength\":0.69999998799999996,\"toneMapping\":\"ACES\"},\"objects\":{\"AD445551-4553-45F0-98AC-B9830AE91648\":{\"active\":true,\"componentOrder\":[\"FB9B3391-7E1E-425F-86CB-0F571A261079\",\"217458E2-E542-417C-88FC-99E233C1AAD2\"],\"components\":{\"217458E2-E542-417C-88FC-99E233C1AAD2\":{\"customizationJson\":\"\",\"enabled\":true,\"objectReferences\":[],\"parameters\":{},\"scriptGuid\":\"341b291d-5323-4322-9613-aac4a3ee021d\",\"scriptPath\":\"\",\"type\":\"VisualScript\"},\"FB9B3391-7E1E-425F-86CB-0F571A261079\":{\"animationLoop\":true,\"animationName\":\"Idle\",\"animationPlayOnStart\":true,\"animationSettings\":\"{\\\"autoPlay\\\":true,\\\"blendSeconds\\\":0.15000000596046448,\\\"clip\\\":\\\"\\\",\\\"loop\\\":true,\\\"speed\\\":1}\",\"animationSpeed\":1,\"blendMode\":\"Normal\",\"color\":[0.69999998799999996,0.25,0.20000000300000001,1],\"enabled\":true,\"fallbackTextureGuid\":\"90ee89d6-3df7-4b61-9896-c2bf03ad3fc6\",\"frustumCulling\":true,\"lighting\":true,\"materialNormalTextureOverrides\":[],\"materialPbrOverrides\":[],\"materialTextureOverrides\":[],\"materialUvOverrides\":[],\"modelGuid\":\"8595d84d-cca2-4428-9675-1466805a9fa2\",\"renderOrder\":0,\"shaderMaterials\":{},\"skySphere\":false,\"type\":\"ModelRenderer\",\"uvTransform\":{\"position\":[0,0],\"rotation\":0,\"scale\":[1,1]}}},\"layer\":0,\"name\":\"Animated Dummy - 1 Idle 2 Walk 3 Attack\",\"order\":0,\"parent\":null,\"tag\":\"Untagged\",\"transform\":{\"position\":[-0.69999998799999996,0,0],\"rotation\":[0,0,0],\"scale\":[1,1,1]}}},\"root\":\"AD445551-4553-45F0-98AC-B9830AE91648\",\"version\":1}",
+          "enabled": true,
+          "overridesJson": "[]",
+          "prefabComponentId": "9D4A7043-D260-42C0-A499-7D5E06C2D63B",
+          "prefabGuid": "6066843a-7989-482a-ad0e-d0e48a6ac7f3",
+          "sourceRevision": "fnv1a64:5d806e682e0629ca",
+          "type": "PrefabInstance"
+        }
+      ],
+      "id": 1,
+      "layer": 0,
+      "name": "Animated Dummy - 1 Idle 2 Walk 3 Attack",
+      "parentId": null,
+      "prefabObjectId": "AD445551-4553-45F0-98AC-B9830AE91648",
+      "siblingOrder": 0,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          -0.699999988,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "active": true,
+      "authoringId": "bbc39cde-e485-4839-a9ed-ad1d2792c474",
+      "components": [
+        {
+          "animationLoop": true,
+          "animationName": "legacy-dc9f25426f472ecc",
+          "animationPlayOnStart": true,
+          "animationSettings": "{\"autoPlay\":true,\"blendSeconds\":0.15000000596046448,\"clip\":\"legacy-dc9f25426f472ecc\",\"loop\":true,\"speed\":1}",
+          "animationSpeed": 1,
+          "blendMode": "Normal",
+          "color": [
+            0.4,
+            0.7,
+            1,
+            1
+          ],
+          "enabled": true,
+          "fallbackTextureGuid": "90ee89d6-3df7-4b61-9896-c2bf03ad3fc6",
+          "frustumCulling": true,
+          "lighting": false,
+          "materialNormalTextureOverrides": [],
+          "materialPbrOverrides": [],
+          "materialTextureOverrides": [],
+          "materialUvOverrides": [],
+          "modelGuid": "8595d84d-cca2-4428-9675-1466805a9fa2",
+          "prefabComponentId": "7267EED1-5709-47FB-8B83-F0F76589E293",
+          "renderOrder": 0,
+          "shaderMaterials": [],
+          "skySphere": false,
+          "type": "ModelRenderer",
+          "uvTransform": {
+            "position": [
+              0,
+              0
+            ],
+            "rotation": 0,
+            "scale": [
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "id": 2,
+      "layer": 0,
+      "name": "Independent Walking Dummy",
+      "parentId": null,
+      "siblingOrder": 1,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0.699999988,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "active": true,
+      "authoringId": "eb4db230-4dc3-4df5-a0c7-0a48878119fc",
+      "components": [
+        {
+          "animationLoop": true,
+          "animationName": "",
+          "animationPlayOnStart": true,
+          "animationSettings": "{\"autoPlay\":true,\"blendSeconds\":0.15000000596046448,\"clip\":\"\",\"loop\":true,\"speed\":1}",
+          "animationSpeed": 1,
+          "blendMode": "Normal",
+          "color": [
+            0.150000006,
+            0.170000002,
+            0.200000003,
+            1
+          ],
+          "enabled": true,
+          "fallbackTextureGuid": "90ee89d6-3df7-4b61-9896-c2bf03ad3fc6",
+          "frustumCulling": true,
+          "lighting": true,
+          "materialNormalTextureOverrides": [],
+          "materialPbrOverrides": [],
+          "materialTextureOverrides": [],
+          "materialUvOverrides": [],
+          "modelGuid": "882725dd-ea06-4b67-a84c-91cace509061",
+          "prefabComponentId": "2F6AA9E5-F29A-4196-BB44-2EBDDE25F027",
+          "renderOrder": 0,
+          "shaderMaterials": [],
+          "skySphere": false,
+          "type": "ModelRenderer",
+          "uvTransform": {
+            "position": [
+              0,
+              0
+            ],
+            "rotation": 0,
+            "scale": [
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "id": 3,
+      "layer": 0,
+      "name": "Ground",
+      "parentId": null,
+      "siblingOrder": 2,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0,
+          -0.0900000036,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          8,
+          0.0500000007,
+          8
+        ]
+      }
+    },
+    {
+      "active": true,
+      "authoringId": "74dd8e17-d1c8-4eb2-8cc7-2dad69ee2d9d",
+      "components": [
+        {
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "decay": 2,
+          "enabled": true,
+          "innerAngle": 0.34906584,
+          "intensity": 2,
+          "lightEnabled": false,
+          "lightType": "Directional",
+          "outerAngle": 0.52359879,
+          "prefabComponentId": "C30D458F-087B-401E-9EF9-23EC1601006D",
+          "radius": 10,
+          "type": "Light"
+        }
+      ],
+      "id": 4,
+      "layer": 0,
+      "name": "Sun",
+      "parentId": null,
+      "siblingOrder": 3,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0.800000012,
+          -0.600000024,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "active": true,
+      "authoringId": "1cadc124-1dfc-4545-838a-ff7c9fc5de93",
+      "components": [
+        {
+          "distance": 5,
+          "enabled": true,
+          "farClip": 100,
+          "fovY": 0.600000024,
+          "inputEnabled": true,
+          "nearClip": 0.100000001,
+          "orthographic": false,
+          "pitch": 0.119999997,
+          "prefabComponentId": "F57B74D2-D112-4EA6-A99B-ABACFE5C0A89",
+          "renderFeaturesJson": "{}",
+          "target": [
+            0,
+            0.899999976,
+            0
+          ],
+          "type": "Camera",
+          "yaw": 0.349999994
+        }
+      ],
+      "id": 5,
+      "layer": 0,
+      "name": "Camera",
+      "parentId": null,
+      "siblingOrder": 4,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0,
+          0,
+          -8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "active": true,
+      "authoringId": "026af80c-27ad-4098-a439-4c2a90bb213a",
+      "components": [
+        {
+          "anchorMax": [
+            0,
+            0,
+            0
+          ],
+          "anchorMin": [
+            0,
+            0,
+            0
+          ],
+          "clickEvent": "Click",
+          "color": [
+            0.119999997,
+            0.140000001,
+            0.180000007,
+            0.949999988
+          ],
+          "enabled": true,
+          "fontGuid": "",
+          "fontItalic": false,
+          "fontSize": 24,
+          "fontWeight": 400,
+          "interactable": true,
+          "kind": 0,
+          "maximum": 100,
+          "order": 0,
+          "outlineColor": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "outlineEnabled": false,
+          "outlineWidth": 2,
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            30,
+            30,
+            0
+          ],
+          "prefabComponentId": "A5A3759D-46EB-4F4E-BD13-F250B7C31981",
+          "shadowColor": [
+            0,
+            0,
+            0,
+            0.5
+          ],
+          "shadowEnabled": false,
+          "shadowOffset": [
+            3,
+            3,
+            0
+          ],
+          "shadowSoftness": 2,
+          "size": [
+            1000,
+            110,
+            0
+          ],
+          "text": "FBX animation demo\n1: Idle   2: Walk   3: Attack\nAttack returns to Idle. Both characters share one model.",
+          "textColor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "type": "UIElement",
+          "value": 100,
+          "visible": true
+        }
+      ],
+      "id": 6,
+      "layer": 0,
+      "name": "Instructions",
+      "parentId": null,
+      "siblingOrder": 5,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "hierarchyDrawOrder": true,
+  "lighting": {
+    "antiAliasing": "FXAA",
+    "bloomEnabled": true,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "exposure": 0,
+    "mode": "Current",
+    "specularShininess": 32,
+    "specularStrength": 0.5,
+    "ssaoEnabled": true,
+    "ssaoStrength": 0.699999988,
+    "toneMapping": "ACES"
+  },
+  "name": "FBX Animation Demo",
+  "uiCanvas": {
+    "height": 720,
+    "scaleMode": 0,
+    "version": 1,
+    "width": 1280
+  },
+  "version": 2
+}

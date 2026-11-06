@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "enabled": true,
+      "graphGuid": "8bd63b0c-7ed8-460b-ab26-77d1c112ba26",
+      "id": "horizontal",
+      "parameters": {},
+      "strength": 1
+    },
+    {
+      "enabled": true,
+      "graphGuid": "3dac7a49-a315-48fb-b305-5bda5080d301",
+      "id": "vertical",
+      "parameters": {},
+      "strength": 1
+    },
+    {
+      "enabled": true,
+      "graphGuid": "dd8f8307-45b4-4d75-83f4-d9887e106ae8",
+      "id": "composite",
+      "parameters": {},
+      "strength": 1
+    }
+  ],
+  "format": "CG2PostStack",
+  "scope": 0,
+  "version": 1
+}

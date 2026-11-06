@@ -1,0 +1,715 @@
+{
+  "graphId": "1a4d65eb-9d0f-455d-8950-cba6bfdc48df",
+  "name": "mizu",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "BaseColor": {
+          "node": 14,
+          "pin": "Value"
+        },
+        "Roughness": {
+          "node": 16,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "表面",
+      "propertyId": "38780d2b-44fd-4915-8341-9e31642703e2",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Surface",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1760,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Time2",
+      "name": "時間",
+      "propertyId": "904fd1d4-bb17-4f84-937d-75965887e9c1",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Time",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Vector23",
+      "name": "流れの速度",
+      "propertyId": "e4fe3c0a-984b-49a8-847d-0b3b6497bd66",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Vector2",
+      "ui": {
+        "category": "動き",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.11999999731779099,
+          0.039999999105930328,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "XYの値を出力します。",
+        "displayName": "流れの速度",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        5.7899999618530273,
+        8.6499996185302734,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 4,
+      "inputs": {
+        "A": {
+          "node": 2,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 3,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Multiply4",
+      "name": "時間でUVを動かす",
+      "propertyId": "a882c2ef-9228-413e-b3df-9fe8f7626c20",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Multiply",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "id": 5,
+      "inputs": {
+        "Offset": {
+          "node": 4,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "UVTransform5",
+      "name": "流れるUV",
+      "propertyId": "b460434b-65e9-460e-bb79-edb20353ca89",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "UVTransform",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "TextureReference6",
+      "name": "水のカラー画像",
+      "propertyId": "8227535e-340a-40f9-bc8a-9c812201e162",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "TextureReference",
+      "ui": {
+        "category": "画像",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "GUIDで画像を参照します。sRGB/Linearを指定します。",
+        "displayName": "水のカラー画像",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "TextureReference7",
+      "name": "ノイズ画像",
+      "propertyId": "0afdfa8a-e8d0-42b2-ba9a-83a44a788c57",
+      "srgb": false,
+      "textureGuid": "",
+      "type": "TextureReference",
+      "ui": {
+        "category": "画像",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": false,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "GUIDで画像を参照します。sRGB/Linearを指定します。",
+        "displayName": "ノイズ画像",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 8,
+      "inputs": {
+        "Texture": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 5,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "TextureSample8",
+      "name": "カラーを読む",
+      "propertyId": "7b203911-1099-445d-96c3-46df66949149",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "TextureSample",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    },
+    {
+      "id": 9,
+      "inputs": {
+        "Texture": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 5,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "TextureSample9",
+      "name": "ノイズ画像を読む",
+      "propertyId": "118b958e-738a-4d63-a91d-ddb434a5f3ba",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "TextureSample",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 240
+    },
+    {
+      "id": 10,
+      "inputs": {
+        "A": {
+          "node": 5,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Noise10",
+      "name": "連続ノイズ",
+      "propertyId": "d298c266-f95c-4203-b107-67649aaf2305",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Noise",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 432
+    },
+    {
+      "id": 11,
+      "inputs": {
+        "A": {
+          "node": 9,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 10,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Multiply11",
+      "name": "画像とノイズ",
+      "propertyId": "b03fd766-cff5-4f3d-91cd-5ccf988d6afc",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Multiply",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "id": 12,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Color12",
+      "name": "水の色",
+      "propertyId": "c571b727-2283-4ad4-97c6-8bc093148a85",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.079999998211860657,
+          0.34999999403953552,
+          0.64999997615814209,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "RGBAカラー。マテリアルごとに上書きできます。",
+        "displayName": "水の色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.079999998211860657,
+        0.34999999403953552,
+        0.64999997615814209,
+        1
+      ],
+      "x": 32,
+      "y": 816
+    },
+    {
+      "id": 13,
+      "inputs": {
+        "A": {
+          "node": 8,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 12,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Multiply13",
+      "name": "カラーを調整",
+      "propertyId": "d1181ccb-f0f3-4a30-b92a-8569da164d09",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Multiply",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 240
+    },
+    {
+      "id": 14,
+      "inputs": {
+        "A": {
+          "node": 13,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 11,
+          "pin": "Value"
+        },
+        "T": {
+          "node": 15,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Lerp14",
+      "name": "模様を混ぜる",
+      "propertyId": "65e86670-0b93-4d97-bf21-dcf8244bc135",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Lerp",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1472,
+      "y": 48
+    },
+    {
+      "id": 15,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float15",
+      "name": "模様の割合",
+      "propertyId": "defd7fd8-4c7a-4a00-9837-638a9db2efda",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.34999999403953552,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "模様の割合",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.34999999403953552,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1008
+    },
+    {
+      "id": 16,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float16",
+      "name": "粗さ",
+      "propertyId": "a00894dc-b606-4b15-a423-2c74f91cb007",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.20000000298023224,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "粗さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.20000000298023224,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1200
+    },
+    {
+      "id": 17,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ObjectPosition17",
+      "name": "ローカル位置",
+      "propertyId": "f0154795-4953-46a6-948e-06e926e5c908",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ObjectPosition",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1392
+    },
+    {
+      "id": 18,
+      "inputs": {
+        "A": {
+          "node": 17,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Split18",
+      "name": "Xを取り出す",
+      "propertyId": "948b9765-e564-44e2-a3a0-c071c0048002",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Split",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 240
+    },
+    {
+      "id": 19,
+      "inputs": {
+        "A": {
+          "node": 18,
+          "pin": "X"
+        },
+        "B": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Add19",
+      "name": "波の位相",
+      "propertyId": "db97af12-0c52-41ac-8925-ec8c35770191",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Add",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 276
+    },
+    {
+      "id": 20,
+      "inputs": {
+        "A": {
+          "node": 19,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Sine20",
+      "name": "波",
+      "propertyId": "7ebd3f47-151b-4158-9a04-47119dc23daa",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Sine",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 624
+    },
+    {
+      "id": 21,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Vector321",
+      "name": "波の高さ",
+      "propertyId": "8389fde3-91a1-42e3-a481-5f191564fe37",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Vector3",
+      "ui": {
+        "category": "動き",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0.20000000298023224,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "XYZの値を出力します。",
+        "displayName": "波の高さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0,
+        0.72000002861022949,
+        0.23999999463558197,
+        0
+      ],
+      "x": 32,
+      "y": 1584
+    },
+    {
+      "id": 22,
+      "inputs": {
+        "A": {
+          "node": 20,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 21,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Multiply22",
+      "name": "変位",
+      "propertyId": "c4a347e7-9ebb-4803-8aef-fa803d0ef5e7",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Multiply",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 432
+    },
+    {
+      "id": 23,
+      "inputs": {
+        "Offset": {
+          "node": 22,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "VertexOutput23",
+      "name": "頂点の波",
+      "propertyId": "0bb18f4c-1b38-4266-b30b-24d173ac8a5c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "VertexOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1472,
+      "y": 248
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": true,
+    "domain": 1,
+    "twoSided": false
+  },
+  "version": 5
+}

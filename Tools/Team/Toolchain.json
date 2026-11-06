@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "visualStudioRange": "[18.0,19.0)",
+  "generator": "Visual Studio 18 2026",
+  "toolset": "v145",
+  "windowsSdk": "10.0.26100.0",
+  "platform": "x64",
+  "assimpBuild": "externals/assimp/build-v145",
+  "assimpImporters": [
+    "OBJ",
+    "GLTF",
+    "FBX"
+  ],
+  "msvcRuntime": "MultiThreaded$<$<CONFIG:Debug>:Debug>$<$<NOT:$<CONFIG:Debug>>:DLL>"
+}

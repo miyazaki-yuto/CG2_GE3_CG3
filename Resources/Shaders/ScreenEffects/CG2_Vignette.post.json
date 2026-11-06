@@ -1,0 +1,191 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_Vignette.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "enabled": false,
+  "featureId": "68806f81-c4e1-4dc2-9994-0449865655dd",
+  "graph": true,
+  "name": "CG2_Vignette",
+  "parameters": [
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 0.64999997615814209,
+      "displayName": "周辺減光の強さ",
+      "id": "e4ea9610-dd2c-4acd-aeda-da3aeb0819dd",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.64999997615814209,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "周辺を指定した色へ近づけます。0で無効です。",
+        "displayName": "周辺減光の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float5"
+      ],
+      "default": 0.40000000596046448,
+      "displayName": "内側の半径",
+      "id": "138e6289-1666-4ec2-a53f-e67bd7b1199e",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.40000000596046448,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "加工を開始する位置。大きいほど中心部分を広く保ちます。",
+        "displayName": "内側の半径",
+        "exposed": true,
+        "maximum": 1.5,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float6"
+      ],
+      "default": 0.64999997615814209,
+      "displayName": "境界の柔らかさ",
+      "id": "ccb21ff1-17b1-4eb4-9289-ee3e1f5dd7f7",
+      "name": "Parameter6",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.64999997615814209,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "中心から周辺へなじませる幅。",
+        "displayName": "境界の柔らかさ",
+        "exposed": true,
+        "maximum": 1.5,
+        "minimum": 0.0099999997764825821,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Color7"
+      ],
+      "default": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "displayName": "周辺の色",
+      "id": "029e2a55-e01f-4de6-8d1e-56d78bdbd78b",
+      "name": "Parameter7",
+      "offset": 48,
+      "type": "color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "黒で減光、赤などにすると被弾演出にも使えます。",
+        "displayName": "周辺の色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float9"
+      ],
+      "default": 1,
+      "displayName": "効果の強さ",
+      "id": "35668a64-d581-4f4d-aab4-08e5eab5082b",
+      "name": "Parameter9",
+      "offset": 64,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_Vignette.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "CG2_Vignette.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_Vignette.generated.VS.hlsl"
+}

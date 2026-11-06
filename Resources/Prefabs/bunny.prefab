@@ -1,0 +1,75 @@
+{
+  "format": "CG2Scene",
+  "version": 2,
+  "name": "Main Scene",
+  "lighting": {
+    "mode": "Current",
+    "specularStrength": 4.82999992,
+    "specularShininess": 240,
+    "environmentEnabled": true,
+    "environmentIntensity": 0.340000004,
+    "environmentRotation": -5.3407073,
+    "environmentTextureGuid": "cfe1e1aa-3f59-4684-b181-38dc03e9f66b",
+    "toneMapping": "ACES",
+    "exposure": 0.0900000036,
+    "antiAliasing": "FXAA",
+    "ssaoEnabled": true,
+    "ssaoStrength": 0.699999988,
+    "bloomEnabled": true,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1
+  },
+  "gameObjects": [
+    {
+      "id": 11,
+      "name": "bunny",
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [-0.300000012, 0.949999988, 0]
+      },
+      "components": [
+        {
+          "type": "ModelRenderer",
+          "enabled": true,
+          "renderOrder": 1,
+          "blendMode": "Normal",
+          "color": [1, 1, 1, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "lighting": true,
+          "frustumCulling": true,
+          "modelGuid": "8beb1f8d-97fe-4ed9-8df7-c75c1f7a414e",
+          "skySphere": false,
+          "animationName": "",
+          "animationLoop": true,
+          "animationSpeed": 1,
+          "animationPlayOnStart": false,
+          "fallbackTextureGuid": "003276da-7c56-46b8-bda5-b47d5934d004",
+          "materialTextureOverrides": [],
+          "materialNormalTextureOverrides": [],
+          "materialPbrOverrides": [],
+          "materialUvOverrides": [],
+          "shaderMaterials": []
+        },
+        {
+          "type": "VisualScript",
+          "enabled": true,
+          "scriptPath": "Resources/VisualScripts/VisualScript_11_3.vscript",
+          "objectReferences": []
+        },
+        {
+          "type": "PrefabInstance",
+          "enabled": true,
+          "prefabGuid": "f7fb1ea5-edf8-4426-93fb-601a9b07aa9a",
+          "autoUpdate": true
+        }
+      ]
+    }
+  ]
+}

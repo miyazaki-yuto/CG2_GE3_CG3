@@ -28,6 +28,13 @@ public:
 
     // フレーム開始時に、前フレームのGPUアドレスを無効化する。
     void BeginFrame();
+    LightingData CaptureRenderState() const {
+        return lightingData_;
+    }
+    void RestoreRenderState(const LightingData& data) {
+        lightingData_ = data;
+        lightingGpuAddress_ = 0;
+    }
 
     // LightComponentごとに専用スロットを確保する。
     // 上限に達した場合はkInvalidLightHandleを返す。
@@ -101,6 +108,9 @@ public:
         float farClip,
         float bias,
         float texelSize);
+
+    void SetSpotShadows(const Matrix4x4* matrices, const int32_t* indices, uint32_t count,
+                        float bias, float texel);
 
     // BounceLightは毎フレーム生成し直す一時ライト。
     // 上限に達していなければtrue、3個を超えた場合はfalseを返す。

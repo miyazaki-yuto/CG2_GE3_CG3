@@ -40,6 +40,10 @@ public:
     // ウィンドウのクライアント領域に合わせて、SwapChainと深度バッファを作り直す。
     void Resize(uint32_t width, uint32_t height);
 
+    // Blocks until the swap chain can take another frame. Call this before reading input, so
+    // the frame is built from the newest input instead of waiting inside Present afterwards.
+    void WaitForPresentReady();
+
     // GPUの完了待ち
     void WaitForGpu();
 
@@ -55,6 +59,9 @@ public:
         const void* data,
         size_t sizeInBytes,
         D3D12_RESOURCE_STATES finalState);
+
+    float shaderTime = 0, shaderDelta = 0;
+    float shaderCamera[4]{}, shaderViewSize[4]{1, 1, 1, 1};
 
     // ゲッター (Graphicsクラスなどで使用するため)
     ID3D12Device* GetDevice() const { return device_.Get(); }
@@ -112,6 +119,7 @@ private:
     // フェンス値で「GPUがどこまでコマンドを完了したか」を確認する。
     Microsoft::WRL::ComPtr<ID3D12Fence> fence_;
     HANDLE fenceEvent_ = nullptr;
+    HANDLE frameLatencyWaitable_ = nullptr;
     uint64_t fenceValue_ = 0;
     uint64_t lastSubmittedFenceValue_ = 0;
     uint32_t currentFrameIndex_ = 0;

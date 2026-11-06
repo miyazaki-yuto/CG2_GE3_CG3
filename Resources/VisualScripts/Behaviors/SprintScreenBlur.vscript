@@ -1,0 +1,541 @@
+{
+  "behaviors": [
+    {
+      "category": "画面演出",
+      "defaultCondition": 1,
+      "description": "実際にスプリントしている間だけ表示します。停止・中断・削除時に自動解除します。",
+      "graph": {
+        "commentFrames": [],
+        "formatVersion": 12,
+        "functions": [],
+        "graphId": "behavior-9550353A-3CCE-4EB6-8F28-0BF05BC35683",
+        "links": [
+          {
+            "id": 1,
+            "sourceNode": 1,
+            "sourcePin": 0,
+            "targetNode": 5,
+            "targetPin": 0
+          },
+          {
+            "id": 2,
+            "sourceNode": 2,
+            "sourcePin": 0,
+            "targetNode": 9,
+            "targetPin": 0
+          },
+          {
+            "id": 3,
+            "sourceNode": 3,
+            "sourcePin": 0,
+            "targetNode": 6,
+            "targetPin": 0
+          },
+          {
+            "id": 4,
+            "sourceNode": 4,
+            "sourcePin": 0,
+            "targetNode": 7,
+            "targetPin": 0
+          },
+          {
+            "id": 5,
+            "sourceNode": 8,
+            "sourcePin": 0,
+            "targetNode": 5,
+            "targetPin": 1
+          },
+          {
+            "id": 6,
+            "sourceNode": 8,
+            "sourcePin": 0,
+            "targetNode": 9,
+            "targetPin": 1
+          }
+        ],
+        "nodes": [
+          {
+            "authoringId": "B2AA7E10-12BC-4C65-842C-CFCB1514C4ED",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 1,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の開始時",
+            "stringValue": "",
+            "type": "EventBehaviorBegin",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 100
+          },
+          {
+            "authoringId": "7F0881C0-C4AA-4227-AB75-B2ED3D0D8B06",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 2,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の更新中",
+            "stringValue": "",
+            "type": "EventBehaviorUpdate",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 520
+          },
+          {
+            "authoringId": "559244B2-99CE-4DF6-81DB-5CE8EB136784",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 3,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の終了時",
+            "stringValue": "",
+            "type": "EventBehaviorEnd",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 940
+          },
+          {
+            "authoringId": "11BC632F-696E-4BD4-9E9B-8BD09F72E498",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 4,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の中断時",
+            "stringValue": "",
+            "type": "EventBehaviorCancel",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 1360
+          },
+          {
+            "authoringId": "1EACC9E4-2409-421D-8932-2F99033FBE7A",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 5,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "画面効果を開始して保持",
+            "postEffect": {
+              "Asset": "d4090426-5d3a-4395-b0fd-54cf79598ef9",
+              "Channel": "",
+              "Curve": [],
+              "Easing": 1,
+              "FadeIn": 0.10000000149011612,
+              "FadeOut": 0.2199999988079071,
+              "Hold": 0.05000000074505806,
+              "Repeat": 0,
+              "Scope": 1,
+              "Strength": 0.80000001192092896
+            },
+            "stringValue": "",
+            "type": "HoldPostEffect",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 100
+          },
+          {
+            "authoringId": "9CF2962E-125E-4577-96B2-91B45274C1FF",
+            "boolValue": true,
+            "floatValue": 0.2199999988079071,
+            "floatValueB": 0,
+            "id": 6,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "この処理の画面効果を解除",
+            "stringValue": "",
+            "type": "ReleaseHeldPostEffects",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 940
+          },
+          {
+            "authoringId": "568E2096-3BA2-4CC7-84FE-879DBB2C1D8B",
+            "boolValue": true,
+            "floatValue": 0.2199999988079071,
+            "floatValueB": 0,
+            "id": 7,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "この処理の画面効果を解除",
+            "stringValue": "",
+            "type": "ReleaseHeldPostEffects",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 1360
+          },
+          {
+            "authoringId": "DE175657-9AE2-484E-96E0-5BF06413C43F",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 8,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "GameObject変数を取得",
+            "stringValue": "カメラ",
+            "type": "GetGameObjectVariable",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 1780
+          },
+          {
+            "authoringId": "5F3B0A16-863A-46CF-A909-B36BB3C4E9D7",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 9,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "画面効果を開始して保持",
+            "postEffect": {
+              "Asset": "d4090426-5d3a-4395-b0fd-54cf79598ef9",
+              "Channel": "",
+              "Curve": [],
+              "Easing": 1,
+              "FadeIn": 0.10000000149011612,
+              "FadeOut": 0.2199999988079071,
+              "Hold": 0.05000000074505806,
+              "Repeat": 0,
+              "Scope": -1,
+              "Strength": 0.80000001192092896
+            },
+            "stringValue": "",
+            "type": "HoldPostEffect",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 520
+          }
+        ],
+        "variables": [
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "camera",
+            "metadata": {
+              "category": "",
+              "description": "カメラ",
+              "displayName": "カメラ",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "カメラ",
+            "type": "GameObject",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0.80000001192092896,
+            "id": "strength",
+            "metadata": {
+              "category": "",
+              "description": "強さ",
+              "displayName": "強さ",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "強さ",
+            "type": "Float",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0.10000000149011612,
+            "id": "attack",
+            "metadata": {
+              "category": "",
+              "description": "入る時間",
+              "displayName": "入る時間",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "入る時間",
+            "type": "Float",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0.2199999988079071,
+            "id": "release",
+            "metadata": {
+              "category": "",
+              "description": "戻る時間",
+              "displayName": "戻る時間",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "戻る時間",
+            "type": "Float",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "id": "behavior-9550353A-3CCE-4EB6-8F28-0BF05BC35683",
+      "name": "スプリント中に画面端をぼかす",
+      "parameters": [
+        {
+          "bindings": [],
+          "category": "",
+          "default": 0,
+          "description": "カメラ",
+          "hasRange": false,
+          "id": "camera",
+          "kind": 4,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "カメラ",
+          "role": "camera",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "Asset",
+              "node": 5
+            },
+            {
+              "field": "Asset",
+              "node": 9
+            }
+          ],
+          "category": "",
+          "default": "d4090426-5d3a-4395-b0fd-54cf79598ef9",
+          "description": "画面効果",
+          "hasRange": false,
+          "id": "effect",
+          "kind": 5,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "画面効果",
+          "role": "effect",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "Strength",
+              "node": 5
+            },
+            {
+              "field": "Strength",
+              "node": 9
+            }
+          ],
+          "category": "",
+          "default": 0.80000000000000004,
+          "description": "強さ",
+          "hasRange": true,
+          "id": "strength",
+          "kind": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "強さ",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "FadeIn",
+              "node": 5
+            },
+            {
+              "field": "FadeIn",
+              "node": 9
+            }
+          ],
+          "category": "",
+          "default": 0.10000000000000001,
+          "description": "入る時間",
+          "hasRange": true,
+          "id": "attack",
+          "kind": 0,
+          "maximum": 10,
+          "minimum": 0,
+          "name": "入る時間",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "秒",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "FadeOut",
+              "node": 5
+            },
+            {
+              "field": "FadeOut",
+              "node": 9
+            },
+            {
+              "field": "Duration",
+              "node": 6
+            },
+            {
+              "field": "Duration",
+              "node": 7
+            }
+          ],
+          "category": "",
+          "default": 0.22,
+          "description": "戻る時間",
+          "hasRange": true,
+          "id": "release",
+          "kind": 0,
+          "maximum": 10,
+          "minimum": 0,
+          "name": "戻る時間",
+          "role": "release",
+          "step": 0.0099999997764825821,
+          "unit": "秒",
+          "visibleValue": true,
+          "visibleWhen": ""
+        }
+      ],
+      "whileCondition": true
+    }
+  ],
+  "commentFrames": [],
+  "formatVersion": 12,
+  "functions": [],
+  "graphId": "main",
+  "links": [],
+  "nodes": [],
+  "variables": []
+}

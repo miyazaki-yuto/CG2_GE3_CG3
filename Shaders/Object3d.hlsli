@@ -1,3 +1,5 @@
+#ifndef CG2_OBJECT3D_INCLUDED
+#define CG2_OBJECT3D_INCLUDED
 
 #include "Skinning.hlsli"
 
@@ -21,6 +23,7 @@ struct VertexShaderOutput
     float4 tangent : TANGENT0;
     // Point Lightとの距離と方向を計算するため、変換後のワールド座標も渡す。
     float3 worldPosition : TEXCOORD1;
+    float3 objectPosition : TEXCOORD2;
 };
 
 struct DirectionalLight
@@ -68,9 +71,9 @@ struct BounceLight
 };
 
 // CommonTypes.hの上限値と必ず一致させる。
-static const int kMaxDirectionalLights = 4;
-static const int kMaxPointLights = 16;
-static const int kMaxSpotLights = 8;
+static const int kMaxDirectionalLights = 8;
+static const int kMaxPointLights = 64;
+static const int kMaxSpotLights = 32;
 static const int kMaxBounceLights = 3;
 static const int kLightingModeLambert = 0;
 static const int kLightingModeHalfLambert = 1;
@@ -128,4 +131,11 @@ cbuffer LightBuffer : register(b2)
     BounceLight gBounceLights[kMaxBounceLights];
     int gBounceLightCount;
     float3 gBounceLightPadding;
+    float4x4 gSpotShadowMatrices[4];
+    int4 gSpotShadowIndices;
+    float gSpotShadowBias,gSpotShadowTexelSize;
+    int gSpotShadowCount;
+    float gSpotShadowPadding;
 }
+
+#endif

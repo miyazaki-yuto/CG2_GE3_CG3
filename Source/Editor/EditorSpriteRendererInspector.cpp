@@ -1,4 +1,4 @@
-#include "Editor.h"
+﻿#include "Editor.h"
 #include "AssetManager.h"
 #include "EditorInspectorUtilities.h"
 #include "SpriteRendererComponent.h"
@@ -10,6 +10,7 @@ using namespace EditorInspectorUtilities;
 
 void Editor::DrawSpriteRendererInspector(SpriteRendererComponent& spriteRenderer) {
     DrawColor(spriteRenderer.GetColor());
+    DrawPrefabPropertyActions(*spriteRenderer.GetOwner(),spriteRenderer.GetPrefabComponentId(),"color");
     DrawUVTransform(spriteRenderer.GetUVTransform());
     const std::string texturePath = assetManager_ != nullptr
         ? assetManager_->GetAssetPath(spriteRenderer.GetTextureGuid())
@@ -32,5 +33,7 @@ void Editor::DrawSpriteRendererInspector(SpriteRendererComponent& spriteRenderer
             }
         }
     }
+    DrawAssetDropTarget(spriteRenderer,EditorAssetActions::Target::Texture);
+
 }
 #endif

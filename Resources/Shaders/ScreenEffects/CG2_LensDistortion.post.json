@@ -1,0 +1,158 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_LensDistortion.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "enabled": false,
+  "featureId": "c8a72bf6-8fb8-4645-89d9-9263ddd17347",
+  "graph": true,
+  "name": "CG2_LensDistortion",
+  "parameters": [
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 0.18000000715255737,
+      "displayName": "レンズの歪み",
+      "id": "f05ef399-5732-4715-928c-5cdf09c51eff",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.18000000715255737,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "正数は樽型、負数は糸巻き型の見え方になります。0で無効です。",
+        "displayName": "レンズの歪み",
+        "exposed": true,
+        "maximum": 0.60000002384185791,
+        "minimum": -0.44999998807907104,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float5"
+      ],
+      "default": 1,
+      "displayName": "ズーム",
+      "id": "779b3170-1773-4735-9386-5e10cce1b0d5",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "1が標準。大きくすると画面を拡大し、歪みの端を隠せます。",
+        "displayName": "ズーム",
+        "exposed": true,
+        "maximum": 2,
+        "minimum": 0.5,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Vector26"
+      ],
+      "default": [
+        0.5,
+        0.5,
+        0,
+        0
+      ],
+      "displayName": "レンズの中心",
+      "id": "594f2bc0-ce8a-43e4-9e1e-9ceda16d0c6e",
+      "name": "Parameter6",
+      "offset": 32,
+      "type": "float2",
+      "ui": {
+        "category": "配置",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.5,
+          0.5,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "画面の中央はX=0.5、Y=0.5です。",
+        "displayName": "レンズの中心",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float10"
+      ],
+      "default": 1,
+      "displayName": "効果の強さ",
+      "id": "e492b532-513a-48e8-88f8-870d1f0b845d",
+      "name": "Parameter10",
+      "offset": 48,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_LensDistortion.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "CG2_LensDistortion.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_LensDistortion.generated.VS.hlsl"
+}

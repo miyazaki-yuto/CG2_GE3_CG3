@@ -6,6 +6,7 @@
 
 void Editor::DrawDockSpace() {
     if (ImGui::BeginMainMenuBar()) {
+        DrawCommandMenus();
         if (ImGui::BeginMenu("レイアウト###Layout")) {
             if (ImGui::MenuItem("標準レイアウトに戻す###ResetToDefaultLayout")) {
                 resetDockLayoutRequested_ = true;
@@ -38,10 +39,11 @@ void Editor::DrawDockSpace() {
     ImGui::Begin("CG2 エディター###CG2 Editor DockSpace", nullptr, hostWindowFlags);
     ImGui::PopStyleVar(3);
 
-    const ImGuiID dockSpaceId = ImGui::GetID("CG2EditorDockSpaceV2");
+    const ImGuiID dockSpaceId = ImGui::GetID("CG2EditorDockSpaceV3");
     if (resetDockLayoutRequested_ ||
         ImGui::DockBuilderGetNode(dockSpaceId) == nullptr) {
         resetDockLayoutRequested_ = false;
+        focusSceneViewRequested_ = true;
         ImGui::DockBuilderRemoveNode(dockSpaceId);
         ImGui::DockBuilderAddNode(
             dockSpaceId, ImGuiDockNodeFlags_DockSpace);
@@ -77,14 +79,33 @@ void Editor::DrawDockSpace() {
             &bottomDockId,
             &centerDockId);
 
-        ImGui::DockBuilderDockWindow("Hierarchy", leftDockId);
-        ImGui::DockBuilderDockWindow("Inspector", rightDockId);
-        ImGui::DockBuilderDockWindow("Play Mode", topDockId);
-        ImGui::DockBuilderDockWindow("Lighting", bottomDockId);
-        ImGui::DockBuilderDockWindow("Sound Control", bottomDockId);
-        ImGui::DockBuilderDockWindow("Scene View", centerDockId);
-        ImGui::DockBuilderDockWindow("Game View", centerDockId);
+        ImGuiID compositionDockId = 0;
+        ImGui::DockBuilderSplitNode(leftDockId, ImGuiDir_Up, 0.57f, &compositionDockId, &leftDockId);
+        ImGui::DockBuilderDockWindow("ゲーム構成###Game Composition", compositionDockId);
+        ImGui::DockBuilderDockWindow("ヒエラルキー###Hierarchy", leftDockId);
+        ImGui::DockBuilderDockWindow("インスペクター###Inspector", rightDockId);
+        ImGui::DockBuilderDockWindow("プレイモード###Play Mode", topDockId);
+        ImGui::DockBuilderDockWindow("ライティング###Lighting", bottomDockId);
+        ImGui::DockBuilderDockWindow("サウンド###Sound Control", bottomDockId);
+        ImGui::DockBuilderDockWindow("シーンビュー###Scene View", centerDockId);
+        ImGui::DockBuilderDockWindow("ゲームビュー###Game View", centerDockId);
+        ImGui::DockBuilderDockWindow("UI編集###UI Editor", centerDockId);
+        ImGui::DockBuilderDockWindow("ビジュアルスクリプト###Visual Script", centerDockId);
+        ImGui::DockBuilderDockWindow("シェーダーグラフ###Shader Graph", centerDockId);
+        ImGui::DockBuilderDockWindow("パフォーマンス###Performance", topDockId);
+        ImGui::DockBuilderDockWindow("入力設定###Input Actions", bottomDockId);
+        ImGui::DockBuilderDockWindow("ゲーム設定###Game Settings", bottomDockId);
+        ImGui::DockBuilderDockWindow("アセット###Assets", bottomDockId);
+        ImGui::DockBuilderDockWindow("スクリプトファイル###Script Documents", topDockId);
         ImGui::DockBuilderFinish(dockSpaceId);
+    }
+
+    // Add the new tab to an existing layout without resetting the user's other docks.
+    if(!ImGui::FindWindowSettingsByID(ImHashStr("UI編集###UI Editor"))){
+        if(const auto* scene=ImGui::FindWindowSettingsByID(ImHashStr("シーンビュー###Scene View"));scene&&scene->DockId){
+            ImGui::DockBuilderDockWindow("UI編集###UI Editor",scene->DockId);
+            ImGui::DockBuilderFinish(dockSpaceId);
+        }
     }
 
     ImGui::DockSpace(

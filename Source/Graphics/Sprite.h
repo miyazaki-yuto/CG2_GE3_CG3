@@ -37,6 +37,7 @@ public:
 
     // Graphics::BeginDrawから呼び、今フレームの自動採番を0に戻す。
     void BeginFrame();
+    DirectXCommon* GetDirectXCommon() const { return dxCommon_; }
 
     // 4つの頂点形状を差し替える場合だけ使用する。通常は初期化時の四角形を使う。
     void SetVertices(const TextureVertexData* vertices);
@@ -53,7 +54,7 @@ private:
     // 四角形は4頂点を共有し、6インデックスで2枚の三角形として描画する。
     static constexpr UINT kVertexCount = 4;
     static constexpr UINT kIndexCount = 6;
-    static constexpr uint32_t kMaxSpriteCount = 1000;
+    static constexpr uint32_t kMaxSpriteCount = 8192;
 
     void CreateIndexBufferResource();
 

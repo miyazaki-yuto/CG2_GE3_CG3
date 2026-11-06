@@ -1,0 +1,37 @@
+{
+  "formatVersion": 3,
+  "variables": [
+  ],
+  "nodes": [
+    { "id": 1, "type": "EventUpdate", "name": "毎フレーム", "x": 40, "y": 80, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 2, "type": "KeyPressed", "name": "キーを押している", "x": 40, "y": 330, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 3, "type": "Branch", "name": "もし～なら", "x": 340, "y": 110, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 4, "type": "Translate", "name": "移動する", "x": 650, "y": 110, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 3], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 5, "type": "EventUpdate", "name": "毎フレーム", "x": 44.7109909, "y": 716.936157, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 6, "type": "KeyPressed", "name": "キーを押している", "x": 44.7109909, "y": 966.936157, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 83, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 7, "type": "Branch", "name": "もし～なら", "x": 344.710999, "y": 746.936157, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 8, "type": "Translate", "name": "移動する", "x": 654.710999, "y": 746.936157, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, -3], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 9, "type": "EventUpdate", "name": "毎フレーム", "x": 957.164246, "y": 712.330139, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 10, "type": "KeyPressed", "name": "キーを押している", "x": 957.164246, "y": 962.330139, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 68, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 11, "type": "Branch", "name": "もし～なら", "x": 1257.16431, "y": 742.330139, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 12, "type": "Translate", "name": "移動する", "x": 1567.16431, "y": 742.330139, "floatValue": 0, "floatValueB": 0, "vectorValue": [3, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 13, "type": "EventUpdate", "name": "毎フレーム", "x": 977.847229, "y": 50.2099609, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 14, "type": "KeyPressed", "name": "キーを押している", "x": 977.847229, "y": 300.209961, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 65, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 15, "type": "Branch", "name": "もし～なら", "x": 1277.84729, "y": 80.2099609, "floatValue": 0, "floatValueB": 0, "vectorValue": [0, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 },
+    { "id": 16, "type": "Translate", "name": "移動する", "x": 1587.84729, "y": 80.2099609, "floatValue": 0, "floatValueB": 0, "vectorValue": [-3, 0, 0], "stringValue": "", "key": 87, "boolValue": true, "vectorValueB": [0, -1, 0], "layerMask": 4294967295, "inputCode": 0 }
+  ],
+  "links": [
+    { "id": 1, "sourceNode": 1, "sourcePin": 0, "targetNode": 3, "targetPin": 0 },
+    { "id": 2, "sourceNode": 2, "sourcePin": 0, "targetNode": 3, "targetPin": 1 },
+    { "id": 3, "sourceNode": 3, "sourcePin": 0, "targetNode": 4, "targetPin": 0 },
+    { "id": 4, "sourceNode": 5, "sourcePin": 0, "targetNode": 7, "targetPin": 0 },
+    { "id": 5, "sourceNode": 6, "sourcePin": 0, "targetNode": 7, "targetPin": 1 },
+    { "id": 6, "sourceNode": 7, "sourcePin": 0, "targetNode": 8, "targetPin": 0 },
+    { "id": 7, "sourceNode": 9, "sourcePin": 0, "targetNode": 11, "targetPin": 0 },
+    { "id": 8, "sourceNode": 10, "sourcePin": 0, "targetNode": 11, "targetPin": 1 },
+    { "id": 9, "sourceNode": 11, "sourcePin": 0, "targetNode": 12, "targetPin": 0 },
+    { "id": 10, "sourceNode": 13, "sourcePin": 0, "targetNode": 15, "targetPin": 0 },
+    { "id": 11, "sourceNode": 14, "sourcePin": 0, "targetNode": 15, "targetPin": 1 },
+    { "id": 12, "sourceNode": 15, "sourcePin": 0, "targetNode": 16, "targetPin": 0 }
+  ]
+}

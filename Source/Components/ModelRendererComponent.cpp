@@ -1,6 +1,7 @@
 #include "ModelRendererComponent.h"
 
 #include "GameObject.h"
+#include "Scene.h"
 #include "Material.h"
 #include "Model.h"
 
@@ -34,105 +35,119 @@ void ModelRendererComponent::SetModel(
 }
 
 void ModelRendererComponent::ResetAnimationState() {
-    animationIndex_ = 0;
-    animationTimeSeconds_ = 0.0f;
-    animationPlaying_ = model_ != nullptr && model_->GetAnimationCount() > 0;
-    hasAnimationPose_ = false;
-    animationPose_.nodeModelTransforms.clear();
+    modelImportRevision_ = model_ ? model_->ImportRevision() : 0;
+    animationPreviewPlaying = false;
+    animationPreviewClip.clear();
+    animation_.SetModel(model_.get());
+    if (model_ && model_->GetAnimationCount()) {
+        AnimationPlayOptions o;
+        o.blendSeconds = 0;
+        o.speed = initialAnimation_.speed;
+        o.loop = initialAnimation_.clip.empty() ? model_->GetAnimation(0)->defaultLoop : initialAnimation_.loop;
+        o.restart = true;
+        const auto& clip =
+            initialAnimation_.clip.empty() ? model_->GetAnimation(0)->name : initialAnimation_.clip;
+        if (!animation_.CrossFade(clip, o, animationError_))
+            animation_.Pause();
+        if (!initialAnimation_.autoPlay)
+            animation_.Pause();
+    }
+    animation_.ClearPendingEvents();
     EvaluateCurrentAnimation();
 }
-
-void ModelRendererComponent::EvaluateCurrentAnimation() {
-    hasAnimationPose_ = model_ != nullptr &&
-        model_->EvaluateAnimation(
-            animationIndex_, animationTimeSeconds_, animationPose_);
+void ModelRendererComponent::SynchronizeModelImport() {
+    if (model_ && modelImportRevision_ != model_->ImportRevision()) { effectiveMaterialsDirty_ = true; ResetAnimationState(); }
 }
-
-bool ModelRendererComponent::PlayAnimation(
-    uint32_t animationIndex,
-    bool restart) {
-    if (model_ == nullptr || animationIndex >= model_->GetAnimationCount()) {
+void ModelRendererComponent::EvaluateCurrentAnimation() {
+    hasAnimationPose_ = animation_.HasPose();
+    animationPose_ = animation_.Pose();
+}
+bool ModelRendererComponent::PlayAnimation(uint32_t index, bool restart) {
+    const auto* clip = model_ ? model_->GetAnimation(index) : nullptr;
+    return clip && PlayAnimation(clip->name, restart);
+}
+bool ModelRendererComponent::PlayAnimation(const std::string& name, bool restart) {
+    AnimationPlayOptions o;
+    o.blendSeconds = 0;
+    o.loop = animation_.Looping();
+    o.speed = animation_.Speed();
+    o.restart = restart;
+    bool ok = CrossFade(name, o, animationError_);
+    if (ok && !animation_.Completed())
+        animation_.Resume();
+    return ok;
+}
+bool ModelRendererComponent::CrossFade(const std::string& name, const AnimationPlayOptions& options,
+                                       std::string& error) {
+    SynchronizeModelImport();
+    if (!animation_.CrossFade(name, options, error)) {
+        animationError_ = error;
         return false;
     }
-    if (restart || animationIndex_ != animationIndex) {
-        animationTimeSeconds_ = 0.0f;
-    }
-    animationIndex_ = animationIndex;
-    animationPlaying_ = true;
+    animationError_.clear();
     EvaluateCurrentAnimation();
     return true;
 }
-
-bool ModelRendererComponent::PlayAnimation(
-    const std::string& animationName,
-    bool restart) {
-    if (model_ == nullptr) {
+bool ModelRendererComponent::BlendAnimation1D(const std::vector<AnimationBlendSample>& samples,
+                                              float parameter, const AnimationPlayOptions& options,
+                                              std::string& error) {
+    if (!animation_.Blend1D(samples, parameter, options, error)) {
+        animationError_ = error;
         return false;
     }
-    const int animationIndex = model_->FindAnimationIndex(animationName);
-    return animationIndex >= 0 && PlayAnimation(
-        static_cast<uint32_t>(animationIndex), restart);
+    animationError_.clear();
+    EvaluateCurrentAnimation();
+    return true;
 }
-
-void ModelRendererComponent::ResumeAnimation() {
-    if (model_ != nullptr && animationIndex_ < model_->GetAnimationCount()) {
-        animationPlaying_ = true;
-    }
-}
-
 void ModelRendererComponent::StopAnimation() {
-    animationPlaying_ = false;
-    animationTimeSeconds_ = 0.0f;
+    animation_.Stop();
+    animationPreviewPlaying = false;
     EvaluateCurrentAnimation();
 }
-
-void ModelRendererComponent::SetAnimationTime(float timeSeconds) {
-    animationTimeSeconds_ = (std::clamp)(
-        timeSeconds, 0.0f, GetCurrentAnimationDuration());
+void ModelRendererComponent::SetAnimationTime(float seconds) {
+    animation_.SetTime(seconds);
     EvaluateCurrentAnimation();
 }
-
-const std::string& ModelRendererComponent::GetCurrentAnimationName() const {
-    static const std::string emptyName;
-    if (model_ == nullptr) {
-        return emptyName;
+bool ModelRendererComponent::SetAnimationInitialSettings(const AnimationInitialSettings& settings,
+                                                         std::string& error, bool apply) {
+    if (!settings.Validate(error))
+        return false;
+    if (model_ && !settings.clip.empty() && model_->FindAnimationIndex(settings.clip) < 0) {
+        error = "初期アニメーションが見つかりません: " + settings.clip;
+        return false;
     }
-    const ModelAnimationClip* animation = model_->GetAnimation(animationIndex_);
-    return animation != nullptr ? animation->name : emptyName;
+    initialAnimation_ = settings;
+    if (apply && (!GetOwner() || !GetOwner()->GetScene()->IsRuntimeUpdateEnabled()))
+        ResetAnimationState();
+    return true;
 }
-
-float ModelRendererComponent::GetCurrentAnimationDuration() const {
-    if (model_ == nullptr) {
-        return 0.0f;
-    }
-    const ModelAnimationClip* animation = model_->GetAnimation(animationIndex_);
-    return animation != nullptr ? animation->durationSeconds : 0.0f;
+void ModelRendererComponent::PreviewAnimation(float seconds) {
+    SynchronizeModelImport();
+    animation_.Tick(seconds);
+    EvaluateCurrentAnimation();
 }
+void ModelRendererComponent::Update(float seconds) {
+    SynchronizeModelImport();
+    TickMaterialTweens(seconds);
 
-void ModelRendererComponent::SetAnimationPlaybackSpeed(float speed) {
-    animationPlaybackSpeed_ = (std::clamp)(speed, 0.0f, 100.0f);
-}
-
-void ModelRendererComponent::Update(float deltaTime) {
-    if (!animationPlaying_ || model_ == nullptr ||
-        animationIndex_ >= model_->GetAnimationCount()) {
+    const auto events = animation_.Tick(seconds);
+    EvaluateCurrentAnimation();
+    auto* owner = GetOwner();
+    if (!owner || !owner->GetScene())
         return;
-    }
-    const float duration = GetCurrentAnimationDuration();
-    animationTimeSeconds_ +=
-        (std::max)(deltaTime, 0.0f) * animationPlaybackSpeed_;
-    if (duration > 0.000001f && animationTimeSeconds_ > duration) {
-        if (animationLooping_) {
-            animationTimeSeconds_ = std::fmod(animationTimeSeconds_, duration);
-        } else {
-            animationTimeSeconds_ = duration;
-            animationPlaying_ = false;
-        }
-    }
-    EvaluateCurrentAnimation();
+    for (const auto& event : events)
+        owner->GetScene()->QueueAnimationFinished(
+            owner->GetId(), event.clip, event.requestId,
+            event.kind == AnimationPlayer::Event::Kind::TransitionFinished);
 }
 
 void ModelRendererComponent::ResetMaterialOverrides() {
+    effectiveMaterialsDirty_ = true;
+    runtimeMaterials_.clear();
+    runtimeMaterialSuppressed_.clear();
+    materialTweens_.clear();
+    materialTweenResults_.clear();
+
     const size_t materialCount = model_ != nullptr
         ? static_cast<size_t>(model_->GetMaterialCount())
         : 0;
@@ -324,6 +339,9 @@ void ModelRendererComponent::SetMaterialUVTransformOverridden(
 
 std::shared_ptr<Material> ModelRendererComponent::GetShaderMaterial(
     uint32_t materialIndex) const {
+    if(materialIndex<runtimeMaterialSuppressed_.size()&&runtimeMaterialSuppressed_[materialIndex])return {};
+    if (materialIndex < runtimeMaterials_.size() && runtimeMaterials_[materialIndex])
+        return runtimeMaterials_[materialIndex];
     return materialIndex < shaderMaterials_.size()
         ? shaderMaterials_[materialIndex]
         : std::shared_ptr<Material>{};
@@ -333,18 +351,27 @@ void ModelRendererComponent::SetShaderMaterial(
     uint32_t materialIndex,
     std::shared_ptr<Material> material) {
     if (materialIndex < shaderMaterials_.size()) {
+        CancelMaterialTweens(materialIndex);
+        if (materialIndex < runtimeMaterials_.size())
+            runtimeMaterials_[materialIndex].reset();
         shaderMaterials_[materialIndex] = std::move(material);
+        effectiveMaterialsDirty_ = true;
     }
 }
 
 void ModelRendererComponent::ClearShaderMaterial(
     uint32_t materialIndex) {
     if (materialIndex < shaderMaterials_.size()) {
+        CancelMaterialTweens(materialIndex);
+        if (materialIndex < runtimeMaterials_.size())
+            runtimeMaterials_[materialIndex].reset();
         shaderMaterials_[materialIndex].reset();
+        effectiveMaterialsDirty_ = true;
     }
 }
 
 void ModelRendererComponent::Render() {
+    SynchronizeModelImport();
     GameObject* owner = GetOwner();
     if (owner == nullptr || model_ == nullptr || fallbackTextureHandle_ < 0) {
         return;
@@ -353,29 +380,18 @@ void ModelRendererComponent::Render() {
     const Matrix4x4 worldMatrix = owner->GetTransform().GetWorldMatrix();
     // Static bounds do not include the vertices moved by skinning. Avoid
     // accidentally culling an animated limb until dynamic bounds are added.
-    if (frustumCullingEnabled_ && !hasAnimationPose_ &&
+    if (frustumCullingEnabled_ && !hasAnimationPose_ && !HasVertexDeformation() &&
         !model_->IsVisible(worldMatrix)) {
         return;
     }
 
     // 描画座標はComponent内に重複保持せず、OwnerのTransformを唯一の情報源にする。
     // Materialごとの配列もModelへ渡し、各SubMeshを描く直前に対応Slotの値を選ばせる。
-    model_->Draw(
-        worldMatrix,
-        color_,
-        fallbackTextureHandle_,
-        uvTransform_,
-        enableLighting_,
-        materialTextureHandles_,
-        materialNormalTextureHandles_,
-        materialMetallicValues_,
-        materialRoughnessValues_,
-        materialPbrOverrideEnabled_,
-        materialUVTransforms_,
-        materialUVTransformEnabled_,
-        shaderMaterials_,
-        GetBlendMode(),
-        hasAnimationPose_ ? &animationPose_ : nullptr);
+    model_->Draw(worldMatrix, color_, fallbackTextureHandle_, uvTransform_, enableLighting_,
+                 materialTextureHandles_, materialNormalTextureHandles_, materialMetallicValues_,
+                 materialRoughnessValues_, materialPbrOverrideEnabled_, materialUVTransforms_,
+                 materialUVTransformEnabled_, EffectiveMaterials(), GetBlendMode(),
+                 hasAnimationPose_ ? &animationPose_ : nullptr);
 }
 
 void ModelRendererComponent::RenderOutline() {
@@ -394,8 +410,47 @@ void ModelRendererComponent::RenderShadow(
     if (owner == nullptr || model_ == nullptr || model_->IsSkySphere()) {
         return;
     }
-    model_->DrawShadow(
-        owner->GetTransform().GetWorldMatrix(),
-        lightViewProjection,
-        hasAnimationPose_ ? &animationPose_ : nullptr);
+    Model::ShadowMaterialContext context{&EffectiveMaterials(),
+                                         &materialTextureHandles_,
+                                         &materialUVTransforms_,
+                                         &materialUVTransformEnabled_,
+                                         color_,
+                                         uvTransform_,
+                                         fallbackTextureHandle_};
+    model_->DrawShadow(owner->GetTransform().GetWorldMatrix(), lightViewProjection,
+                       hasAnimationPose_ ? &animationPose_ : nullptr, &context);
+}
+
+bool ModelRendererComponent::HasVertexDeformation() const {
+    for (const auto& m : EffectiveMaterials())
+        if (m && m->Metadata().vertexDeformed)
+            return true;
+    return false;
+}
+int ModelRendererComponent::GetRenderOrder() const {
+    int order = RendererComponent::GetRenderOrder();
+    bool graph = false;
+    for (const auto& m : EffectiveMaterials())
+        if (m && m->Metadata().graph) {
+            if (!graph) {
+                order = m->Metadata().renderOrder;
+                graph = true;
+            } else
+                order = (std::max)(order, m->Metadata().renderOrder);
+        }
+    if (GetOwner() && GetOwner()->GetScene() && GetOwner()->GetScene()->UsesHierarchyDrawOrder() &&
+        !graph && model_ && !model_->IsSkySphere() && color_.w < 1.f &&
+        GetBlendMode() != BlendMode::None && order < kTransparentRenderOrder)
+        order = kTransparentRenderOrder;
+    return order;
+}
+
+bool ModelRendererComponent::HasRayTracingUnsupportedMaterial() const {
+    for (const auto& material : EffectiveMaterials())
+        if (material) {
+            const auto& metadata = material->Metadata();
+            if (metadata.vertexDeformed || metadata.alphaClip || metadata.sceneRead)
+                return true;
+        }
+    return false;
 }

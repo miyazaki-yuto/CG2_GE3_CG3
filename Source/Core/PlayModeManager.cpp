@@ -2,9 +2,20 @@
 
 #include "Graphics.h"
 #include "Scene.h"
+#include "LightComponent.h"
+#include "AudioManager.h"
+#include "VisualScriptComponent.h"
+#include "SceneNavigator.h"
 
 #include <utility>
 
+namespace {
+void CaptureBreakpoints(const Scene& scene,const std::shared_ptr<SceneNavigationState>& navigation) {
+    if(navigation==nullptr||navigation->currentGuid.empty()) { return; }
+    auto& points=navigation->breakpoints[navigation->currentGuid];points.clear();
+    for(const auto& object:scene.GetGameObjects()) { if(const auto* script=object->GetComponent<VisualScriptComponent>()) { points[object->GetId()]=script->GetBreakpoints(); } }
+}
+}
 PlayModeManager::~PlayModeManager() = default;
 
 void PlayModeManager::Initialize(
@@ -24,7 +35,7 @@ void PlayModeManager::Initialize(
 
 bool PlayModeManager::StartPlay(
     Scene& editScene,
-    std::string& resultMessage) {
+    std::string& resultMessage, const std::string& playSnapshot, std::shared_ptr<SceneNavigationState> navigation) {
     if (IsPlaying()) {
         resultMessage = "Play Mode is already running.";
         return false;
@@ -44,17 +55,129 @@ bool PlayModeManager::StartPlay(
 
     auto newPlayScene = std::make_unique<Scene>(editScene.GetName());
     if (!sceneSerializer_.DeserializeFromString(
-        *newPlayScene, snapshot, resultMessage)) {
-        editScene.ResumeRuntimeCallbacks();
+        *newPlayScene, playSnapshot.empty() ? snapshot : playSnapshot, resultMessage)) {
+        newPlayScene.reset(); editScene.ResumeRuntimeCallbacks();
+        std::string ignored; sceneSerializer_.ApplySettingsFromJson(snapshot,ignored);
         return false;
     }
 
+    if (navigation == nullptr) { navigation = editScene.GetGameSession()->GetSceneNavigation(); }
+    auto frozen = navigation != nullptr ? std::make_shared<SceneNavigationState>(*navigation) : nullptr;
+    if (frozen != nullptr) {
+        frozen->requestedGuid.clear();
+        if (!frozen->ApplyScripts(*newPlayScene, frozen->currentGuid, resultMessage)) {
+            newPlayScene.reset(); editScene.ResumeRuntimeCallbacks(); std::string ignored; sceneSerializer_.ApplySettingsFromJson(snapshot,ignored); return false;
+        }
+    }
+    newPlayScene->SetPrefabManager(editScene.GetPrefabManager());
+    newPlayScene->SetMediaServices(editScene.GetAudioManager(), editScene.GetShaderManager());
+    newPlayScene->SetGameSession(std::make_shared<GameSession>(*editScene.GetGameSession()));
+    newPlayScene->GetGameSession()->SetSceneNavigation(std::move(frozen));
+    newPlayScene->GetGameSession()->ClearSceneRequest();
+    newPlayScene->GetGameSession()->Transition().Reset();
+    transitionPath_.clear();
+    transitionGuid_.clear();
+    newPlayScene->GetGameSession()->ResetRuntimeFrame();
+    newPlayScene->GetGameSession()->ResetDebugger();
     newPlayScene->SetRuntimeUpdateEnabled(true);
     editSceneSnapshot_ = std::move(snapshot);
     playScene_ = std::move(newPlayScene);
     mode_ = Mode::Play;
     resultMessage = "Play Mode started. Scene was cloned in memory.";
     return true;
+}
+
+bool PlayModeManager::ApplyPendingSceneChange(std::string& resultMessage, float unscaledDelta) {
+    if (!IsPlaying() || playScene_ == nullptr || playScene_->HasPendingDebugFrame()) { return false; }
+    auto session = playScene_->GetGameSession();
+    auto& transition = session->Transition();
+    const auto navigation = session->GetSceneNavigation();
+    std::string path, guid;
+    if (transition.Active()) {
+        transition.Advance(unscaledDelta);
+        if (transition.ReadyToReveal() || (transition.Initializing() && session->IsPaused())) {
+            transition.Reveal();
+            return false;
+        }
+        if (!transition.ReadyToLoad())
+            return false;
+        path = transitionPath_;
+        guid = transitionGuid_;
+        if (path.empty()) {
+            transition.Reveal();
+            return false;
+        }
+    } else {
+        path = session->ConsumeSceneRequest();
+        if (path.empty())
+            return false;
+        guid = navigation ? std::exchange(navigation->requestedGuid, {}) : std::string{};
+        if (guid.empty() && navigation)
+            for (const auto& [id, file] : navigation->paths)
+                if (SceneNavigationState::PathKey(file) == SceneNavigationState::PathKey(path)) {
+                    guid = id;
+                    break;
+                }
+        SceneTransitionSettings settings;
+        if (navigation) {
+            auto found = navigation->project.transitions.find(navigation->currentGuid);
+            if (found != navigation->project.transitions.end())
+                settings = found->second;
+        }
+        if (settings.kind != SceneTransitionSettings::Kind::None) {
+            transitionPath_ = path;
+            transitionGuid_ = guid;
+            transition.Begin(settings);
+            transition.Advance(unscaledDelta);
+            if (transition.ReadyToReveal() || (transition.Initializing() && session->IsPaused())) {
+                transition.Reveal();
+                return false;
+            }
+            return false;
+        }
+    }
+    if (graphics_)
+        graphics_->FlushGpu();
+    transitionPath_.clear();
+    transitionGuid_.clear();
+    CaptureBreakpoints(*playScene_,navigation);
+    auto next = std::make_unique<Scene>(); std::string previous;
+    if (!sceneSerializer_.SerializeToString(*playScene_, previous, resultMessage)) {
+        transition.Reveal();
+        session->lastError = resultMessage;
+        return false;
+    }
+    playScene_->SuspendRuntimeCallbacks();
+    const bool cached = navigation != nullptr && navigation->snapshots.contains(guid);
+    if (!(cached ? sceneSerializer_.DeserializeFromString(*next,navigation->snapshots.at(guid),resultMessage) : sceneSerializer_.Load(*next,path,resultMessage)) ||
+        (navigation != nullptr && !navigation->ApplyScripts(*next,guid,resultMessage))) {
+        next.reset(); playScene_->ResumeRuntimeCallbacks(); std::string ignored; sceneSerializer_.ApplySettingsFromJson(previous,ignored);
+        transition.Reveal();
+        session->lastError = resultMessage;
+        return false;
+    }
+    for (const auto& object : next->GetGameObjects()) {
+        for (const auto& component : object->GetComponents()) {
+            if (auto* light = dynamic_cast<LightComponent*>(component.get())) { light->ApplyLight(); }
+        }
+    }
+    next->SetPrefabManager(playScene_->GetPrefabManager());
+    next->SetMediaServices(playScene_->GetAudioManager(),playScene_->GetShaderManager());
+    next->SetGameSession(session); next->SetRuntimeUpdateEnabled(true);
+    playScene_ = std::move(next);
+    if (navigation != nullptr) { navigation->currentGuid = guid; }
+    if (session->IsPaused())
+        transition.Reveal();
+    else
+        transition.Prepare();
+    session->lastError.clear();
+    resultMessage = "Scene changed: " + path;
+    return true;
+}
+
+void PlayModeManager::NotifyFramePresented() {
+    if (IsPlaying() && playScene_)
+        playScene_->GetGameSession()->Transition().MarkPresented();
 }
 
 bool PlayModeManager::StopPlay(
@@ -69,6 +192,27 @@ bool PlayModeManager::StopPlay(
     if (graphics_ != nullptr) {
         graphics_->FlushGpu();
     }
+    // Breakpoints are editor configuration. Preserve changes made while playing,
+    // while discarding game state and runtime-created objects as usual.
+    struct Breakpoints { GameObject::Id owner; std::string path; std::set<int> nodes; };
+    std::vector<Breakpoints> breakpoints;
+    if (playScene_->GetName() == editScene.GetName()) {
+        for (const auto& object : playScene_->GetGameObjects()) {
+            if (const auto* script = object->GetComponent<VisualScriptComponent>()) {
+                breakpoints.push_back({object->GetId(), script->GetScriptPath(), script->GetBreakpoints()});
+            }
+        }
+    }
+    const auto runtimeNavigation=playScene_->GetGameSession()->GetSceneNavigation();
+    CaptureBreakpoints(*playScene_,runtimeNavigation);
+    if(runtimeNavigation!=nullptr) {
+        if(const auto editNavigation=editScene.GetGameSession()->GetSceneNavigation()) { editNavigation->breakpoints=runtimeNavigation->breakpoints; }
+    }
+    transitionPath_.clear();
+    transitionGuid_.clear();
+    playScene_->GetGameSession()->Transition().Reset();
+    playScene_->CancelDebugFrame();
+    if (auto* audio = playScene_->GetAudioManager()) { audio->SetPlaybackPaused(false); }
     playScene_->SetRuntimeUpdateEnabled(false);
     playScene_.reset();
     mode_ = Mode::Edit;
@@ -85,6 +229,14 @@ bool PlayModeManager::StopPlay(
         return false;
     }
 
+    for (const auto& config : breakpoints) {
+        auto* object = editScene.FindGameObject(config.owner);
+        auto* script = object != nullptr ? object->GetComponent<VisualScriptComponent>() : nullptr;
+        if (script == nullptr || script->GetScriptPath() != config.path) { continue; }
+        const auto old = script->GetBreakpoints();
+        for (int id : old) { script->SetBreakpoint(id, false); }
+        for (int id : config.nodes) { if (script->GetGraph().FindNode(id) != nullptr) { script->SetBreakpoint(id, true); } }
+    }
     editScene.SetRuntimeUpdateEnabled(false);
     editSceneSnapshot_.clear();
     resultMessage = "Play Mode stopped. Runtime changes were discarded.";

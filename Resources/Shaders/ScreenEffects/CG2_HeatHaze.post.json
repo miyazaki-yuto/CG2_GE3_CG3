@@ -1,0 +1,153 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_HeatHaze.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "enabled": false,
+  "featureId": "57b7bb6b-f40a-456f-8def-dba31719c723",
+  "graph": true,
+  "name": "CG2_HeatHaze",
+  "parameters": [
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 3,
+      "displayName": "揺れ幅（ピクセル）",
+      "id": "83f873b4-037f-47f8-9a82-cfe2b291b9bf",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          3,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "波による画面のずれ幅。0で無効です。",
+        "displayName": "揺れ幅（ピクセル）",
+        "exposed": true,
+        "maximum": 32,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float5"
+      ],
+      "default": 24,
+      "displayName": "波の細かさ",
+      "id": "0c4182ed-07c5-4cd0-9b9e-a51173731226",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          24,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "波の密度。小さくすると大きなうねりになります。",
+        "displayName": "波の細かさ",
+        "exposed": true,
+        "maximum": 80,
+        "minimum": 1,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float6"
+      ],
+      "default": 1.5,
+      "displayName": "波の速度",
+      "id": "b975b406-1d11-47e3-a6b4-f8c90bfa5d9b",
+      "name": "Parameter6",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1.5,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "波の速さ。0で揺れを止めます。",
+        "displayName": "波の速度",
+        "exposed": true,
+        "maximum": 6,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float10"
+      ],
+      "default": 1,
+      "displayName": "効果の強さ",
+      "id": "fda92016-89cb-4257-a3ce-4af763c9a10c",
+      "name": "Parameter10",
+      "offset": 48,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_HeatHaze.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "CG2_HeatHaze.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_HeatHaze.generated.VS.hlsl"
+}

@@ -1,0 +1,169 @@
+{
+  "format": "CG2Scene",
+  "version": 2,
+  "name": "Platformer2D",
+  "lighting": {
+    "mode": "Current",
+    "specularStrength": 1,
+    "specularShininess": 32,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "toneMapping": "ACES",
+    "exposure": 0,
+    "antiAliasing": "FXAA",
+    "ssaoEnabled": false,
+    "ssaoStrength": 0.699999988,
+    "bloomEnabled": false,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1
+  },
+  "gameObjects": [
+    {
+      "id": 1,
+      "siblingOrder": 0,
+      "name": "Platformer2D",
+      "tag": "Player",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "907239BE-7012-4DF4-9C81-0A980B227A33",
+          "type": "CharacterMotor", "enabled": true, "settingsJson": "{\"acceleration\":30,\"airControl\":0.5,\"airDash\":false,\"controlsEnabled\":true,\"coyoteTime\":0.10000000149011612,\"dashCooldown\":0.60000002384185791,\"dashDuration\":0.15000000596046448,\"dashEnabled\":true,\"dashForward\":false,\"dashGravity\":false,\"dashSpeed\":14,\"deceleration\":40,\"externalDrag\":5,\"extraJumps\":0,\"fallGravity\":1.7999999523162842,\"horizontalOnly\":true,\"jumpBuffer\":0.11999999731779099,\"jumpCut\":0.5,\"jumpEnabled\":true,\"jumpSpeed\":6,\"plane\":0,\"reference\":0,\"riseGravity\":1,\"runMultiplier\":1.6000000238418579,\"speed\":5,\"variableJump\":true,\"version\":1}", "referenceId": 0
+        },
+        {
+          "prefabComponentId": "DF57D621-F9D4-4D4A-9012-7FB1F8F8F76A",
+          "type": "NativeScript",
+          "enabled": true,
+          "scriptType": "Builtin.Controls.Platformer2D",
+          "propertiesJson": "{\"ジャンプアクション\":\"Jump\",\"ダッシュアクション\":\"Dash\",\"横移動アクション\":\"MoveX\",\"自動ジャンプ\":true,\"自動ダッシュ\":true,\"自動入力\":true,\"自動移動\":true,\"走行アクション\":\"Sprint\"}"
+        },
+        {
+          "prefabComponentId": "7D979DD9-BD73-4D58-A103-79CACE45283D",
+          "type": "Rigidbody",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "velocity": [0, 0, 0],
+          "acceleration": [0, 0, 0],
+          "useGravity": true,
+          "drag": 0,
+          "restitution": 0,
+          "friction": 0
+        },
+        {
+          "prefabComponentId": "4DA1FC33-3649-4B10-8D75-E2C686947444",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0.899999976, 0],
+          "radius": 0.5,
+          "halfExtents": [0.349999994, 0.899999976, 0.349999994],
+          "trigger": false,
+          "debugDraw": false
+        },
+        {
+          "prefabComponentId": "0979F2B1-28DC-4CFB-B027-2A53A1F22336",
+          "type": "PlayerCameraRig", "enabled": true, "settingsJson": "{\"avoidObstacles\":true,\"boundsEnabled\":false,\"collisionRadius\":0.20000000298023224,\"deadZoneX\":0,\"deadZoneY\":0,\"distance\":18,\"eyeHeight\":1.6000000238418579,\"fov\":1.0499999523162842,\"height\":0.89999997615814209,\"invertY\":false,\"lockPointer\":false,\"lookAhead\":0.15000000596046448,\"maxPitch\":1.3999999761581421,\"maxX\":10000,\"maxY\":10000,\"maxZ\":10000,\"minPitch\":-1.3999999761581421,\"minX\":-10000,\"minY\":-10000,\"minZ\":-10000,\"mode\":1,\"sensitivity\":0.0024999999441206455,\"sharpness\":8,\"shoulder\":0,\"stickSpeed\":2.2000000476837158,\"version\":1}", "targetId": 1, "cameraId": 3, "visualId": 2
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "siblingOrder": 0,
+      "name": "Visual",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": 1,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0.899999976, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "A8BF7A5E-6E7B-49B0-B111-1750F11C3063",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.119999997, 0.720000029, 0.939999998, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.349999994, -0.899999976, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [-0.349999994, 0.899999976, 0, 1], "uv": [0, 0], "normal": [0, 0, -1] },
+            { "position": [0.349999994, 0.899999976, 0, 1], "uv": [1, 0], "normal": [0, 0, -1] }
+          ]
+        },
+        {
+          "prefabComponentId": "EF7179BA-E52C-4768-A009-96DE7A0843DA",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.119999997, 0.720000029, 0.939999998, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.349999994, -0.899999976, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0.349999994, 0.899999976, 0, 1], "uv": [1, 0], "normal": [0, 0, -1] },
+            { "position": [0.349999994, -0.899999976, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "siblingOrder": 1,
+      "name": "Player Camera",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": 1,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0.899999976, -18]
+      },
+      "components": [
+        {
+          "prefabComponentId": "3D024559-1D47-401D-AC23-79E538C457BA",
+          "type": "Camera",
+          "enabled": true,
+          "inputEnabled": false,
+          "target": [0, 0.899999976, 0],
+          "yaw": -0,
+          "pitch": -0,
+          "distance": 18,
+          "orthographic": true,
+          "fovY": 0.550000012,
+          "nearClip": 0.0299999993,
+          "farClip": 1000
+        }
+      ]
+    }
+  ]
+}

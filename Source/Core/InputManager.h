@@ -1,5 +1,7 @@
 #pragma once
 
+#include "InputBinding.h"
+#include <utility>
 #include <Windows.h>
 #ifndef DIRECTINPUT_VERSION
 #define DIRECTINPUT_VERSION 0x0800
@@ -10,6 +12,9 @@
 
 #include <array>
 #include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
 
 // マウスボタンを、Win32の仮想キー番号を意識せず指定するための列挙型。
 enum class MouseButton : uint8_t {
@@ -29,16 +34,50 @@ struct GamepadStick {
 // Pressed=押している間、Triggered=押した瞬間、Released=離した瞬間。
 class InputManager {
 public:
-    InputManager() = default;
+    using ActionSource = InputActionSource;
+    using ActionBinding = InputActionBinding;
+    // Current/previous values from one retained simulation frame, without changing project actions.
+    std::pair<float, float> EvaluateBindings(const std::vector<ActionBinding>& bindings) const;
+    using ActionBindings = std::map<std::string, std::vector<ActionBinding>>;
+    InputManager();
+    const ActionBindings& GetActionBindings() const { return actions_; }
+    bool SetActionBindings(const ActionBindings& bindings, std::string& error);
+    void ResetActionBindings();
+    bool SaveActionBindings(const std::string& path, std::string& error) const;
+    bool LoadActionBindings(const std::string& path, std::string& error);
+    bool HasAction(const std::string& name) const { return actions_.contains(name); }
+    float GetActionValue(const std::string& name) const;
+    bool IsActionPressed(const std::string& name) const;
+    bool IsActionTriggered(const std::string& name) const;
+    bool IsActionReleased(const std::string& name) const;
+    const std::string& GetActionError() const { return actionError_; }
     ~InputManager();
 
     InputManager(const InputManager&) = delete;
     InputManager& operator=(const InputManager&) = delete;
 
+    // Retain one simulation frame's input while its call stack is suspended.
+    struct FrameState {
+        std::array<BYTE, 256> keyboard{}, previousKeyboard{};
+        DIMOUSESTATE2 mouse{}, previousMouse{};
+        POINT mousePosition{};
+        XINPUT_STATE gamepad{}, previousGamepad{};
+        bool connected = false;
+        std::map<std::string, std::pair<float, float>> actions;
+    };
+    FrameState CaptureFrameState() const;
+    void RestoreFrameState(const FrameState& state);
     void Initialize(HWND hWnd);
 
     // Engine::ProcessMessageから1フレームに1回呼ぶ。
     void Update();
+
+    // Runtime pointer capture is owned by one live controller, never serialized.
+    bool CapturePointer(const void* owner);
+    void ReleasePointer(const void* owner = nullptr);
+    bool IsPointerCapturedBy(const void* owner) const { return pointerOwner_ == owner && owner; }
+    bool IsPointerInGameArea() const;
+    void SetPointerCaptureArea(bool available, const RECT& clientArea = {});
 
     bool IsKeyPressed(int virtualKey) const;
     bool IsKeyTriggered(int virtualKey) const;
@@ -63,6 +102,22 @@ public:
     float GetRightTrigger() const;
 
 private:
+    bool PointerScreenRect(RECT& area) const;
+    void UpdatePointerCapture();
+    const void* pointerOwner_ = nullptr;
+    RECT pointerArea_{};
+    POINT pointerReturnPosition_{};
+    int pointerHideCalls_ = 0;
+    bool pointerAreaLimited_ = false, pointerAreaAvailable_ = false;
+#ifdef _DEBUG
+    friend struct InputManagerTestAccess;
+#endif
+    struct ActionState { float current = 0.0f; float previous = 0.0f; };
+    void UpdateActions(bool initialize = false);
+    float ReadActionBinding(const ActionBinding& binding, bool previous = false) const;
+    ActionBindings actions_;
+    std::map<std::string, ActionState> actionStates_;
+    std::string actionError_;
     bool ReadDeviceState(
         IDirectInputDevice8* device,
         DWORD dataSize,

@@ -1,0 +1,169 @@
+{
+  "comments": [
+    {
+      "color": 4287131740,
+      "description": "",
+      "group": true,
+      "height": 684,
+      "id": "0f4b38b2-320a-40b0-a56a-de6a13c9aad2",
+      "members": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "title": "グループ",
+      "width": 576,
+      "x": 0,
+      "y": -56
+    }
+  ],
+  "graphId": "d5f9c3d0-10a9-489f-9fb6-a145f348b79f",
+  "name": "CG2_BlurComposite",
+  "nodes": [
+    {
+      "id": 4,
+      "inputs": {
+        "Color": {
+          "node": 8,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Output",
+      "name": "Output",
+      "propertyId": "legacy-node-4",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "PostOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 128
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "OriginalSceneColor5",
+      "name": "OriginalSceneColor5",
+      "propertyId": "8f931cc8-1f97-431e-a771-9df1a0b1d098",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "OriginalSceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "SceneColor6",
+      "name": "SceneColor6",
+      "propertyId": "430bc079-a448-410d-8a89-2453c6aacad8",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float7",
+      "name": "ぼかしの強さ",
+      "propertyId": "34e28947-f515-4f2e-8bcb-628dc1bab9dc",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.69999998807907104,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "元映像と2段階のぼかし結果を混ぜます。",
+        "displayName": "",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.69999998807907104,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 8,
+      "inputs": {
+        "A": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "T": {
+          "node": 7,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Lerp8",
+      "name": "Lerp8",
+      "propertyId": "c37dd833-135e-4b85-b691-595b80dc48cf",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Lerp",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": true,
+    "domain": 2,
+    "postScope": 0,
+    "twoSided": false
+  },
+  "version": 6
+}

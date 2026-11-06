@@ -1,0 +1,478 @@
+{
+  "graphId": "33f595d3-435c-4307-ab2b-e0ac18d9393b",
+  "name": "CG2_FilmGrain",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "Color": {
+          "node": 11,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "画面効果出力",
+      "propertyId": "e2f4e394-b9c0-44fe-947a-e790e5a2da5b",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "PostOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ScreenUV2",
+      "name": "画面UV",
+      "propertyId": "0c7f4f77-2f63-4f9a-a383-e3e1f22001bc",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ScreenUV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "A": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor3",
+      "name": "元の画面",
+      "propertyId": "f42bd656-1421-4f87-aeeb-b13f5eb58c8c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "id": 4,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float4",
+      "name": "粒子の強さ",
+      "propertyId": "469a2165-cfa6-44cd-8a1a-7375358817d3",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.070000000298023224,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "画面へ足す粒子の明るさ。0で無効です。",
+        "displayName": "粒子の強さ",
+        "exposed": true,
+        "maximum": 0.40000000596046448,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.070000000298023224,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float5",
+      "name": "粒子サイズ",
+      "propertyId": "227147b7-f6d4-4b5d-abb1-26245786ebcb",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "粒子1個のピクセル幅。解像度に追従します。",
+        "displayName": "粒子サイズ",
+        "exposed": true,
+        "maximum": 8,
+        "minimum": 1,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float6",
+      "name": "粒子の更新速度",
+      "propertyId": "36ab49b6-0659-4312-89e5-68e306c8f6e0",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          24,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "1秒間の変化回数。0で粒子を固定します。",
+        "displayName": "粒子の更新速度",
+        "exposed": true,
+        "maximum": 60,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        24,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float7",
+      "name": "カラー粒子",
+      "propertyId": "632bc4ab-b646-4f78-9983-c5b63605d4b8",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 3,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "OFFはモノクロ、ONはRGB別の粒子です。",
+        "displayName": "カラー粒子",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 816
+    },
+    {
+      "id": 8,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Time8",
+      "name": "ゲーム時間",
+      "propertyId": "45459b0d-50f0-480e-9def-d621a078667b",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Time",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1008
+    },
+    {
+      "function": {
+        "code": "float2 p=floor(UV*max(gGraphFrameSize.xy,1)/max(Size,1));\u000afloat tick=floor(Time*max(Rate,0));\u000afloat n=GraphHash(p+float2(tick*1.31,tick*.73));\u000afloat3 noise=float3(n,GraphHash(p+float2(17+tick*.37,51+tick*1.13)),GraphHash(p+float2(73+tick*.83,29+tick*.47)));\u000anoise=lerp(n.xxx,noise,step(.5,Colored))-.5;\u000areturn float4(max(Color.rgb+noise*Amount,0),Color.a);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面の色",
+            "name": "Color",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "強さ",
+            "name": "Amount",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "粒子サイズ",
+            "name": "Size",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "更新速度",
+            "name": "Rate",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "カラー粒子",
+            "name": "Colored",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "時間",
+            "name": "Time",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 9,
+      "inputs": {
+        "Amount": {
+          "node": 4,
+          "pin": "Value"
+        },
+        "Color": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "Colored": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "Rate": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "Size": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Time": {
+          "node": 8,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL9",
+      "name": "画面へ粒子を重ねる",
+      "propertyId": "373160b2-99c0-4177-9e54-2d3919b507f7",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 10,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float10",
+      "name": "効果の強さ",
+      "propertyId": "75ac622a-1cb4-4406-924c-f985da03666c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1200
+    },
+    {
+      "id": 11,
+      "inputs": {
+        "A": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 9,
+          "pin": "Value"
+        },
+        "T": {
+          "node": 10,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Lerp11",
+      "name": "元の画面と混ぜる",
+      "propertyId": "c0e3541c-1254-463c-b7d4-a9ea70fa1c7a",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Lerp",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": false,
+    "domain": 2,
+    "twoSided": false
+  },
+  "version": 5
+}

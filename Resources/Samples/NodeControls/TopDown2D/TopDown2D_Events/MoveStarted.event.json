@@ -1,0 +1,16 @@
+{
+  "format": "CG2Event",
+  "version": 1,
+  "name": "移動を開始したとき",
+  "description": "操作グラフが実際の状態変化を判定して送信します。内部の「状態とイベント」を開くと条件を変更できます。",
+  "fields": [
+    {
+      "id": "value",
+      "name": "強さ",
+      "description": "着地では衝突直前の落下速度。その他は移動速度など。",
+      "type": "Float",
+      "required": false,
+      "default": 0
+    }
+  ]
+}

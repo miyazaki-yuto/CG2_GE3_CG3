@@ -1,0 +1,125 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_ChromaticAberration.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "enabled": false,
+  "featureId": "f40edb66-501e-474f-b44f-b66c668ed26a",
+  "graph": true,
+  "name": "CG2_ChromaticAberration",
+  "parameters": [
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 3,
+      "displayName": "色ずれ（ピクセル）",
+      "id": "ac9c925a-12ee-44a1-84c1-5fafd492bbc1",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          3,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "中心から離れるほどRGBをずらします。0で元の画面です。",
+        "displayName": "色ずれ（ピクセル）",
+        "exposed": true,
+        "maximum": 24,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Vector25"
+      ],
+      "default": [
+        0.5,
+        0.5,
+        0,
+        0
+      ],
+      "displayName": "色ずれの中心",
+      "id": "b6615b0a-c773-49d9-abb7-c41da86d4b45",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "float2",
+      "ui": {
+        "category": "配置",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.5,
+          0.5,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "色ずれが最も少ない位置。",
+        "displayName": "色ずれの中心",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float7"
+      ],
+      "default": 1,
+      "displayName": "効果の強さ",
+      "id": "6d25bedc-dece-4122-9c30-6fbbb7600169",
+      "name": "Parameter7",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_ChromaticAberration.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "CG2_ChromaticAberration.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_ChromaticAberration.generated.VS.hlsl"
+}

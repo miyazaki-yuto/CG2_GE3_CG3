@@ -143,6 +143,8 @@ void TextureManager::Initialize(ID3D12Device* device) {
     assert(device != nullptr);
 
     device_ = device;
+    cpuDescriptorHeap_ = DX12Utility::CreateDescriptorHeap(
+        device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, static_cast<UINT>(kMaxTextures), false);
     // CPU/GPUハンドルを次のSRVへ進める際に必要な間隔を取得する。
     descriptorSize_ = device_->GetDescriptorHandleIncrementSize(
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
@@ -151,8 +153,40 @@ void TextureManager::Initialize(ID3D12Device* device) {
     srvDescriptorHeap_ = DX12Utility::CreateDescriptorHeap(
         device_,
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
-        static_cast<UINT>(kMaxTextures) + kEngineDescriptorCount,
+        static_cast<UINT>(kMaxTextures) + kEngineDescriptorCount + kImGuiDescriptorCount,
         true);
+    imGuiDescriptorUsed_.fill(false);
+}
+
+bool TextureManager::AllocateImGuiDescriptor(
+    D3D12_CPU_DESCRIPTOR_HANDLE& cpu,
+    D3D12_GPU_DESCRIPTOR_HANDLE& gpu) {
+    for (UINT slot = 0; slot < kImGuiDescriptorCount; ++slot) {
+        if (imGuiDescriptorUsed_[slot]) {
+            continue;
+        }
+        imGuiDescriptorUsed_[slot] = true;
+        const SIZE_T offset = static_cast<SIZE_T>(descriptorSize_) *
+            (kTextureDescriptorOffset + kMaxTextures + slot);
+        cpu = srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+        gpu = srvDescriptorHeap_->GetGPUDescriptorHandleForHeapStart();
+        cpu.ptr += offset;
+        gpu.ptr += offset;
+        return true;
+    }
+    return false;
+}
+
+void TextureManager::FreeImGuiDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu) {
+    const SIZE_T start = srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart().ptr +
+        static_cast<SIZE_T>(descriptorSize_) * (kTextureDescriptorOffset + kMaxTextures);
+    if (cpu.ptr < start) {
+        return;
+    }
+    const SIZE_T slot = (cpu.ptr - start) / descriptorSize_;
+    if (slot < kImGuiDescriptorCount) {
+        imGuiDescriptorUsed_[slot] = false;
+    }
 }
 
 int TextureManager::LoadTexture(
@@ -244,6 +278,23 @@ int TextureManager::LoadTextureFromRgbaMemory(
         typedCacheKey, cacheKey, mipImages, commandList);
 }
 
+bool TextureManager::UpdateRgbaTexture(int handle, const uint8_t* pixels, uint32_t width, uint32_t height, ID3D12GraphicsCommandList* commands) {
+    if (handle < 0 || static_cast<uint32_t>(handle) >= textureCount_ || pixels == nullptr || commands == nullptr) { return false; }
+    auto* texture = textureResources_[handle].Get();
+    const auto desc = texture->GetDesc();
+    if (desc.Width != width || desc.Height != height) { return false; }
+    bool loaded = false;
+    auto image = LoadRgbaTextureMemory(pixels,width,height,desc.Format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,loaded);
+    if (!loaded || image.GetMetadata().mipLevels != desc.MipLevels) { return false; }
+    D3D12_RESOURCE_BARRIER barrier{}; barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    barrier.Transition.pResource = texture; barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE;
+    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST;
+    commands->ResourceBarrier(1,&barrier);
+    intermediateResources_.push_back(DX12Utility::UploadTextureData(texture,image,device_,commands));
+    return true;
+}
+
 int TextureManager::CreateTextureFromImage(
     const std::string& cacheKey,
     const std::string& sourcePath,
@@ -275,6 +326,9 @@ int TextureManager::CreateTextureFromImage(
         textureResources_[textureCount_].Get(),
         &srvDesc,
         srvHandleCPU);
+    auto staging = cpuDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+    staging.ptr += static_cast<SIZE_T>(descriptorSize_) * textureCount_;
+    device_->CreateShaderResourceView(textureResources_[textureCount_].Get(), &srvDesc, staging);
 
     const int textureIndex = static_cast<int>(textureCount_);
     textureCache_[cacheKey] = textureIndex;
@@ -325,4 +379,26 @@ void TextureManager::ReleaseIntermediateResources(
         });
     submittedIntermediateResourceBatches_.erase(
         removeBegin, submittedIntermediateResourceBatches_.end());
+}
+
+D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GraphTextureTable(const std::array<int, 8>& handles) {
+    if (auto it = graphTables_.find(handles); it != graphTables_.end())
+        return it->second;
+    if (graphCursor_ + 8 > kGraphDescriptorsPerFrame)
+        throw std::runtime_error("Graph material descriptor capacity exceeded.");
+    auto cpu = srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+    auto gpu = srvDescriptorHeap_->GetGPUDescriptorHandleForHeapStart();
+    const auto index =
+        7 + kFeatureDescriptorCount + featureFrame_ * kGraphDescriptorsPerFrame + graphCursor_;
+    cpu.ptr += static_cast<SIZE_T>(descriptorSize_) * index;
+    gpu.ptr += static_cast<UINT64>(descriptorSize_) * index;
+    for (UINT i = 0; i < 8; ++i) {
+        auto dst = cpu;
+        dst.ptr += static_cast<SIZE_T>(descriptorSize_) * i;
+        device_->CopyDescriptorsSimple(1, dst, GetSrvHandleCPU(handles[i]),
+                                       D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    }
+    graphCursor_ += 8;
+    graphTables_[handles] = gpu;
+    return gpu;
 }

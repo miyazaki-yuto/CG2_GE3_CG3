@@ -1,0 +1,1256 @@
+{
+  "behaviors": [
+    {
+      "category": "戦闘",
+      "defaultCondition": 4,
+      "description": "音・アニメーション・パーティクル・画面効果を組み合わせます。必要な演出を有効にして素材を選んでください。",
+      "graph": {
+        "commentFrames": [],
+        "formatVersion": 12,
+        "functions": [],
+        "graphId": "behavior-D347EA97-35E2-4FA0-89D7-533B7CE39839",
+        "links": [
+          {
+            "id": 1,
+            "sourceNode": 1,
+            "sourcePin": 0,
+            "targetNode": 7,
+            "targetPin": 0
+          },
+          {
+            "id": 2,
+            "sourceNode": 7,
+            "sourcePin": 0,
+            "targetNode": 8,
+            "targetPin": 0
+          },
+          {
+            "id": 3,
+            "sourceNode": 9,
+            "sourcePin": 0,
+            "targetNode": 8,
+            "targetPin": 1
+          },
+          {
+            "id": 4,
+            "sourceNode": 8,
+            "sourcePin": 0,
+            "targetNode": 10,
+            "targetPin": 0
+          },
+          {
+            "id": 5,
+            "sourceNode": 7,
+            "sourcePin": 1,
+            "targetNode": 11,
+            "targetPin": 0
+          },
+          {
+            "id": 6,
+            "sourceNode": 11,
+            "sourcePin": 0,
+            "targetNode": 12,
+            "targetPin": 0
+          },
+          {
+            "id": 7,
+            "sourceNode": 13,
+            "sourcePin": 0,
+            "targetNode": 12,
+            "targetPin": 1
+          },
+          {
+            "id": 8,
+            "sourceNode": 12,
+            "sourcePin": 0,
+            "targetNode": 14,
+            "targetPin": 0
+          },
+          {
+            "id": 9,
+            "sourceNode": 5,
+            "sourcePin": 0,
+            "targetNode": 14,
+            "targetPin": 1
+          },
+          {
+            "id": 10,
+            "sourceNode": 11,
+            "sourcePin": 1,
+            "targetNode": 15,
+            "targetPin": 0
+          },
+          {
+            "id": 11,
+            "sourceNode": 15,
+            "sourcePin": 0,
+            "targetNode": 16,
+            "targetPin": 0
+          },
+          {
+            "id": 12,
+            "sourceNode": 17,
+            "sourcePin": 0,
+            "targetNode": 16,
+            "targetPin": 1
+          },
+          {
+            "id": 13,
+            "sourceNode": 16,
+            "sourcePin": 0,
+            "targetNode": 18,
+            "targetPin": 0
+          },
+          {
+            "id": 14,
+            "sourceNode": 5,
+            "sourcePin": 0,
+            "targetNode": 18,
+            "targetPin": 1
+          },
+          {
+            "id": 15,
+            "sourceNode": 15,
+            "sourcePin": 1,
+            "targetNode": 19,
+            "targetPin": 0
+          },
+          {
+            "id": 16,
+            "sourceNode": 19,
+            "sourcePin": 0,
+            "targetNode": 20,
+            "targetPin": 0
+          },
+          {
+            "id": 17,
+            "sourceNode": 21,
+            "sourcePin": 0,
+            "targetNode": 20,
+            "targetPin": 1
+          },
+          {
+            "id": 18,
+            "sourceNode": 20,
+            "sourcePin": 0,
+            "targetNode": 22,
+            "targetPin": 0
+          },
+          {
+            "id": 19,
+            "sourceNode": 6,
+            "sourcePin": 0,
+            "targetNode": 22,
+            "targetPin": 1
+          },
+          {
+            "id": 20,
+            "sourceNode": 19,
+            "sourcePin": 1,
+            "targetNode": 23,
+            "targetPin": 0
+          },
+          {
+            "id": 21,
+            "sourceNode": 23,
+            "sourcePin": 0,
+            "targetNode": 24,
+            "targetPin": 0
+          },
+          {
+            "id": 22,
+            "sourceNode": 24,
+            "sourcePin": 0,
+            "targetNode": 25,
+            "targetPin": 0
+          }
+        ],
+        "nodes": [
+          {
+            "authoringId": "A39B3120-4A6F-424C-AC48-A1DBEEE360E8",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 1,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の開始時",
+            "stringValue": "",
+            "type": "EventBehaviorBegin",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 100
+          },
+          {
+            "authoringId": "3898EE33-D576-4874-BE59-433FDCA372BC",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 2,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の更新中",
+            "stringValue": "",
+            "type": "EventBehaviorUpdate",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 520
+          },
+          {
+            "authoringId": "1FDAAB55-E797-46A5-A219-E125E1CE260A",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 3,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の終了時",
+            "stringValue": "",
+            "type": "EventBehaviorEnd",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 940
+          },
+          {
+            "authoringId": "AEAE0667-EDCB-4858-9B1D-7B8CBC2ED4E7",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 4,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "処理の中断時",
+            "stringValue": "",
+            "type": "EventBehaviorCancel",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 1360
+          },
+          {
+            "authoringId": "8FA93FC3-3CFF-4A17-AE6F-B18D3938FB06",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 5,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "GameObject変数を取得",
+            "stringValue": "対象",
+            "type": "GetGameObjectVariable",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 40,
+            "y": 1780
+          },
+          {
+            "authoringId": "0F85AC28-EF1B-470C-9910-8BDC1E8F17F4",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 6,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "GameObject変数を取得",
+            "stringValue": "カメラ",
+            "type": "GetGameObjectVariable",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 400,
+            "y": 1780
+          },
+          {
+            "authoringId": "DF78BAE6-3DB0-40F5-8925-AF86C1528A7C",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 7,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "順番に実行",
+            "stringValue": "",
+            "type": "Sequence",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 100
+          },
+          {
+            "authoringId": "2A1605AE-FB7A-4CE5-82D8-1D49DECC8DBF",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 8,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "もし～なら",
+            "stringValue": "",
+            "type": "Branch",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 780,
+            "y": 100
+          },
+          {
+            "authoringId": "CBD9BE21-0D51-4CD9-92A2-D7F4E32D50CF",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 9,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "bool変数を取得",
+            "stringValue": "音を鳴らす",
+            "type": "GetBooleanVariable",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 320
+          },
+          {
+            "authoringId": "EA9C3DAC-C14B-4C50-A245-6AAA9D915CAD",
+            "boolValue": false,
+            "floatValue": 0.69999998807907104,
+            "floatValueB": 0,
+            "id": 10,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "音声を再生",
+            "stringValue": "Resources/Audio/attack.wav",
+            "type": "PlayAudio",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 1140,
+            "y": 100
+          },
+          {
+            "authoringId": "659594E4-ACCF-4F75-A95D-8E87CCADCB77",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 11,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "順番に実行",
+            "stringValue": "",
+            "type": "Sequence",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 520
+          },
+          {
+            "authoringId": "2A812AD7-CA73-4C90-B4CB-2F732BF467AD",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 12,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "もし～なら",
+            "stringValue": "",
+            "type": "Branch",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 780,
+            "y": 520
+          },
+          {
+            "authoringId": "2BFBF10B-97F7-4286-97DE-F8F4756D8312",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 13,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "bool変数を取得",
+            "stringValue": "アニメーションを再生",
+            "type": "GetBooleanVariable",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 740
+          },
+          {
+            "authoringId": "70960951-CF01-49B1-87B9-795C4ADEE151",
+            "boolValue": false,
+            "floatValue": 1,
+            "floatValueB": 0,
+            "id": 14,
+            "inputCode": 0,
+            "key": 1,
+            "layerMask": 4294967295,
+            "name": "アニメーションを再生",
+            "stringValue": "Attack",
+            "type": "PlayAnimation",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 1140,
+            "y": 520
+          },
+          {
+            "authoringId": "8F6AA6B1-B2C8-4754-B5A5-EE57F35E3EFA",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 15,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "順番に実行",
+            "stringValue": "",
+            "type": "Sequence",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 940
+          },
+          {
+            "authoringId": "79CBFB8C-2AC5-4A0D-88A8-15B939ECBC9C",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 16,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "もし～なら",
+            "stringValue": "",
+            "type": "Branch",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 780,
+            "y": 940
+          },
+          {
+            "authoringId": "AA4D3F6A-FAD3-43B5-99C3-8451E2B03182",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 17,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "bool変数を取得",
+            "stringValue": "パーティクルを出す",
+            "type": "GetBooleanVariable",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 1160
+          },
+          {
+            "authoringId": "C9C461FD-00D6-4DAC-BAA2-17AFA4B22CAB",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 18,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "パーティクルを再生",
+            "stringValue": "",
+            "type": "PlayParticles",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 1140,
+            "y": 940
+          },
+          {
+            "authoringId": "5F20FFC9-4BF0-42D5-81CD-6BA76A403560",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 19,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "順番に実行",
+            "stringValue": "",
+            "type": "Sequence",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 1360
+          },
+          {
+            "authoringId": "E091D0E5-1387-4958-A1B5-75816F26B322",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 20,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "もし～なら",
+            "stringValue": "",
+            "type": "Branch",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 780,
+            "y": 1360
+          },
+          {
+            "authoringId": "E505988C-D019-4031-863F-E7B5B4F3D513",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 21,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "bool変数を取得",
+            "stringValue": "画面効果を出す",
+            "type": "GetBooleanVariable",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 1580
+          },
+          {
+            "authoringId": "14F598E2-7AAF-45F0-8236-DBEF5701DB9F",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 22,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "画面効果を開始して保持",
+            "postEffect": {
+              "Asset": "d4090426-5d3a-4395-b0fd-54cf79598ef9",
+              "Channel": "",
+              "Curve": [],
+              "Easing": 1,
+              "FadeIn": 0,
+              "FadeOut": 0.20000000298023224,
+              "Hold": 0.05000000074505806,
+              "Repeat": 0,
+              "Scope": 1,
+              "Strength": 0.5
+            },
+            "stringValue": "",
+            "type": "HoldPostEffect",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 1140,
+            "y": 1360
+          },
+          {
+            "authoringId": "3A9EE2F8-FA2D-496D-9E91-7CA7D8B72DB4",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 23,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "順番に実行",
+            "stringValue": "",
+            "type": "Sequence",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 420,
+            "y": 1780
+          },
+          {
+            "authoringId": "745920D3-E184-449F-B6AE-FF4EA2040F11",
+            "boolValue": true,
+            "floatValue": 0.20000000298023224,
+            "floatValueB": 0,
+            "id": 24,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "待機",
+            "stringValue": "",
+            "type": "Delay",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 780,
+            "y": 1780
+          },
+          {
+            "authoringId": "A963BBB2-DDA9-429B-BD12-11AD3E60D340",
+            "boolValue": true,
+            "floatValue": 0,
+            "floatValueB": 0,
+            "id": 25,
+            "inputCode": 0,
+            "key": 87,
+            "layerMask": 4294967295,
+            "name": "この処理を完了",
+            "stringValue": "",
+            "type": "CompleteBehavior",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ],
+            "vectorValueB": [
+              0,
+              -1,
+              0
+            ],
+            "x": 1140,
+            "y": 1780
+          }
+        ],
+        "variables": [
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "target",
+            "metadata": {
+              "category": "",
+              "description": "対象",
+              "displayName": "対象",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "対象",
+            "type": "GameObject",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "camera",
+            "metadata": {
+              "category": "",
+              "description": "カメラ",
+              "displayName": "カメラ",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "カメラ",
+            "type": "GameObject",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "soundEnabled",
+            "metadata": {
+              "category": "",
+              "description": "音を鳴らす",
+              "displayName": "音を鳴らす",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "音を鳴らす",
+            "type": "Boolean",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0.69999998807907104,
+            "id": "volume",
+            "metadata": {
+              "category": "",
+              "description": "音量",
+              "displayName": "音量",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "音量",
+            "type": "Float",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "animationEnabled",
+            "metadata": {
+              "category": "",
+              "description": "アニメーションを再生",
+              "displayName": "アニメーションを再生",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "アニメーションを再生",
+            "type": "Boolean",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "particleEnabled",
+            "metadata": {
+              "category": "",
+              "description": "パーティクルを出す",
+              "displayName": "パーティクルを出す",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "パーティクルを出す",
+            "type": "Boolean",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0,
+            "id": "screenEnabled",
+            "metadata": {
+              "category": "",
+              "description": "画面効果を出す",
+              "displayName": "画面効果を出す",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "画面効果を出す",
+            "type": "Boolean",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0.5,
+            "id": "strength",
+            "metadata": {
+              "category": "",
+              "description": "画面効果の強さ",
+              "displayName": "画面効果の強さ",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "画面効果の強さ",
+            "type": "Float",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "boolValue": false,
+            "floatValue": 0.20000000298023224,
+            "id": "duration",
+            "metadata": {
+              "category": "",
+              "description": "演出の長さ",
+              "displayName": "演出の長さ",
+              "exposed": false,
+              "hasRange": false,
+              "maximum": 100,
+              "minimum": 0,
+              "step": 0.10000000149011612
+            },
+            "name": "演出の長さ",
+            "type": "Float",
+            "vectorValue": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "id": "behavior-D347EA97-35E2-4FA0-89D7-533B7CE39839",
+      "name": "攻撃の演出セット",
+      "parameters": [
+        {
+          "bindings": [],
+          "category": "",
+          "default": 0,
+          "description": "対象",
+          "hasRange": false,
+          "id": "target",
+          "kind": 4,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "対象",
+          "role": "self",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [],
+          "category": "",
+          "default": 0,
+          "description": "カメラ",
+          "hasRange": false,
+          "id": "camera",
+          "kind": 4,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "カメラ",
+          "role": "camera",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [],
+          "category": "",
+          "default": false,
+          "description": "音を鳴らす",
+          "hasRange": false,
+          "id": "soundEnabled",
+          "kind": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "音を鳴らす",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "WaveFile",
+              "node": 10
+            }
+          ],
+          "category": "",
+          "default": "Resources/Audio/attack.wav",
+          "description": "効果音WAV",
+          "hasRange": false,
+          "id": "sound",
+          "kind": 5,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "効果音WAV",
+          "role": "audio",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": "soundEnabled"
+        },
+        {
+          "bindings": [
+            {
+              "field": "Volume",
+              "node": 10
+            }
+          ],
+          "category": "",
+          "default": 0.69999999999999996,
+          "description": "音量",
+          "hasRange": true,
+          "id": "volume",
+          "kind": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "音量",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": "soundEnabled"
+        },
+        {
+          "bindings": [],
+          "category": "",
+          "default": false,
+          "description": "アニメーションを再生",
+          "hasRange": false,
+          "id": "animationEnabled",
+          "kind": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "アニメーションを再生",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "Clip",
+              "node": 14
+            }
+          ],
+          "category": "",
+          "default": "Attack",
+          "description": "再生クリップ",
+          "hasRange": false,
+          "id": "clip",
+          "kind": 5,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "再生クリップ",
+          "role": "animation",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": "animationEnabled"
+        },
+        {
+          "bindings": [],
+          "category": "",
+          "default": false,
+          "description": "パーティクルを出す",
+          "hasRange": false,
+          "id": "particleEnabled",
+          "kind": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "パーティクルを出す",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [],
+          "category": "",
+          "default": false,
+          "description": "画面効果を出す",
+          "hasRange": false,
+          "id": "screenEnabled",
+          "kind": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "画面効果を出す",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": ""
+        },
+        {
+          "bindings": [
+            {
+              "field": "Asset",
+              "node": 22
+            }
+          ],
+          "category": "",
+          "default": "d4090426-5d3a-4395-b0fd-54cf79598ef9",
+          "description": "画面効果",
+          "hasRange": false,
+          "id": "effect",
+          "kind": 5,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "画面効果",
+          "role": "effect",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": "screenEnabled"
+        },
+        {
+          "bindings": [
+            {
+              "field": "Strength",
+              "node": 22
+            }
+          ],
+          "category": "",
+          "default": 0.5,
+          "description": "画面効果の強さ",
+          "hasRange": true,
+          "id": "strength",
+          "kind": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "name": "画面効果の強さ",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "",
+          "visibleValue": true,
+          "visibleWhen": "screenEnabled"
+        },
+        {
+          "bindings": [
+            {
+              "field": "Duration",
+              "node": 24
+            }
+          ],
+          "category": "",
+          "default": 0.20000000000000001,
+          "description": "演出の長さ",
+          "hasRange": true,
+          "id": "duration",
+          "kind": 0,
+          "maximum": 30,
+          "minimum": 0,
+          "name": "演出の長さ",
+          "role": "",
+          "step": 0.0099999997764825821,
+          "unit": "秒",
+          "visibleValue": true,
+          "visibleWhen": ""
+        }
+      ],
+      "whileCondition": false
+    }
+  ],
+  "commentFrames": [],
+  "formatVersion": 12,
+  "functions": [],
+  "graphId": "main",
+  "links": [],
+  "nodes": [],
+  "variables": []
+}

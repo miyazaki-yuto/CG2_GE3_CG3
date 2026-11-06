@@ -21,6 +21,7 @@ public:
 
     // XAudio2本体と、最終的な音声出力先となるMasteringVoiceを作成する。
     bool Initialize();
+    std::weak_ptr<void> GetLifetimeToken() const { return lifetimeToken_; }
 
     // PCMまたはXAudio2が対応する形式のWAVを読み込み、音声ハンドルを返す。
     // 読み込みに失敗した場合は-1を返す。同じパスはキャッシュされる。
@@ -28,13 +29,19 @@ public:
 
     // loop=trueの場合は、Stopが呼ばれるまで音声を繰り返す。
     bool Play(int soundHandle, bool loop = false);
+    int CreateInstance(int sourceHandle);
+    void ReleaseInstance(int instanceHandle);
     void Stop(int soundHandle);
     void Pause(int soundHandle);
     void Resume(int soundHandle);
     void SetVolume(int soundHandle, float volume);
     void SetMasterVolume(float volume);
 
+    void SetPlaybackPaused(bool paused);
+    bool IsPlaybackPaused() const { return playbackPaused_; }
     bool IsPlaying(int soundHandle) const;
+    float GetVolume(int soundHandle) const;
+    bool IsLooping(int soundHandle) const;
     bool IsPaused(int soundHandle) const;
     const std::string& GetLastError() const { return lastError_; }
 
@@ -58,9 +65,12 @@ private:
     struct Sound {
         // WAVEFORMATEXTENSIBLEは先頭にWAVEFORMATEXを持つため、通常のPCMにも使える。
         WAVEFORMATEXTENSIBLE waveFormat{};
-        std::vector<uint8_t> audioData;
+        std::shared_ptr<std::vector<uint8_t>> audioData = std::make_shared<std::vector<uint8_t>>();
+        bool isInstance = false;
         SourceVoicePtr sourceVoice;
+        bool loop = false;
         bool isPaused = false;
+        bool isStopped = true;
     };
 
     bool LoadWaveFile(const std::string& filePath, Sound& sound);
@@ -75,4 +85,6 @@ private:
     std::vector<std::unique_ptr<Sound>> sounds_;
     std::unordered_map<std::string, int> soundCache_;
     std::string lastError_;
+    bool playbackPaused_ = false;
+    std::shared_ptr<void> lifetimeToken_ = std::make_shared<int>(0);
 };

@@ -1,0 +1,21 @@
+{
+  "format": "CG2PostStack",
+  "version": 1,
+  "scope": 1,
+  "entries": [
+    {
+      "id": "blur",
+      "graphGuid": "2a54d9a0-8314-4b2b-aa6b-495ef6a983fd",
+      "enabled": true,
+      "strength": 0.8,
+      "parameters": {}
+    },
+    {
+      "id": "chromatic",
+      "graphGuid": "0e9b959a-00e8-48d3-a74f-d76ef67e8520",
+      "enabled": true,
+      "strength": 0.3,
+      "parameters": {}
+    }
+  ]
+}

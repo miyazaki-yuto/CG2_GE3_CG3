@@ -1,0 +1,77 @@
+#pragma once
+#include "AssetCatalog.h"
+#include "AssetPreviewCache.h"
+#include "AssetFileOperations.h"
+#include "GameplayTemplates.h"
+#include "ModelImportEditor.h"
+#include <array>
+#include <deque>
+class AssetBrowser {
+  public:
+    enum class ActionType {
+        Open,
+        FileOperation,
+        NewPostStack,
+        ShowLocation,
+        ReimportModel
+    };
+    struct Action {
+        ActionType type = ActionType::Open;
+        std::string guid, path;
+        AssetFileOperations::Plan files;
+        ModelImportService::Preview modelImport;
+    };
+    void Initialize(AssetManager* assets);
+    void Draw(bool locked);
+    bool PopAction(Action& action);
+    void Tick();
+    void Refresh();
+    void Select(const std::string& path);
+    void Reveal(const std::string& path);
+    void OpenPreview(const std::string& guid) {
+        previewGuid_ = guid;
+        previewOpen_ = true;
+        previews_.Request(guid, true);
+    }
+    AssetCatalog& Catalog() {
+        return catalog_;
+    }
+    AssetPreviewCache& Previews() {
+        return previews_;
+    }
+    void SetMessage(const std::string& value) {
+        message_ = value;
+    }
+    const std::string& Selected() const {
+        return selected_;
+    }
+    bool HasFocus() const {
+        return focused_;
+    }
+
+  private:
+    void Folder(const std::string& path, const std::string& caption);
+    void Entry(const AssetCatalog::Entry& entry, bool locked);
+    void FileDialog(bool locked);
+    void TemplateDialog(bool locked);
+    ModelImportEditor modelImportEditor_;
+    bool templateDialog_ = false;
+    bool templateWindowOpen_ = false;
+    std::array<char,128> templateName_{'P','l','a','y','e','r','2','D',0};
+    GameplayTemplates::Options templateOptions_;
+    int visibleThumbnailRequests_ = 0;
+    AssetManager* assets_ = nullptr;
+    AssetCatalog catalog_;
+    AssetPreviewCache previews_;
+    std::string folder_, selected_, message_;
+    std::array<char, 256> search_{};
+    int type_ = -1;
+    bool grid_ = true, recursive_ = false, focused_ = false;
+    std::string previewGuid_;
+    bool previewOpen_ = false;
+    bool fileDialog_ = false, importing_ = false;
+    std::array<char, 2048> source_{}, destination_{};
+    AssetFileOperations::Plan filePreview_;
+    std::deque<Action> actions_;
+    double nextRefresh_ = 0;
+};

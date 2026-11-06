@@ -373,3 +373,13 @@ Dumps/
 imgui.ini
 
 !resources/**/*.obj
+
+# Personal editor workspace, caches, validation reports and distributable archives
+**/.local/
+/imgui.ini
+/Artifacts/
+# Temporary output from editor and test runs
+/work/
+
+# OBJ models are source assets; C++ .obj files remain ignored elsewhere.
+!Resources/**/*.obj

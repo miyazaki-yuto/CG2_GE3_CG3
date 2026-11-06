@@ -1,0 +1,87 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_Pixelate.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "enabled": false,
+  "featureId": "e227a5f2-07b3-4576-9c74-4eddae2f662a",
+  "graph": true,
+  "name": "CG2_Pixelate",
+  "parameters": [
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 6,
+      "displayName": "ブロックサイズ",
+      "id": "85c5fa56-e838-4eba-b235-22c6cdc9aef2",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          6,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "1ブロックのピクセル幅。1で元の解像度に戻します。",
+        "displayName": "ブロックサイズ",
+        "exposed": true,
+        "maximum": 64,
+        "minimum": 1,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float5"
+      ],
+      "default": 1,
+      "displayName": "ピクセル化の強さ",
+      "id": "192c7e4b-1be5-49e6-b5e1-0119bfa8a611",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1でピクセル化した画面です。",
+        "displayName": "ピクセル化の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_Pixelate.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "CG2_Pixelate.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_Pixelate.generated.VS.hlsl"
+}

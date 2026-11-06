@@ -1,0 +1,287 @@
+{
+  "format": "CG2Scene",
+  "gameObjects": [
+    {
+      "active": true,
+      "components": [
+        {
+          "enabled": true,
+          "graphDriven": true,
+          "prefabComponentId": "D5BCD23A-F918-4BF2-A9E8-9F42A699CA7F",
+          "referenceId": 0,
+          "settingsJson": "{\"acceleration\":30,\"airControl\":0.5,\"airDash\":false,\"collisionMovement\":true,\"controlsEnabled\":true,\"coyoteTime\":0.10000000149011612,\"dashCooldown\":0.60000002384185791,\"dashDuration\":0.15000000596046448,\"dashEnabled\":true,\"dashForward\":false,\"dashGravity\":false,\"dashSpeed\":14,\"deceleration\":40,\"externalDrag\":5,\"extraJumps\":0,\"fallGravity\":1.7999999523162842,\"followMovingGround\":true,\"groundProbe\":0.079999998211860657,\"groundSnap\":0.25,\"horizontalOnly\":false,\"jumpBuffer\":0.11999999731779099,\"jumpCut\":0.5,\"jumpEnabled\":true,\"jumpSpeed\":6,\"plane\":1,\"reference\":1,\"riseGravity\":1,\"runMultiplier\":1.6000000238418579,\"skinWidth\":0.019999999552965164,\"slideOnSteepSlope\":true,\"slopeLimit\":45,\"speed\":5,\"stepDuringDash\":false,\"stepHeight\":0.30000001192092896,\"variableJump\":true,\"version\":1}",
+          "type": "CharacterMotor"
+        },
+        {
+          "customizationJson": "",
+          "enabled": true,
+          "objectReferences": [],
+          "parametersJson": "{\"bindingId\":\"15D47072-6A97-44C8-B377-E323C81E2BCA\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "prefabComponentId": "16211696-D351-40C0-AAF1-2733F75BEF89",
+          "scriptGuid": "56472AC6-6C1E-4B89-9A50-C3B6DE467D6F",
+          "scriptPath": "",
+          "type": "VisualScript"
+        },
+        {
+          "enabled": true,
+          "guideGuid": "4F5F85E5-2501-4887-BC1F-778D6393CD70",
+          "prefabComponentId": "29B454AE-DBF5-4ADD-90C6-233A02D1AD8B",
+          "roles": {},
+          "type": "AssetGuide"
+        },
+        {
+          "acceleration": [
+            0,
+            0,
+            0
+          ],
+          "bodyType": "Dynamic",
+          "drag": 0,
+          "enabled": true,
+          "friction": 0,
+          "mass": 1,
+          "prefabComponentId": "3FA7148D-842C-47B3-8734-1306CD4B12C7",
+          "restitution": 0,
+          "type": "Rigidbody",
+          "useGravity": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "blendMode": "Normal",
+          "center": [
+            0,
+            0.89999997600000003,
+            0
+          ],
+          "colliderType": "Capsule",
+          "debugDraw": false,
+          "enabled": true,
+          "halfExtents": [
+            0.34999999399999998,
+            0.89999997600000003,
+            0.34999999399999998
+          ],
+          "height": 1.7999999499999999,
+          "prefabComponentId": "A711329F-8705-4EAA-819C-68BF9E2DC19B",
+          "radius": 0.34999999399999998,
+          "renderOrder": 999,
+          "trigger": false,
+          "type": "Collider"
+        },
+        {
+          "cameraId": 2,
+          "enabled": true,
+          "prefabComponentId": "22E8763C-FC16-422B-8060-0F668C41316F",
+          "settingsJson": "{\"automaticUpdate\":false,\"avoidObstacles\":true,\"boundsEnabled\":false,\"collisionRadius\":0.20000000298023224,\"deadZoneX\":0,\"deadZoneY\":0,\"distance\":7.2800002098083496,\"eyeHeight\":1.6000000238418579,\"fov\":1.0499999523162842,\"height\":0.89999997615814209,\"invertY\":false,\"lockPointer\":true,\"lookAhead\":0,\"maxPitch\":1.3999999761581421,\"maxX\":10000,\"maxY\":10000,\"maxZ\":10000,\"minPitch\":-1.3999999761581421,\"minX\":-10000,\"minY\":-10000,\"minZ\":-10000,\"mode\":3,\"sensitivity\":0.0024999999441206455,\"sharpness\":8,\"shoulder\":0,\"stickSpeed\":2.2000000476837158,\"version\":1}",
+          "targetId": 1,
+          "type": "PlayerCameraRig",
+          "visualId": 3
+        }
+      ],
+      "id": 1,
+      "layer": 0,
+      "name": "FirstPerson3D",
+      "parentId": null,
+      "prefabObjectId": "15D47072-6A97-44C8-B377-E323C81E2BCA",
+      "siblingOrder": 0,
+      "tag": "Player",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "active": true,
+      "components": [
+        {
+          "blendMode": "Normal",
+          "color": [
+            0.119999997,
+            0.72000002900000004,
+            0.939999998,
+            1
+          ],
+          "enabled": true,
+          "lightingEnabled": false,
+          "prefabComponentId": "4E88D384-329D-43CC-8E28-B5D410E93851",
+          "primitiveType": "Sphere",
+          "renderOrder": 0,
+          "textureGuid": "",
+          "triangleVertices": [
+            {
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "position": [
+                -0.5,
+                -0.5,
+                0,
+                1
+              ],
+              "uv": [
+                0,
+                1
+              ]
+            },
+            {
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "position": [
+                0,
+                0.5,
+                0,
+                1
+              ],
+              "uv": [
+                0.5,
+                0
+              ]
+            },
+            {
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "position": [
+                0.5,
+                -0.5,
+                0,
+                1
+              ],
+              "uv": [
+                1,
+                1
+              ]
+            }
+          ],
+          "type": "PrimitiveRenderer",
+          "uvTransform": {
+            "position": [
+              0,
+              0
+            ],
+            "rotation": 0,
+            "scale": [
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "id": 3,
+      "layer": 0,
+      "name": "Visual",
+      "parentId": 1,
+      "prefabObjectId": "5E9D9721-D220-4574-A008-D30B671F839B",
+      "siblingOrder": 0,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0,
+          0.89999997600000003,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.34999999399999998,
+          0.89999997600000003,
+          0.34999999399999998
+        ]
+      }
+    },
+    {
+      "active": true,
+      "components": [
+        {
+          "distance": 7.2800002099999999,
+          "enabled": true,
+          "farClip": 1000,
+          "fovY": 1.0499999499999999,
+          "inputEnabled": false,
+          "nearClip": 0.0299999993,
+          "orthographic": false,
+          "pitch": -0,
+          "prefabComponentId": "D37EC58C-1128-42FA-9F59-41D5E77E594B",
+          "renderFeaturesJson": "{}",
+          "target": [
+            0,
+            1.60000002,
+            7.2800002099999999
+          ],
+          "type": "Camera",
+          "yaw": -0
+        }
+      ],
+      "id": 2,
+      "layer": 0,
+      "name": "Player Camera",
+      "parentId": 1,
+      "prefabObjectId": "39D1AF4C-7D96-48A2-B1AD-DE379C5395BC",
+      "siblingOrder": 1,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0,
+          1.60000002,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "lighting": {
+    "antiAliasing": "FXAA",
+    "bloomEnabled": false,
+    "bloomIntensity": 0.18000000699999999,
+    "bloomThreshold": 1,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "exposure": 0,
+    "mode": "Current",
+    "specularShininess": 32,
+    "specularStrength": 1,
+    "ssaoEnabled": false,
+    "ssaoStrength": 0.69999998799999996,
+    "toneMapping": "ACES"
+  },
+  "name": "Prefab",
+  "version": 2
+}

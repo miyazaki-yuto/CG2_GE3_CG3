@@ -1,10 +1,19 @@
+#include "ModelRendererComponent.h"
 #include "GameObject.h"
+#include "TeamWorkspace.h"
+#include "CameraComponent.h"
+#include "RigidbodyComponent.h"
+#include "CharacterMotorComponent.h"
+#include "PlayerCameraRig.h"
+
+#include "Scene.h"
 
 #include <algorithm>
 #include <cassert>
 
 GameObject::GameObject(Scene* scene, Id id, std::string name)
     : scene_(scene), id_(id), name_(std::move(name)) {
+    authoringId_ = TeamWorkspace::NewIdentity();
     // Transformだけは任意Componentではなく、GameObject生成時に必ず作る
     auto transform = std::make_unique<TransformComponent>();
     transform_ = transform.get();
@@ -128,7 +137,7 @@ void GameObject::DetachFromHierarchy() {
     children_.clear();
 }
 
-void GameObject::UpdateComponents(float deltaTime) {
+void GameObject::UpdateComponents(float deltaTime, bool deferCameras, bool startOnly) {
     if (!IsActiveInHierarchy() || pendingDestroy_) {
         return;
     }
@@ -138,6 +147,13 @@ void GameObject::UpdateComponents(float deltaTime) {
     for (size_t index = 0; index < updateCount; ++index) {
         Component* component = components_[index].get();
         assert(component != nullptr);
+        if (deferCameras && (dynamic_cast<CameraComponent*>(component) != nullptr ||
+                             dynamic_cast<ModelRendererComponent*>(component) != nullptr ||
+                             dynamic_cast<CharacterMotorComponent*>(component) != nullptr ||
+                             (dynamic_cast<RigidbodyComponent*>(component) &&
+                              GetComponent<CharacterMotorComponent>() &&
+                              GetComponent<CharacterMotorComponent>()->IsEnabled())))
+            continue;
         if (!component->enabled_) {
             continue;
         }
@@ -145,13 +161,46 @@ void GameObject::UpdateComponents(float deltaTime) {
         if (!component->started_) {
             component->Start();
             component->started_ = true;
+            // Start may destroy this object through a Visual Script node.
+            if (pendingDestroy_) {
+                break;
+            }
         }
-        component->Update(deltaTime);
+        if (!startOnly)
+            component->Update(deltaTime);
 
         // Component内でOwnerが破棄予約された場合は、残りの更新を止める
         if (pendingDestroy_) {
             break;
         }
+    }
+}
+
+void GameObject::UpdateCharacterPhysics(float deltaTime){
+    auto* motor=GetComponent<CharacterMotorComponent>();if(!IsActiveInHierarchy()||pendingDestroy_){if(motor)motor->OnDisable();return;}auto* body=GetComponent<RigidbodyComponent>();if(!motor||!motor->enabled_||!body||!body->enabled_)return;
+    if(!motor->started_){motor->Start();motor->started_=true;}
+    motor->Step(deltaTime);if(!body->started_){body->Start();body->started_=true;}body->Update(deltaTime);
+}
+void GameObject::UpdateAnimationComponents(float deltaTime) {
+    if (!IsActiveInHierarchy() || pendingDestroy_)
+        return;
+    for (const auto& c : components_)
+        if (auto* model = dynamic_cast<ModelRendererComponent*>(c.get());
+            model && model->enabled_) {
+            if (!model->started_) {
+                model->Start();
+                model->started_ = true;
+            }
+            model->Update(deltaTime);
+        }
+}
+void GameObject::UpdateCameraComponents(float deltaTime) {
+    if (!IsActiveInHierarchy() || pendingDestroy_) return;
+    for (const auto& item : components_) {
+        auto* camera = dynamic_cast<CameraComponent*>(item.get());
+        if (!camera || !camera->enabled_) continue;
+        if (!camera->started_) { camera->Start(); camera->started_ = true; }
+        camera->Update(deltaTime);
     }
 }
 
@@ -167,4 +216,20 @@ void GameObject::DestroyComponents() {
         ++iterator) {
         (*iterator)->OnDestroy();
     }
+}
+
+void GameObject::AdoptPrefabState(GameObject& source) {
+    DestroyComponents();components_.clear();destroyCallbacksCalled_=false;
+    name_=source.name_;tag_=source.tag_;layer_=source.layer_;active_=source.active_;prefabObjectId_=source.prefabObjectId_;
+    components_=std::move(source.components_);transform_=source.transform_;source.transform_=nullptr;
+    for(auto& component:components_)component->owner_=this;
+}
+size_t GameObject::GetSiblingIndex() const {
+    if(parent_){const auto it=std::find(parent_->children_.begin(),parent_->children_.end(),this);return static_cast<size_t>(it-parent_->children_.begin());}
+    size_t index=0;for(const auto& object:scene_->GetGameObjects()){if(object.get()==this)return index;if(!object->GetParent())++index;}return index;
+}
+void GameObject::SetSiblingIndex(size_t index) {
+    if(!parent_){scene_->SetRootSiblingIndex(*this,index);return;}
+    auto& siblings=parent_->children_;const auto it=std::find(siblings.begin(),siblings.end(),this);if(it==siblings.end())return;
+    siblings.erase(it);siblings.insert(siblings.begin()+(std::min)(index,siblings.size()),this);
 }

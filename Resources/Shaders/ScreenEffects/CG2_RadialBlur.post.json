@@ -1,0 +1,125 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "CG2_RadialBlur.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "enabled": false,
+  "featureId": "cf5d3d96-6480-4cef-bada-e86491c2d869",
+  "graph": true,
+  "name": "CG2_RadialBlur",
+  "parameters": [
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 0.079999998211860657,
+      "displayName": "ブラーの強さ",
+      "id": "b5b91cd6-22d7-4fef-a9ca-c07bfd830ffe",
+      "name": "Parameter4",
+      "offset": 0,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.079999998211860657,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "中心から放射状にぼかす幅。0で無効です。",
+        "displayName": "ブラーの強さ",
+        "exposed": true,
+        "maximum": 0.34999999403953552,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Vector25"
+      ],
+      "default": [
+        0.5,
+        0.5,
+        0,
+        0
+      ],
+      "displayName": "ブラーの中心",
+      "id": "cbcf8e1c-e2c2-4350-ad75-2b4a2f11e52d",
+      "name": "Parameter5",
+      "offset": 16,
+      "type": "float2",
+      "ui": {
+        "category": "配置",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.5,
+          0.5,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "集中線やダッシュ演出の中心位置。",
+        "displayName": "ブラーの中心",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float7"
+      ],
+      "default": 1,
+      "displayName": "効果の強さ",
+      "id": "893819fa-dd96-4f47-9787-ba173787ff00",
+      "name": "Parameter7",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "CG2_RadialBlur.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "CG2_RadialBlur.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "CG2_RadialBlur.generated.VS.hlsl"
+}

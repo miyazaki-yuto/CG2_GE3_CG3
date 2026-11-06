@@ -23,6 +23,7 @@ void RunPlayMode(
 void RunSkeletalAnimation();
 void RunPhysics();
 void RunVisualScript();
+void RunGameUI();
 
 } // namespace DebugSelfTests
 

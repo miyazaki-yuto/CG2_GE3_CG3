@@ -245,9 +245,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> UploadTextureData(
 
     // コピー完了後、ピクセルシェーダーから読める状態へ遷移させる。
     const auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(
-        texture,
-        D3D12_RESOURCE_STATE_COPY_DEST,
-        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        texture, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE);
     commandList->ResourceBarrier(1, &barrier);
     return intermediateResource;
 }

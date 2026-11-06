@@ -5,6 +5,9 @@
 #include "InputManager.h"
 #include "Scene.h"
 #include "SceneSerializer.h"
+#include "GameProject.h"
+#include "SceneNavigator.h"
+#include <filesystem>
 
 namespace SampleScene {
 namespace {
@@ -29,7 +32,15 @@ bool LoadStartup(
         inputManager,
         defaultTextureHandle,
         defaultTextureGuid);
-    return loader.Load(scene, kStartupScenePath, message);
+    if (!std::filesystem::exists("Resources/GameProject.json")) { return loader.Load(scene,kStartupScenePath,message); }
+    GameProject project;
+    if (!project.Load("Resources/GameProject.json",message) || !project.ValidateAssets(assetManager,message)) { return false; }
+    const auto& guid=project.GetState().startupSceneGuid;
+    if (!loader.Load(scene,assetManager.GetAssetPath(guid),message)) { return false; }
+    auto navigation=std::make_shared<SceneNavigationState>(); navigation->project=project.GetState(); navigation->currentGuid=guid;
+    for (const auto& id:project.GetState().sceneOrder) { navigation->paths[id]=assetManager.GetAssetPath(id); navigation->names[id]=id; }
+    scene.GetGameSession()->SetSceneNavigation(std::move(navigation));
+    return true;
 }
 
 void ResolveGameObjectIds(

@@ -1,0 +1,116 @@
+{
+  "format": "CG2Scene",
+  "gameObjects": [
+    {
+      "active": true,
+      "components": [
+        {
+          "distance": 8,
+          "enabled": true,
+          "farClip": 1000,
+          "fovY": 0.44999998800000002,
+          "inputEnabled": true,
+          "nearClip": 0.10000000100000001,
+          "orthographic": false,
+          "pitch": 0,
+          "prefabComponentId": "FB124522-413E-45E1-BC58-D63066D765C7",
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "type": "Camera",
+          "yaw": 0
+        }
+      ],
+      "id": 1,
+      "layer": 0,
+      "name": "Main Camera",
+      "parentId": null,
+      "siblingOrder": 0,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "active": true,
+      "components": [
+        {
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "decay": 2,
+          "enabled": true,
+          "innerAngle": 0.34906584000000002,
+          "intensity": 1,
+          "lightEnabled": true,
+          "lightType": "Directional",
+          "outerAngle": 0.52359878999999998,
+          "prefabComponentId": "4755007F-4431-46EB-A578-469777E8A894",
+          "radius": 10,
+          "type": "Light"
+        }
+      ],
+      "id": 2,
+      "layer": 0,
+      "name": "Sun",
+      "parentId": null,
+      "siblingOrder": 1,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0.78539800599999998,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "lighting": {
+    "antiAliasing": "FXAA",
+    "bloomEnabled": true,
+    "bloomIntensity": 0.18000000699999999,
+    "bloomThreshold": 1,
+    "environmentEnabled": true,
+    "environmentIntensity": 0.34000000400000002,
+    "environmentRotation": -5.3407073,
+    "environmentTextureGuid": "cfe1e1aa-3f59-4684-b181-38dc03e9f66b",
+    "exposure": 0.090000003600000003,
+    "mode": "PBR",
+    "specularShininess": 240,
+    "specularStrength": 4.8299999199999997,
+    "ssaoEnabled": true,
+    "ssaoStrength": 0.69999998799999996,
+    "toneMapping": "ACES"
+  },
+  "name": "test",
+  "version": 2
+}

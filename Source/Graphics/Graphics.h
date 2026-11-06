@@ -9,20 +9,27 @@
 #include <fstream>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "Matrix4x4.h"
 #include "BlendMode.h"
 #include "CommonTypes.h"
+#include "GameUIRenderer.h"
+#include "Source/Rendering/RenderPipeline.h"
+#include <functional>
 
 class DirectXCommon;
+class AssetManager;
 class DebugCamera;
 class LightingManager;
 class Material;
+struct ModelImportSettings;
 class Model;
 class ParticleDrawer;
 class PrimitiveDrawer;
 class ShaderManager;
 class Sprite;
+class Scene;
 class TextureManager;
 
 // 描画機能全体の窓口。
@@ -45,12 +52,39 @@ public:
         std::ofstream& logStream);
 
     // 1フレームの描画開始・終了。
+    std::shared_ptr<Rendering::RenderTexture> RenderMaterialPreview(
+        Scene& scene, float time, float yaw, float pitch, float distance, const Vector4& background,
+        float lightYaw, float intensity, bool environment, const std::string& key,
+        const std::string& featureId, std::string& error, uint32_t resolution = 320);
+    bool CaptureScenePreview(Scene& scene, std::vector<uint8_t>& pixels, std::string& error);
+    uint64_t UploadScenePreview(const std::string& key, const std::vector<uint8_t>& pixels, int& textureHandle);
+    void SetUIAssets(AssetManager* assets) {
+        SetMaterialAssets(assets);
+        gameUIRenderer_.SetAssets(assets);
+        uiEditorRenderer_.SetAssets(assets);
+    }
+    void SetMaterialAssets(AssetManager* assets);
+    const GameUIRenderer::Statistics& GetUIStatistics() const { return gameUIRenderer_.GetStatistics(); }
+    const std::string& GetUIError() const { return gameUIRenderer_.GetLastError(); }
+    uint64_t DrawUIEditorPreview(const Scene& scene, uint32_t width, uint32_t height,
+                                 uint32_t previewWidth = 0, uint32_t previewHeight = 0);
+    Rendering::RenderPipeline& Renderer() {
+        return *renderPipeline_;
+    }
+    const Rendering::RenderPipeline& Renderer() const {
+        return *renderPipeline_;
+    }
+    bool RenderSceneView(Scene& scene, uint32_t width, uint32_t height, bool grid = false,
+                         Rendering::RenderView::Kind kind = Rendering::RenderView::Kind::Game,
+                         std::function<void()> selectionOverlay = {});
     void BeginDraw();
     void EndDraw();
 
     // ImGui Scene/Game Viewへ表示するoff-screen targetの描画開始・終了。
     void BeginEditorViewportDraw(uint32_t width, uint32_t height);
-    void EndEditorViewportDraw();
+    void EndEditorViewportDraw(const Scene* uiScene = nullptr, bool drawSceneGrid = false);
+    uint32_t GetWindowWidth() const { return windowWidth_; }
+    uint32_t GetWindowHeight() const { return windowHeight_; }
 
     // Renders depth from the first enabled Directional Light. When no such
     // light exists, false is returned and no shadow pass is started.
@@ -78,7 +112,7 @@ public:
 
     // OBJ／glTF／GLBを読み込み、そのGPUリソースを所有するModelを返す。
     // 読み込みに失敗した場合はnullptrを返す。
-    std::unique_ptr<Model> CreateModel(const std::string& modelFilePath);
+    std::unique_ptr<Model> CreateModel(const std::string& modelFilePath, const ModelImportSettings* settings = nullptr);
 
     // 天球用の描画設定でModelを生成する。
     // 通常モデルと違い、球の内側を描き、深度バッファには書き込まない。
@@ -131,6 +165,16 @@ private:
     void CreateDirectionalShadowMap();
     void CreatePointShadowMap();
     void DrawToneMapping();
+    void InitializeRenderFeatures();
+    bool ExecuteRenderView(Scene* scene, uint32_t width, uint32_t height, bool grid,
+                           Rendering::RenderView::Kind kind, bool postOnly,
+                           std::function<void()> selectionOverlay = {});
+    void BindFinalRenderTarget();
+    void DrawFinalUI(const Scene* scene, bool grid);
+#ifdef USE_IMGUI
+    void CreateSceneGridPipeline(std::ofstream& logStream);
+    void DrawSceneGrid();
+#endif
 
     // ImGuiはTextureManagerのSRVヒープ先頭1枠を使用する。
     void InitializeImGui(HWND hWnd);
@@ -139,6 +183,11 @@ private:
 
     // 所有しない参照。EngineがGraphicsより長く生存させる。
     DirectXCommon* dxCommon_ = nullptr;
+    std::unique_ptr<Rendering::RenderPipeline> renderPipeline_;
+    std::string materialPreviewFeature_;
+    Vector4 materialPreviewBackground_{.025f, .03f, .04f, 1};
+    bool materialPreviewDrawing_ = false;
+    bool graphRecording_ = false;
 
     // ルートシグネチャは共有するが、深度・カリング・ブレンド設定は描画用途別に分ける。
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
@@ -153,6 +202,10 @@ private:
     Microsoft::WRL::ComPtr<ID3D12PipelineState> shadowPipelineState_;
     Microsoft::WRL::ComPtr<ID3D12RootSignature> toneMappingRootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> toneMappingPipelineState_;
+#ifdef USE_IMGUI
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> sceneGridRootSignature_;
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> sceneGridPipelineState_;
+#endif
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> editorViewportRtvHeap_;
     Microsoft::WRL::ComPtr<ID3D12Resource> editorViewportTexture_;
@@ -184,6 +237,11 @@ private:
     std::unique_ptr<LightingManager> lightingManager_;
     std::unique_ptr<PrimitiveDrawer> primitiveDrawer_;
     std::unique_ptr<Sprite> sprite_;
+    std::unique_ptr<Sprite> uiSprite_;
+    GameUIRenderer gameUIRenderer_, uiEditorRenderer_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> uiEditorTexture_;
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> uiEditorRtv_;
+    std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, kBlendModeCount> uiPipelineStates_;
     std::unique_ptr<ParticleDrawer> particleDrawer_;
     std::ostream* logStream_ = nullptr;
 

@@ -1,4 +1,4 @@
-#include "CameraComponent.h"
+﻿#include "CameraComponent.h"
 
 #include "DebugCamera.h"
 #include "GameObject.h"
@@ -27,14 +27,14 @@ void CameraComponent::Update(float /*deltaTime*/) {
         return;
     }
 
-    // A loaded Camera keeps its serialized orbit state on the first frame.
-    // Afterwards the GameObject Transform is the source pose, so scripts can
-    // move and rotate the camera during Play Mode.
-    if (!applyStoredStateOnNextUpdate_) {
+    // A root Camera keeps its serialized orbit state on the first frame.
+    // Parented cameras follow their authored local pose from the first frame.
+    if (!scriptPosePending_ && (!applyStoredStateOnNextUpdate_ || (GetOwner() && GetOwner()->GetParent()))) {
         CaptureOwnerTransform();
     }
     ApplyStoredState();
     applyStoredStateOnNextUpdate_ = false;
+    scriptPosePending_=false;
 
     // InputManagerが取得した1フレーム分の入力を、Blender風カメラへ渡す。
     // ImGui操作中はmouseControlEnabled_をfalseにして誤操作を防ぐ。
@@ -160,10 +160,10 @@ void CameraComponent::SynchronizeTransformAndLighting() {
 
         // DebugCameraはtarget中心の軌道カメラなので、計算済みの位置と角度を
         // GameObject側へ書き戻し、Hierarchy上でも状態を確認できるようにする。
-        transform.SetWorldPosition(camera_->GetPosition());
-        transform.SetLocalRotation({
-            camera_->GetPitch(), -camera_->GetYaw(), 0.0f
-        });
+        const auto localScale = transform.GetLocalScale();
+        transform.SetWorldMatrix(MakeAffineMatrix(
+            {1,1,1}, {camera_->GetPitch(), -camera_->GetYaw(), 0.0f}, camera_->GetPosition()));
+        transform.SetLocalScale(localScale);
     }
 
     if (lightingManager_ != nullptr) {

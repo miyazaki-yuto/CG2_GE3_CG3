@@ -1,0 +1,113 @@
+{
+  "format": "CG2Scene",
+  "version": 2,
+  "name": "Untitled Scene",
+  "hierarchyDrawOrder": true,
+  "uiCanvas": {"version":1,"width":1280,"height":720,"scaleMode":0},
+  "lighting": {
+    "mode": "Current",
+    "specularStrength": 1,
+    "specularShininess": 32,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "toneMapping": "ACES",
+    "exposure": 0,
+    "antiAliasing": "FXAA",
+    "ssaoEnabled": false,
+    "ssaoStrength": 0.699999988,
+    "bloomEnabled": false,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1
+  },
+  "gameObjects": [
+    {
+      "id": 1,
+      "authoringId": "8e4383bf-d2e4-4fc2-8ba4-741d69076f9f",
+      "prefabObjectId": "95859465-AC27-4EA7-AC9E-12C5A6DB2AFC",
+      "siblingOrder": 0,
+      "name": "Guided Enemy",
+      "tag": "Enemy",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "7F5872BD-2FDB-47B3-A857-7F13F9BC4086",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": true,
+          "primitiveType": "Sphere",
+          "color": [0.899999976, 0.25, 0.150000006, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.5, -0.5, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0, 0.5, 0, 1], "uv": [0.5, 0], "normal": [0, 0, -1] },
+            { "position": [0.5, -0.5, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        },
+        {
+          "prefabComponentId": "3ADE400A-10F9-490E-B786-748E3B9E6D5D",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "Capsule",
+          "center": [0, 0.899999976, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [0.5, 0.5, 0.5],
+          "trigger": false,
+          "debugDraw": true
+        },
+        {
+          "prefabComponentId": "91561D2C-8DF0-45C7-B5FB-49EA018DE2FE",
+          "type": "Rigidbody",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "velocity": [0, 0, 0],
+          "acceleration": [0, 0, 0],
+          "useGravity": true,
+          "drag": 0,
+          "restitution": 0,
+          "friction": 0
+        },
+        {
+          "prefabComponentId": "33806ED0-FC89-46DA-8459-E1870C1949CD",
+          "type": "CharacterMotor", "enabled": true, "settingsJson": "{\"acceleration\":30,\"airControl\":0.5,\"airDash\":false,\"collisionMovement\":true,\"controlsEnabled\":true,\"coyoteTime\":0.10000000149011612,\"dashCooldown\":0.60000002384185791,\"dashDuration\":0.15000000596046448,\"dashEnabled\":true,\"dashForward\":false,\"dashGravity\":false,\"dashSpeed\":14,\"deceleration\":40,\"externalDrag\":5,\"extraJumps\":0,\"fallGravity\":1.7999999523162842,\"followMovingGround\":true,\"groundProbe\":0.079999998211860657,\"groundSnap\":0.25,\"horizontalOnly\":false,\"jumpBuffer\":0.11999999731779099,\"jumpCut\":0.5,\"jumpEnabled\":true,\"jumpSpeed\":6,\"plane\":1,\"reference\":0,\"riseGravity\":1,\"runMultiplier\":1.6000000238418579,\"skinWidth\":0.019999999552965164,\"slideOnSteepSlope\":true,\"slopeLimit\":45,\"speed\":2,\"stepDuringDash\":false,\"stepHeight\":0.30000001192092896,\"variableJump\":true,\"version\":1}", "referenceId": 0
+        },
+        {
+          "prefabComponentId": "26295567-D09A-495B-83B8-93A0B24C0A2C",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "601D6F23-957A-4C62-83BD-02ED44715877",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0},{\"id\":2,\"sourceNode\":3,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":1},{\"id\":3,\"sourceNode\":4,\"sourcePin\":0,\"targetNode\":5,\"targetPin\":0},{\"id\":4,\"sourceNode\":6,\"sourcePin\":0,\"targetNode\":7,\"targetPin\":0},{\"id\":5,\"sourceNode\":7,\"sourcePin\":0,\"targetNode\":5,\"targetPin\":1},{\"id\":6,\"sourceNode\":5,\"sourcePin\":0,\"targetNode\":8,\"targetPin\":0},{\"id\":7,\"sourceNode\":9,\"sourcePin\":0,\"targetNode\":8,\"targetPin\":2},{\"id\":8,\"sourceNode\":8,\"sourcePin\":0,\"targetNode\":10,\"targetPin\":0},{\"id\":9,\"sourceNode\":6,\"sourcePin\":0,\"targetNode\":11,\"targetPin\":0},{\"id\":10,\"sourceNode\":11,\"sourcePin\":0,\"targetNode\":13,\"targetPin\":0},{\"id\":11,\"sourceNode\":12,\"sourcePin\":0,\"targetNode\":13,\"targetPin\":1},{\"id\":12,\"sourceNode\":13,\"sourcePin\":0,\"targetNode\":14,\"targetPin\":0},{\"id\":13,\"sourceNode\":14,\"sourcePin\":0,\"targetNode\":10,\"targetPin\":2},{\"id\":14,\"sourceNode\":5,\"sourcePin\":1,\"targetNode\":15,\"targetPin\":0},{\"id\":15,\"sourceNode\":16,\"sourcePin\":0,\"targetNode\":17,\"targetPin\":0},{\"id\":16,\"sourceNode\":18,\"sourcePin\":0,\"targetNode\":19,\"targetPin\":0},{\"id\":17,\"sourceNode\":16,\"sourcePin\":1,\"targetNode\":19,\"targetPin\":1},{\"id\":18,\"sourceNode\":19,\"sourcePin\":0,\"targetNode\":17,\"targetPin\":1},{\"id\":19,\"sourceNode\":17,\"sourcePin\":0,\"targetNode\":20,\"targetPin\":0},{\"id\":20,\"sourceNode\":18,\"sourcePin\":0,\"targetNode\":21,\"targetPin\":0},{\"id\":21,\"sourceNode\":21,\"sourcePin\":0,\"targetNode\":20,\"targetPin\":1},{\"id\":22,\"sourceNode\":20,\"sourcePin\":0,\"targetNode\":23,\"targetPin\":0},{\"id\":23,\"sourceNode\":23,\"sourcePin\":0,\"targetNode\":24,\"targetPin\":0},{\"id\":24,\"sourceNode\":24,\"sourcePin\":0,\"targetNode\":25,\"targetPin\":0},{\"id\":25,\"sourceNode\":20,\"sourcePin\":1,\"targetNode\":22,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"E6488195-FA30-41FA-BBE8-75AD6FFE511F\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"開始したとき\",\"stringValue\":\"\",\"type\":\"EventStart\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"FB9C9E5A-1591-4CD3-A738-2E8AA79C7E4C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を設定\",\"stringValue\":\"HP\",\"type\":\"SetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":0},{\"authoringId\":\"754ED417-2536-49C0-AAE9-F408B9026665\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":3,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を取得\",\"stringValue\":\"MaxHP\",\"type\":\"GetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":0},{\"authoringId\":\"E3E0E889-0B74-45BC-A554-7A209817F210\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":4,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"毎フレーム\",\"stringValue\":\"\",\"type\":\"EventUpdate\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":0},{\"authoringId\":\"4F553C0E-2366-4CF0-8911-0C1A1797F5E9\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":5,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"追従対象の確認\",\"stringValue\":\"追従相手が有効で、Playerタグが付いています\",\"type\":\"ExplainCondition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":0},{\"authoringId\":\"9C30A614-7A83-46A7-B73C-CFC1A762C75A\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":6,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"GameObject変数を取得\",\"stringValue\":\"Target\",\"type\":\"GetGameObjectVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":420},{\"authoringId\":\"611430E3-47E5-469E-B8C1-2EC2E3EE3ADD\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":7,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"タグを判定\",\"stringValue\":\"Player\",\"type\":\"CompareTag\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":420},{\"authoringId\":\"58D2B293-7CD0-42B9-9EDA-43A1B0371FFD\",\"boolValue\":true,\"floatValue\":5,\"floatValueB\":0,\"id\":8,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"移動の数値設定を変更\",\"stringValue\":\"speed\",\"type\":\"SetCharacterFloat\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":420},{\"authoringId\":\"CF636CE1-D810-4EDC-ADC5-53DCA4218F5C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":9,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を取得\",\"stringValue\":\"Speed\",\"type\":\"GetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":420},{\"authoringId\":\"92CFC543-D362-47A4-B852-A96E0CD809BA\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":10,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"移動入力を設定\",\"stringValue\":\"\",\"type\":\"SetCharacterMove\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":420},{\"authoringId\":\"C7412CBA-C9C1-4DA6-B987-505C7BDB3C55\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":11,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ローカル座標を取得\",\"stringValue\":\"\",\"type\":\"GetPosition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":840},{\"authoringId\":\"2B5E7362-4C03-4415-B937-AD94CCC12886\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":12,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ローカル座標を取得\",\"stringValue\":\"\",\"type\":\"GetPosition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":840},{\"authoringId\":\"C7DA80EE-3F21-4A58-8589-E6A3412409C5\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":13,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ベクトル減算\",\"stringValue\":\"\",\"type\":\"SubtractVector3\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":840},{\"authoringId\":\"21CE5165-B07E-4DB5-ACA7-C66A0E87FE6E\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":14,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"正規化\",\"stringValue\":\"\",\"type\":\"NormalizeVector3\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":840},{\"authoringId\":\"0A1ADC58-DD35-46A1-B876-F85E886B3E41\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":15,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"設定待ち・移動を停止\",\"stringValue\":\"\",\"type\":\"SetCharacterMove\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":840},{\"authoringId\":\"3E8894E0-7B12-4532-BD36-CE6A765414DB\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":16,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"受信: ダメージ\",\"stringValue\":\"\",\"type\":\"EventTyped\",\"typedEvent\":{\"asset\":\"213F8F74-C19C-4B6E-A385-618012E1E464\",\"inputs\":[],\"outputs\":[{\"boolValue\":false,\"floatValue\":0,\"id\":\"amount\",\"name\":\"ダメージ量\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"actor\",\"name\":\"攻撃した相手\",\"type\":\"GameObject\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"point\",\"name\":\"命中位置\",\"type\":\"Vector3\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"critical\",\"name\":\"会心\",\"type\":\"Boolean\",\"vectorValue\":[0,0,0]}],\"values\":{}},\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":1260},{\"authoringId\":\"EC0071B0-8B96-491A-BBB0-1E89298DB736\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":17,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を設定\",\"stringValue\":\"HP\",\"type\":\"SetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":1260},{\"authoringId\":\"287A38A2-5605-46B6-A842-DC4A72B25A4A\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":18,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を取得\",\"stringValue\":\"HP\",\"type\":\"GetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":1260},{\"authoringId\":\"8F6EED0B-DBBA-44FD-9DE7-0EEDEC99CEB7\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":19,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"減算\",\"stringValue\":\"\",\"type\":\"SubtractFloat\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":1260},{\"authoringId\":\"5DB7E23D-6DE9-4E3A-A2FF-9F138D6C85FB\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":20,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"HPが残っています\",\"stringValue\":\"ダメージを受けた後もHPが0より大きい\",\"type\":\"ExplainCondition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":1260},{\"authoringId\":\"A3490C3A-09CB-4540-80C3-00234F606294\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":21,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"A > B\",\"stringValue\":\"\",\"type\":\"GreaterFloat\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":1680},{\"authoringId\":\"AEA2E5A1-1E0E-4499-B832-CA773F71019D\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":22,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"オブジェクト削除\",\"stringValue\":\"\",\"type\":\"DestroyGameObject\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":1680},{\"authoringId\":\"F847F912-ADA0-463A-82A7-D72D5700373C\",\"boolValue\":true,\"floatValue\":1,\"floatValueB\":0,\"id\":23,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"色を変更\",\"stringValue\":\"\",\"type\":\"SetRendererColor\",\"vectorValue\":[1,0.10000000149011612,0.10000000149011612],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":1680},{\"authoringId\":\"539EF152-2656-4305-B520-C36B24ED0DCB\",\"boolValue\":true,\"floatValue\":0.11999999731779099,\"floatValueB\":0,\"id\":24,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"待機\",\"stringValue\":\"\",\"type\":\"Delay\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":1680},{\"authoringId\":\"CB8B7EC2-C05E-4F19-9F6B-93BDF15B2735\",\"boolValue\":true,\"floatValue\":1,\"floatValueB\":0,\"id\":25,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"色を変更\",\"stringValue\":\"\",\"type\":\"SetRendererColor\",\"vectorValue\":[0.89999997615814209,0.25,0.15000000596046448],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":1680}],\"variables\":[{\"boolValue\":false,\"floatValue\":2,\"id\":\"3DC18635-761A-4E32-82E6-7D47911FE638\",\"metadata\":{\"category\":\"\",\"description\":\"移動速度\",\"displayName\":\"移動速度\",\"exposed\":true,\"hasRange\":true,\"maximum\":100,\"minimum\":0,\"step\":0.10000000149011612},\"name\":\"Speed\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":20,\"id\":\"269DF1C9-603B-4820-B97A-445FBC5FB41E\",\"metadata\":{\"category\":\"\",\"description\":\"最大HP\",\"displayName\":\"最大HP\",\"exposed\":true,\"hasRange\":true,\"maximum\":100,\"minimum\":0,\"step\":0.10000000149011612},\"name\":\"MaxHP\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":20,\"id\":\"C728490E-1238-4636-ADC1-C7EA6C7D704B\",\"metadata\":{\"category\":\"\",\"description\":\"\",\"displayName\":\"\",\"exposed\":false,\"hasRange\":false,\"maximum\":100,\"minimum\":0,\"step\":0.10000000149011612},\"name\":\"HP\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"82D1CF74-94BC-4D85-831E-C4BE87D5DFFC\",\"metadata\":{\"category\":\"\",\"description\":\"追いかける相手\",\"displayName\":\"追いかける相手\",\"exposed\":true,\"hasRange\":false,\"maximum\":100,\"minimum\":0,\"step\":0.10000000149011612},\"name\":\"Target\",\"type\":\"GameObject\",\"vectorValue\":[0,0,0]}]}\n",
+          "scriptPath": "Resources/Starters/Action2D/Enemy.vscript",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        },
+        {
+          "prefabComponentId": "AF5CF91A-23E2-4CF4-B93A-9465A35AFB1C",
+          "type": "AssetGuide", "enabled": true, "guideGuid": "2F3FC35D-E506-4B46-81AD-6ED4CBC837D4", "roles": {}
+        }
+      ]
+    }
+  ]
+}

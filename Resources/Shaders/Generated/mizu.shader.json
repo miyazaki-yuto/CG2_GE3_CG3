@@ -1,0 +1,259 @@
+{
+  "alphaClip": false,
+  "blend": "None",
+  "computeShader": "mizu.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": true,
+  "featureId": "1a4d65eb-9d0f-455d-8950-cba6bfdc48df",
+  "graph": true,
+  "name": "mizu",
+  "parameters": [
+    {
+      "aliases": [
+        "Vector23"
+      ],
+      "default": [
+        5.7899999618530273,
+        8.6499996185302734,
+        0,
+        0
+      ],
+      "displayName": "流れの速度",
+      "id": "e4fe3c0a-984b-49a8-847d-0b3b6497bd66",
+      "name": "Parameter3",
+      "offset": 0,
+      "type": "float2",
+      "ui": {
+        "category": "動き",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.11999999731779099,
+          0.039999999105930328,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "XYの値を出力します。",
+        "displayName": "流れの速度",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Color12"
+      ],
+      "default": [
+        0.079999998211860657,
+        0.34999999403953552,
+        0.64999997615814209,
+        1
+      ],
+      "displayName": "水の色",
+      "id": "c571b727-2283-4ad4-97c6-8bc093148a85",
+      "name": "Parameter12",
+      "offset": 16,
+      "type": "color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.079999998211860657,
+          0.34999999403953552,
+          0.64999997615814209,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "RGBAカラー。マテリアルごとに上書きできます。",
+        "displayName": "水の色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float15"
+      ],
+      "default": 0.34999999403953552,
+      "displayName": "模様の割合",
+      "id": "defd7fd8-4c7a-4a00-9837-638a9db2efda",
+      "name": "Parameter15",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.34999999403953552,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "模様の割合",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float16"
+      ],
+      "default": 0.20000000298023224,
+      "displayName": "粗さ",
+      "id": "a00894dc-b606-4b15-a423-2c74f91cb007",
+      "name": "Parameter16",
+      "offset": 48,
+      "type": "float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.20000000298023224,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "粗さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Vector321"
+      ],
+      "default": [
+        0,
+        0.72000002861022949,
+        0.23999999463558197,
+        0
+      ],
+      "displayName": "波の高さ",
+      "id": "8389fde3-91a1-42e3-a481-5f191564fe37",
+      "name": "Parameter21",
+      "offset": 64,
+      "type": "float3",
+      "ui": {
+        "category": "動き",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0.20000000298023224,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "XYZの値を出力します。",
+        "displayName": "波の高さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "mizu.generated.PS.hlsl",
+  "renderOrder": 0,
+  "sceneRead": false,
+  "shadowPixelShader": "mizu.generated.Shadow.PS.hlsl",
+  "textures": [
+    {
+      "guid": "",
+      "id": "8227535e-340a-40f9-bc8a-9c812201e162",
+      "name": "水のカラー画像",
+      "slot": 0,
+      "srgb": true,
+      "ui": {
+        "category": "画像",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "GUIDで画像を参照します。sRGB/Linearを指定します。",
+        "displayName": "水のカラー画像",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "guid": "",
+      "id": "0afdfa8a-e8d0-42b2-ba9a-83a44a788c57",
+      "name": "ノイズ画像",
+      "slot": 1,
+      "srgb": false,
+      "ui": {
+        "category": "画像",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": false,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "GUIDで画像を参照します。sRGB/Linearを指定します。",
+        "displayName": "ノイズ画像",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "vertexDeformed": true,
+  "vertexShader": "mizu.generated.VS.hlsl"
+}

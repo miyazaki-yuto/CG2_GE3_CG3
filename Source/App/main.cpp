@@ -1,5 +1,8 @@
 #include <Windows.h>
 #include "Engine.h"
+#include "TeamWorkspace.h"
+#include "VisualScriptAuthoring.h"
+#include <shellapi.h>
 #include "AssetManager.h"
 #include "AudioManager.h"
 #include "CameraComponent.h"
@@ -23,8 +26,8 @@
 #include "SceneSerializer.h"
 #include "CommonTypes.h"
 #include <cassert>
-#include <cmath>
 #include <utility>
+#include <filesystem>
 
 #ifdef _DEBUG
 #include <dxgi1_6.h>
@@ -34,11 +37,52 @@
 
 int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*/, _In_ LPSTR /*lpCmdLine*/, _In_ int nCmdShow)
 {
-	// クラッシュダンプの登録
-	SetUnhandledExceptionFilter(Engine::ExportDump);
+    // Headless validation must run before COM, window creation or asset import.
+    int argumentCount = 0;
+    auto** arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
+    if (arguments && argumentCount >= 2 &&
+        std::wstring_view(arguments[1]) == L"--register-missing-meta") {
+        const auto root =
+            argumentCount >= 3 ? TeamWorkspace::Text(std::filesystem::path(arguments[2])) : ".";
+        const auto report = TeamWorkspace::RegisterMissingMeta(root);
+        const auto json = report.ToJson();
+        std::string error;
+        bool written = true;
+        if (argumentCount >= 5 && std::wstring_view(arguments[3]) == L"--report")
+            written = VisualScriptAuthoring::WriteText(
+                TeamWorkspace::Text(std::filesystem::path(arguments[4])), json, error);
+        DWORD count = 0;
+        const auto output = GetStdHandle(STD_OUTPUT_HANDLE);
+        if (output && output != INVALID_HANDLE_VALUE)
+            WriteFile(output, json.data(), static_cast<DWORD>(json.size()), &count, nullptr);
+        LocalFree(arguments);
+        return report.Ok() && written ? 0 : 2;
+    }
+    if (arguments && argumentCount >= 2 &&
+        std::wstring_view(arguments[1]) == L"--validate-project") {
+        const auto root =
+            argumentCount >= 3 ? TeamWorkspace::Text(std::filesystem::path(arguments[2])) : ".";
+        const auto report = TeamWorkspace::ValidateProject(root);
+        const auto json = report.ToJson();
+        bool written = true;
+        std::string error;
+        if (argumentCount >= 5 && std::wstring_view(arguments[3]) == L"--report")
+            written = VisualScriptAuthoring::WriteText(
+                TeamWorkspace::Text(std::filesystem::path(arguments[4])), json, error);
+        DWORD count = 0;
+        const auto output = GetStdHandle(STD_OUTPUT_HANDLE);
+        if (output && output != INVALID_HANDLE_VALUE)
+            WriteFile(output, json.data(), static_cast<DWORD>(json.size()), &count, nullptr);
+        LocalFree(arguments);
+        return report.Ok() && written ? 0 : 2;
+    }
+    if (arguments)
+        LocalFree(arguments);
+    // クラッシュダンプの登録
+    SetUnhandledExceptionFilter(Engine::ExportDump);
 
-	HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-	if (FAILED(hr)) {
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (FAILED(hr)) {
 		return -1;
 	}
 
@@ -63,6 +107,18 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 
 		// ゲーム内に存在するGameObjectをまとめて所有する最初のScene。
 		Scene mainScene("Main Scene");
+        mainScene.SetAssetManager(assetManager);
+        mainScene.SetPrefabManager(prefabManager);
+        mainScene.SetMediaServices(audioManager, graphics->GetShaderManager());
+        wchar_t localData[MAX_PATH]{};
+        const DWORD localDataLength = GetEnvironmentVariableW(L"LOCALAPPDATA",localData,MAX_PATH);
+        if (localDataLength > 0 && localDataLength < MAX_PATH) {
+            mainScene.GetGameSession()->SetSaveDirectory(std::filesystem::path(localData)/L"CG2Engine"/L"Saves");
+        }
+        if (std::filesystem::exists("Resources/ProjectGlobals.cfg")) {
+            mainScene.GetGameSession()->LoadFile("Resources/ProjectGlobals.cfg",mainScene.GetGameSession()->lastError);
+        }
+
 
 		// Graphicsが持つ描画用カメラをGameObjectへ接続する。
 		// Blender風入力、Transform同期、スペキュラ用座標更新をComponentに任せる。
@@ -100,16 +156,6 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 		initialFillLight->GetColor() = { 0.3f, 0.55f, 1.0f, 1.0f };
 		initialFillLight->SetIntensity(1.5f);
 		initialFillLight->SetRadius(8.0f);
-
-		// BGMはゲーム側がハンドルを所有し、起動時にループ再生する。
-		float bgmVolume = 0.25f;
-		int bgmHandle = -1;
-		if (audioManager != nullptr) {
-			bgmHandle = audioManager->LoadWave("Resources/bgm.wav");
-			if (bgmHandle >= 0) {
-				audioManager->SetVolume(bgmHandle, bgmVolume);
-			}
-		}
 
 		PrimitiveRendererComponent::TriangleVertices vertices = {
 			TextureVertexData{ { -0.5f, -0.5f, 0.0f, 1.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, -1.0f } }, // 左下
@@ -384,6 +430,13 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 #endif
 		}
 
+#ifdef USE_IMGUI
+        if (!editor.InitializeComposition(mainScene,startupSceneMessage,"Resources/GameProject.json",startupSceneLoaded ? std::string{} : std::string{"Resources/Scenes/MainScene.json"})) {
+            playModeMessage = startupSceneMessage;
+        }
+        Editor::PlayModeRequest pendingPlayRequest = Editor::PlayModeRequest::None;
+#endif
+
 #ifndef USE_IMGUI
 		// JSONから復元したEdit Sceneを複製し、起動時からゲーム実行状態にする。
 		if (!playModeManager.StartPlay(mainScene, playModeMessage)) {
@@ -397,98 +450,70 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 				MB_OK | MB_ICONERROR);
 			return -1;
 		}
-		if (audioManager != nullptr && bgmHandle >= 0) {
-			audioManager->Play(bgmHandle, true);
-		}
 #endif
 
 		OutputDebugStringA("Loop Start\n");
 
 		while (engine.ProcessMessage())
 		{
-			//============//
-			// ゲーム処理 // 
-			//============//
+            // The previous frame is finished. Keep the upload command list open for new scene assets.
+            graphics->BeginDraw();
+#ifdef USE_IMGUI
+            if (!playModeManager.IsPlaying() && editor.ProcessCompositionFrame(mainScene)) { SampleScene::ResolveGameObjectIds(mainScene,sampleGameObjectIds); }
+			const Editor::PlayModeRequest playModeRequest = std::exchange(pendingPlayRequest, Editor::PlayModeRequest::None);
+			if (playModeRequest == Editor::PlayModeRequest::Start || playModeRequest == Editor::PlayModeRequest::StartStartup) {
+				if (editor.StartCompositionPlay(playModeManager, mainScene, playModeMessage, playModeRequest == Editor::PlayModeRequest::StartStartup)) {
+					editor.ResetSceneContext(
+						playModeManager.GetActiveScene(mainScene));
+				}
+			} else if (playModeRequest == Editor::PlayModeRequest::Stop) {
+				if (playModeManager.StopPlay(mainScene, playModeMessage)) {
+					editor.ResetSceneContext(mainScene);
+				}
+			}
+#endif
+            if (playModeManager.ApplyPendingSceneChange(playModeMessage, engine.GetDeltaTime())) {
+                SampleScene::ResolveGameObjectIds(playModeManager.GetActiveScene(mainScene),sampleGameObjectIds);
+#ifdef USE_IMGUI
+                editor.ResetSceneContext(playModeManager.GetActiveScene(mainScene));
+#endif
+            }
 
-			// Engineが実測した秒数。速度に掛けることで、60FPSでも144FPSでも同じ速さになる。
+            //============//
+            // ゲーム処理 //
+            //============//
+
+            // Engineが実測した秒数。速度に掛けることで、60FPSでも144FPSでも同じ速さになる。
 			const float deltaTime = engine.GetDeltaTime();
 			Scene& activeScene = playModeManager.GetActiveScene(mainScene);
 			const bool isPlaying = playModeManager.IsPlaying();
 
+            const float simulationDelta = activeScene.GetGameSession()->HasDebugCommand() ? 1.0f / 60.0f : deltaTime;
 			// ゲーム固有処理もPlay中だけ実行する。
 			// Edit中はHierarchyやInspectorでSceneを編集しても、座標やゲーム状態が進まない。
-			if (isPlaying) {
+			if (isPlaying && activeScene.ShouldBeginRuntimeFrame()) {
 			constexpr float kTriangleRotateSpeed = 0.6f; // 1秒あたりの回転量（ラジアン）
 			if (GameObject* triangle =
 				activeScene.FindGameObject(sampleGameObjectIds.triangles[0]);
 				triangle != nullptr && triangle->GetName() == "Triangle 1") {
 				triangle->GetTransform().GetLocalTransform().rotate.y -=
-					kTriangleRotateSpeed * deltaTime;
+					kTriangleRotateSpeed * simulationDelta;
 			}
 			if (GameObject* triangle =
 				activeScene.FindGameObject(sampleGameObjectIds.triangles[1]);
 				triangle != nullptr && triangle->GetName() == "Triangle 2") {
 				triangle->GetTransform().GetLocalTransform().rotate.x -=
-					kTriangleRotateSpeed * deltaTime;
+					kTriangleRotateSpeed * simulationDelta;
 			}
 
-			if (inputManager != nullptr) {
-				// W/A/S/Dとゲームパッド左スティックを、同じ移動処理へまとめる。
-				GamepadStick leftStick = inputManager->GetLeftStick();
-				float moveX = leftStick.x;
-				float moveY = leftStick.y;
-				if (inputManager->IsKeyPressed('A')) {
-					moveX -= 1.0f;
-				}
-				if (inputManager->IsKeyPressed('D')) {
-					moveX += 1.0f;
-				}
-				if (inputManager->IsKeyPressed('W')) {
-					moveY += 1.0f;
-				}
-				if (inputManager->IsKeyPressed('S')) {
-					moveY -= 1.0f;
-				}
-				// 斜め入力やキーボード＋スティックで長さが1を超えないよう正規化する。
-				const float moveLength = std::sqrt(moveX * moveX + moveY * moveY);
-				if (moveLength > 1.0f) {
-					moveX /= moveLength;
-					moveY /= moveLength;
-				}
 
-				constexpr float kModelMoveSpeed = 3.0f; // 1秒あたり3ワールド単位
-				if (GameObject* modelObject =
-					activeScene.FindGameObject(sampleGameObjectIds.model);
-					modelObject != nullptr &&
-					modelObject->GetName() == "Cube Model") {
-					TransformData& currentModelTransform =
-						modelObject->GetTransform().GetLocalTransform();
-					currentModelTransform.translate.x +=
-						moveX * kModelMoveSpeed * deltaTime;
-					currentModelTransform.translate.y +=
-						moveY * kModelMoveSpeed * deltaTime;
-				}
-
-				// SpaceまたはゲームパッドAで、BGMの一時停止と再開を切り替える。
-				const bool toggleBgm = inputManager->IsKeyTriggered(VK_SPACE) ||
-					inputManager->IsGamepadButtonTriggered(XINPUT_GAMEPAD_A);
-				if (toggleBgm && audioManager != nullptr && bgmHandle >= 0) {
-					if (audioManager->IsPlaying(bgmHandle)) {
-						audioManager->Pause(bgmHandle);
-					} else if (audioManager->IsPaused(bgmHandle)) {
-						audioManager->Resume(bgmHandle);
-					} else {
-						audioManager->Play(bgmHandle, true);
-					}
-				}
-			}
 			}
 
 			//================//
 			// -- 描画処理 -- //
 			//================//
 			// 1. バックバッファをクリアし、描画コマンドの記録を開始する。
-			graphics->BeginDraw();
+
 
 			// ReleaseではImGuiが存在しないため常に操作を許可し、
 			// DebugではImGui操作中だけカメラのマウス入力を止める。
@@ -534,18 +559,37 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 				activeScene.Update(deltaTime);
 			}
 			// .prefabが外部で変更された場合、同じGUIDの全インスタンスを更新する。
-			prefabManager->Update(activeScene);
+			if (!activeScene.HasPendingDebugFrame()) { prefabManager->Update(activeScene); }
 
 #ifdef USE_IMGUI
 			EditorContext editorContext{
 				activeScene,
 				isPlaying,
-				playModeMessage,
-				audioManager,
-				bgmHandle,
-				&bgmVolume
+				playModeMessage
 			};
 			editor.Draw(editorContext);
+            if (isPlaying && !activeScene.GetGameSession()->IsPaused() && inputManager != nullptr) {
+                const auto pointer = editor.GetUICanvasPointer();
+                activeScene.ProcessUIInput(
+                    pointer.x, pointer.y, inputManager->IsMouseTriggered(MouseButton::Left),
+                    inputManager->IsMouseReleased(MouseButton::Left), editor.IsViewportHovered(),
+                    editor.GetUICanvasLogicalSize());
+            }
+#else
+            if (isPlaying && !activeScene.GetGameSession()->IsPaused() && inputManager != nullptr) {
+                const POINT pointer = inputManager->GetMousePosition();
+                const auto mapping =
+                    UILayout::Map(activeScene, static_cast<float>(graphics->GetWindowWidth()),
+                                  static_cast<float>(graphics->GetWindowHeight()));
+                const auto uiPointer =
+                    mapping.ToCanvas(static_cast<float>(pointer.x), static_cast<float>(pointer.y));
+                activeScene.ProcessUIInput(uiPointer.x, uiPointer.y,
+                                           inputManager->IsMouseTriggered(MouseButton::Left),
+                                           inputManager->IsMouseReleased(MouseButton::Left),
+                                           mapping.content.Contains(static_cast<float>(pointer.x),
+                                                                    static_cast<float>(pointer.y)),
+                                           mapping.logical);
+            }
 #endif
 
 			// 反射元モデルの現在座標と色から、このフレームのBounceLightを生成する。
@@ -557,7 +601,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 				currentModelObject->GetName() == "Cube Model"
 				? currentModelObject->GetComponent<ModelRendererComponent>()
 				: nullptr;
-			if (isPlaying && lightingManager != nullptr && currentModelObject != nullptr &&
+			if (isPlaying && !activeScene.GetGameSession()->IsPaused() && lightingManager != nullptr && currentModelObject != nullptr &&
 				currentModelRenderer != nullptr &&
 				currentModelRenderer->GetModel() != nullptr && kEnableModelBounceLight) {
 				const Vector4& modelColor = currentModelRenderer->GetColor();
@@ -580,7 +624,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			}
 
 			// 天球の中心をカメラへ追従させる。実際の描画はModelRendererComponentが行う。
-			if (isPlaying && debugCamera != nullptr) {
+			if (isPlaying && !activeScene.GetGameSession()->IsPaused() && debugCamera != nullptr) {
 				if (GameObject* skySphereObject =
 					activeScene.FindGameObject(sampleGameObjectIds.skySphere);
 					skySphereObject != nullptr &&
@@ -591,74 +635,41 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			}
 
 			// DebugではScene/Game View用Textureへ描画し、ImGui::Imageで表示する。
-            for (uint32_t cascadeIndex = 0;
-                cascadeIndex < 4;
-                ++cascadeIndex) {
-                if (!graphics->BeginDirectionalShadowDraw(cascadeIndex)) {
-                    break;
-                }
-                activeScene.RenderShadow(
-                    graphics->GetDirectionalShadowViewProjection(cascadeIndex));
-                graphics->EndDirectionalShadowDraw(cascadeIndex);
-            }
-            for (uint32_t cubeFaceIndex = 0;
-                cubeFaceIndex < 6;
-                ++cubeFaceIndex) {
-                if (!graphics->BeginPointShadowDraw(cubeFaceIndex)) {
-                    break;
-                }
-                activeScene.RenderShadow(
-                    graphics->GetPointShadowViewProjection(cubeFaceIndex));
-                graphics->EndPointShadowDraw(cubeFaceIndex);
-            }
-
 #ifdef USE_IMGUI
-            if (editor.IsViewportVisible()) {
-				graphics->BeginEditorViewportDraw(
-					editor.GetViewportWidth(), editor.GetViewportHeight());
-				activeScene.Render();
-				if (!isPlaying) {
-					editor.RenderSelectionOutline(activeScene);
-				}
-				graphics->EndEditorViewportDraw();
-			}
+            if (editor.IsViewportVisible())
+                graphics->RenderSceneView(activeScene, editor.GetViewportWidth(),
+                                          editor.GetViewportHeight(), editor.IsSceneGridVisible(),
+                                          isPlaying ? Rendering::RenderView::Kind::Game
+                                                    : Rendering::RenderView::Kind::EditorScene,
+                                          [&] {
+                                              if (!isPlaying)
+                                                  editor.RenderSelectionOutline(activeScene);
+                                          });
 #else
-			graphics->BeginEditorViewportDraw(
-				graphics->GetEditorViewportTextureWidth(),
-				graphics->GetEditorViewportTextureHeight());
-			activeScene.Render();
-			graphics->EndEditorViewportDraw();
+            graphics->RenderSceneView(activeScene, graphics->GetEditorViewportTextureWidth(),
+                                      graphics->GetEditorViewportTextureHeight());
 #endif
 
 
 			// 3. コマンドをGPUへ実行させ、描画済みバックバッファを画面へ表示する。
 			graphics->EndDraw();
+            playModeManager.NotifyFramePresented();
 
 #ifdef USE_IMGUI
 			// 現在のSceneをこのフレームで使い終えてから切り替える。
 			// StopでPlay Sceneを破棄しても、上のactiveScene参照が残っていないため安全。
-			const Editor::PlayModeRequest playModeRequest =
-				editor.ConsumePlayModeRequest();
-			if (playModeRequest == Editor::PlayModeRequest::Start) {
-				if (playModeManager.StartPlay(mainScene, playModeMessage)) {
-					editor.ResetSceneContext(
-						playModeManager.GetActiveScene(mainScene));
-					if (audioManager != nullptr && bgmHandle >= 0) {
-						audioManager->Play(bgmHandle, true);
-					}
-				}
-			} else if (playModeRequest == Editor::PlayModeRequest::Stop) {
-				if (playModeManager.StopPlay(mainScene, playModeMessage)) {
-					editor.ResetSceneContext(mainScene);
-					if (audioManager != nullptr && bgmHandle >= 0) {
-						audioManager->Stop(bgmHandle);
-					}
-				}
-			}
+            pendingPlayRequest = editor.ConsumePlayModeRequest();
 #endif
 
 		}
-	}
+#ifdef USE_IMGUI
+        if (playModeManager.IsPlaying()) {
+            playModeManager.StopPlay(mainScene, playModeMessage);
+            editor.ResetSceneContext(mainScene);
+        }
+        editor.SavePersonalWorkspace(mainScene);
+#endif
+    }
 
 #ifdef _DEBUG
 	Microsoft::WRL::ComPtr<IDXGIDebug1> dxgiDebug;

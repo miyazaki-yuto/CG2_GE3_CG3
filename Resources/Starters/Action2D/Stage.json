@@ -1,0 +1,662 @@
+{
+  "format": "CG2Scene",
+  "version": 2,
+  "name": "Stage Test",
+  "hierarchyDrawOrder": true,
+  "uiCanvas": {"version":1,"width":1280,"height":720,"scaleMode":0},
+  "lighting": {
+    "mode": "Current",
+    "specularStrength": 1,
+    "specularShininess": 32,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "toneMapping": "ACES",
+    "exposure": 0,
+    "antiAliasing": "FXAA",
+    "ssaoEnabled": false,
+    "ssaoStrength": 0.699999988,
+    "bloomEnabled": false,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1
+  },
+  "gameObjects": [
+    {
+      "id": 2,
+      "authoringId": "036e6915-c6ce-485e-8a82-e84dfcdd3de8",
+      "siblingOrder": 0,
+      "name": "Visual",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": 1,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0.899999976, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "17C2EE5F-94DA-43D5-B291-56F9B02CCB24",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.119999997, 0.720000029, 0.939999998, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.349999994, -0.899999976, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [-0.349999994, 0.899999976, 0, 1], "uv": [0, 0], "normal": [0, 0, -1] },
+            { "position": [0.349999994, 0.899999976, 0, 1], "uv": [1, 0], "normal": [0, 0, -1] }
+          ]
+        },
+        {
+          "prefabComponentId": "A5D35D1A-EBD9-425B-828D-483E0D54519A",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.119999997, 0.720000029, 0.939999998, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.349999994, -0.899999976, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0.349999994, 0.899999976, 0, 1], "uv": [1, 0], "normal": [0, 0, -1] },
+            { "position": [0.349999994, -0.899999976, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "authoringId": "257f7218-b9b8-4af2-aae3-63fddb0b7fdc",
+      "siblingOrder": 1,
+      "name": "Player Camera",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": 1,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0.899999976, -18]
+      },
+      "components": [
+        {
+          "prefabComponentId": "7D791274-211F-4104-8340-C0839997D130",
+          "type": "Camera",
+          "enabled": true,
+          "inputEnabled": false,
+          "target": [0, 0.899999976, 0],
+          "yaw": -0,
+          "pitch": -0,
+          "distance": 18,
+          "orthographic": true,
+          "fovY": 0.550000012,
+          "nearClip": 0.0299999993,
+          "renderFeaturesJson": "{}",
+          "farClip": 1000
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "authoringId": "50607728-0ab7-44b6-aad8-d7eb5c207557",
+      "siblingOrder": 0,
+      "name": "Player",
+      "tag": "Player",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "83919678-1C2E-437E-A4B8-7CAD732DC21D",
+          "type": "CharacterMotor", "enabled": true, "settingsJson": "{\"acceleration\":30,\"airControl\":0.5,\"airDash\":false,\"collisionMovement\":true,\"controlsEnabled\":true,\"coyoteTime\":0.10000000149011612,\"dashCooldown\":0.60000002384185791,\"dashDuration\":0.15000000596046448,\"dashEnabled\":true,\"dashForward\":false,\"dashGravity\":false,\"dashSpeed\":14,\"deceleration\":40,\"externalDrag\":5,\"extraJumps\":0,\"fallGravity\":1.7999999523162842,\"followMovingGround\":true,\"groundProbe\":0.079999998211860657,\"groundSnap\":0.25,\"horizontalOnly\":true,\"jumpBuffer\":0.11999999731779099,\"jumpCut\":0.5,\"jumpEnabled\":true,\"jumpSpeed\":6,\"plane\":0,\"reference\":0,\"riseGravity\":1,\"runMultiplier\":1.6000000238418579,\"skinWidth\":0.019999999552965164,\"slideOnSteepSlope\":true,\"slopeLimit\":45,\"speed\":5,\"stepDuringDash\":false,\"stepHeight\":0.30000001192092896,\"variableJump\":true,\"version\":1}", "referenceId": 0
+        },
+        {
+          "prefabComponentId": "F4DC3911-EA6B-49D6-B5BF-E4244833E9C1",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[{\"color\":4287131740,\"description\":\"カメラ更新は物理移動後に反映。一人称はクリックで操作開始、Escで解放。操作待機ではジャンプ保持を解除します。\",\"height\":1300,\"id\":1,\"memberNodeIds\":[1,2,3,4,5],\"moveMembers\":true,\"title\":\"カメラと操作受付\",\"width\":668,\"x\":16,\"y\":4},{\"color\":4287131740,\"description\":\"アクション名、方向ベクトル、走行条件を編集できます。速度や加減速は共通移動Inspector、または移動の設定変更ノードで調整します。\",\"height\":1380,\"id\":2,\"memberNodeIds\":[6,7,8,9,10],\"moveMembers\":true,\"title\":\"移動・走行\",\"width\":1028,\"x\":736,\"y\":4},{\"color\":4287131740,\"description\":\"押した瞬間に要求し、押し続け状態で高さを調整。接地・先行入力・回数は共通移動が判定します。トップダウンではジャンプ有効設定は初期状態でオフです。\",\"height\":960,\"id\":3,\"memberNodeIds\":[11,12,13,14,15,16],\"moveMembers\":true,\"title\":\"ジャンプと高さ調整\",\"width\":1388,\"x\":736,\"y\":1384},{\"color\":4287131740,\"description\":\"条件を追加する場合は、このBranchと要求の間に接続します。要求の成功側でスタミナを減らすなどの処理を追加できます。\",\"height\":960,\"id\":4,\"memberNodeIds\":[17,18,19],\"moveMembers\":true,\"title\":\"ダッシュ\",\"width\":1028,\"x\":736,\"y\":2344},{\"color\":4287131740,\"description\":\"実際に発生したジャンプ・着地・移動・ダッシュにSEやアニメーションを接続できます。未接続のままでも構いません。\",\"height\":880,\"id\":5,\"memberNodeIds\":[20,21,22,23,24,25],\"moveMembers\":true,\"title\":\"動作イベント・演出の接続先\",\"width\":1028,\"x\":16,\"y\":3344},{\"color\":4287131740,\"description\":\"状態は同時に1つだけ実行します。開始／終了へアニメーションや音声を接続できます。死亡は移動操作を許可しません。\",\"height\":460,\"id\":6,\"memberNodeIds\":[26,27,28,29,30],\"moveMembers\":true,\"title\":\"状態の開始・更新・終了\",\"width\":1844,\"x\":8,\"y\":4800},{\"color\":4287131740,\"description\":\"ダッシュ中→ダッシュ、空中→空中、速度が0.05より大きい→移動、それ以外→待機。Branchや設定を編集して条件を組み替えられます。\",\"height\":5324,\"id\":7,\"memberNodeIds\":[31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60],\"moveMembers\":true,\"title\":\"移動状態の遷移条件\",\"width\":1844,\"x\":8,\"y\":5408},{\"color\":4287131740,\"description\":\"最大HPはInspectorで個別設定できます。HPが0以下なら優先度100で死亡へ遷移します。復活はHPを回復して待機へ変更します。\",\"height\":1292,\"id\":8,\"memberNodeIds\":[61,62,63,64,65,66,67,68,69,70],\"moveMembers\":true,\"title\":\"HPと死亡\",\"width\":2228,\"x\":8,\"y\":10944}],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0},{\"id\":2,\"sourceNode\":2,\"sourcePin\":1,\"targetNode\":3,\"targetPin\":0},{\"id\":3,\"sourceNode\":4,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":2},{\"id\":4,\"sourceNode\":5,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":3},{\"id\":5,\"sourceNode\":2,\"sourcePin\":0,\"targetNode\":6,\"targetPin\":0},{\"id\":6,\"sourceNode\":6,\"sourcePin\":0,\"targetNode\":7,\"targetPin\":0},{\"id\":7,\"sourceNode\":9,\"sourcePin\":0,\"targetNode\":8,\"targetPin\":0},{\"id\":8,\"sourceNode\":8,\"sourcePin\":0,\"targetNode\":7,\"targetPin\":2},{\"id\":9,\"sourceNode\":10,\"sourcePin\":0,\"targetNode\":7,\"targetPin\":3},{\"id\":10,\"sourceNode\":6,\"sourcePin\":1,\"targetNode\":11,\"targetPin\":0},{\"id\":11,\"sourceNode\":11,\"sourcePin\":0,\"targetNode\":12,\"targetPin\":0},{\"id\":12,\"sourceNode\":13,\"sourcePin\":0,\"targetNode\":12,\"targetPin\":2},{\"id\":13,\"sourceNode\":12,\"sourcePin\":0,\"targetNode\":14,\"targetPin\":0},{\"id\":14,\"sourceNode\":15,\"sourcePin\":0,\"targetNode\":14,\"targetPin\":1},{\"id\":15,\"sourceNode\":14,\"sourcePin\":0,\"targetNode\":16,\"targetPin\":0},{\"id\":16,\"sourceNode\":11,\"sourcePin\":1,\"targetNode\":17,\"targetPin\":0},{\"id\":17,\"sourceNode\":18,\"sourcePin\":0,\"targetNode\":17,\"targetPin\":1},{\"id\":18,\"sourceNode\":17,\"sourcePin\":0,\"targetNode\":19,\"targetPin\":0},{\"id\":19,\"sourceNode\":31,\"sourcePin\":4,\"targetNode\":32,\"targetPin\":0},{\"id\":20,\"sourceNode\":26,\"sourcePin\":1,\"targetNode\":33,\"targetPin\":0},{\"id\":21,\"sourceNode\":31,\"sourcePin\":2,\"targetNode\":33,\"targetPin\":1},{\"id\":22,\"sourceNode\":33,\"sourcePin\":1,\"targetNode\":34,\"targetPin\":0},{\"id\":23,\"sourceNode\":31,\"sourcePin\":1,\"targetNode\":34,\"targetPin\":1},{\"id\":24,\"sourceNode\":34,\"sourcePin\":1,\"targetNode\":35,\"targetPin\":0},{\"id\":25,\"sourceNode\":32,\"sourcePin\":0,\"targetNode\":35,\"targetPin\":1},{\"id\":26,\"sourceNode\":33,\"sourcePin\":0,\"targetNode\":36,\"targetPin\":0},{\"id\":27,\"sourceNode\":34,\"sourcePin\":0,\"targetNode\":37,\"targetPin\":0},{\"id\":28,\"sourceNode\":35,\"sourcePin\":0,\"targetNode\":38,\"targetPin\":0},{\"id\":29,\"sourceNode\":35,\"sourcePin\":1,\"targetNode\":39,\"targetPin\":0},{\"id\":30,\"sourceNode\":27,\"sourcePin\":1,\"targetNode\":40,\"targetPin\":0},{\"id\":31,\"sourceNode\":31,\"sourcePin\":2,\"targetNode\":40,\"targetPin\":1},{\"id\":32,\"sourceNode\":40,\"sourcePin\":1,\"targetNode\":41,\"targetPin\":0},{\"id\":33,\"sourceNode\":31,\"sourcePin\":1,\"targetNode\":41,\"targetPin\":1},{\"id\":34,\"sourceNode\":41,\"sourcePin\":1,\"targetNode\":42,\"targetPin\":0},{\"id\":35,\"sourceNode\":32,\"sourcePin\":0,\"targetNode\":42,\"targetPin\":1},{\"id\":36,\"sourceNode\":40,\"sourcePin\":0,\"targetNode\":43,\"targetPin\":0},{\"id\":37,\"sourceNode\":41,\"sourcePin\":0,\"targetNode\":44,\"targetPin\":0},{\"id\":38,\"sourceNode\":42,\"sourcePin\":0,\"targetNode\":45,\"targetPin\":0},{\"id\":39,\"sourceNode\":42,\"sourcePin\":1,\"targetNode\":46,\"targetPin\":0},{\"id\":40,\"sourceNode\":28,\"sourcePin\":1,\"targetNode\":47,\"targetPin\":0},{\"id\":41,\"sourceNode\":31,\"sourcePin\":2,\"targetNode\":47,\"targetPin\":1},{\"id\":42,\"sourceNode\":47,\"sourcePin\":1,\"targetNode\":48,\"targetPin\":0},{\"id\":43,\"sourceNode\":31,\"sourcePin\":1,\"targetNode\":48,\"targetPin\":1},{\"id\":44,\"sourceNode\":48,\"sourcePin\":1,\"targetNode\":49,\"targetPin\":0},{\"id\":45,\"sourceNode\":32,\"sourcePin\":0,\"targetNode\":49,\"targetPin\":1},{\"id\":46,\"sourceNode\":47,\"sourcePin\":0,\"targetNode\":50,\"targetPin\":0},{\"id\":47,\"sourceNode\":48,\"sourcePin\":0,\"targetNode\":51,\"targetPin\":0},{\"id\":48,\"sourceNode\":49,\"sourcePin\":0,\"targetNode\":52,\"targetPin\":0},{\"id\":49,\"sourceNode\":49,\"sourcePin\":1,\"targetNode\":53,\"targetPin\":0},{\"id\":50,\"sourceNode\":29,\"sourcePin\":1,\"targetNode\":54,\"targetPin\":0},{\"id\":51,\"sourceNode\":31,\"sourcePin\":2,\"targetNode\":54,\"targetPin\":1},{\"id\":52,\"sourceNode\":54,\"sourcePin\":1,\"targetNode\":55,\"targetPin\":0},{\"id\":53,\"sourceNode\":31,\"sourcePin\":1,\"targetNode\":55,\"targetPin\":1},{\"id\":54,\"sourceNode\":55,\"sourcePin\":1,\"targetNode\":56,\"targetPin\":0},{\"id\":55,\"sourceNode\":32,\"sourcePin\":0,\"targetNode\":56,\"targetPin\":1},{\"id\":56,\"sourceNode\":54,\"sourcePin\":0,\"targetNode\":57,\"targetPin\":0},{\"id\":57,\"sourceNode\":55,\"sourcePin\":0,\"targetNode\":58,\"targetPin\":0},{\"id\":58,\"sourceNode\":56,\"sourcePin\":0,\"targetNode\":59,\"targetPin\":0},{\"id\":59,\"sourceNode\":56,\"sourcePin\":1,\"targetNode\":60,\"targetPin\":0},{\"id\":60,\"sourceNode\":61,\"sourcePin\":0,\"targetNode\":66,\"targetPin\":0},{\"id\":61,\"sourceNode\":65,\"sourcePin\":0,\"targetNode\":66,\"targetPin\":1},{\"id\":62,\"sourceNode\":66,\"sourcePin\":1,\"targetNode\":64,\"targetPin\":0},{\"id\":63,\"sourceNode\":62,\"sourcePin\":0,\"targetNode\":63,\"targetPin\":0},{\"id\":64,\"sourceNode\":63,\"sourcePin\":0,\"targetNode\":64,\"targetPin\":1},{\"id\":65,\"sourceNode\":64,\"sourcePin\":1,\"targetNode\":67,\"targetPin\":0},{\"id\":66,\"sourceNode\":68,\"sourcePin\":0,\"targetNode\":70,\"targetPin\":0},{\"id\":67,\"sourceNode\":69,\"sourcePin\":0,\"targetNode\":70,\"targetPin\":1},{\"id\":68,\"sourceNode\":71,\"sourcePin\":0,\"targetNode\":73,\"targetPin\":0},{\"id\":69,\"sourceNode\":72,\"sourcePin\":0,\"targetNode\":73,\"targetPin\":1},{\"id\":70,\"sourceNode\":73,\"sourcePin\":0,\"targetNode\":75,\"targetPin\":0},{\"id\":71,\"sourceNode\":74,\"sourcePin\":0,\"targetNode\":75,\"targetPin\":1}],\"nodes\":[{\"authoringId\":\"99EC7CB8-6080-4E2E-AB99-996F906A7782\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"毎フレーム\",\"stringValue\":\"\",\"type\":\"EventUpdate\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":40,\"y\":100},{\"authoringId\":\"29885EE5-5304-47E9-9984-8F5E65AE85C8\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"プレイヤーカメラを更新\",\"stringValue\":\"\",\"type\":\"UpdatePlayerCamera\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":400,\"y\":100},{\"authoringId\":\"A426EC9C-B0D8-444C-9188-3B8D8D8E5FB2\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":3,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ジャンプの長押しを設定\",\"stringValue\":\"\",\"type\":\"SetCharacterJumpHeld\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":400,\"y\":520},{\"authoringId\":\"CE378A42-0843-4211-97C6-1C3C1C3666BB\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":4,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"マウス移動量\",\"stringValue\":\"\",\"type\":\"MouseDelta\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":40,\"y\":520},{\"authoringId\":\"EBB4286E-0FC6-4D83-A26E-5436DEC75AB9\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":5,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"右スティック\",\"stringValue\":\"\",\"type\":\"GamepadRightStick\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":40,\"y\":940},{\"authoringId\":\"132AC679-02EB-4050-9707-DB799D83A498\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":6,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"順番に実行\",\"stringValue\":\"\",\"type\":\"Sequence\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":760,\"y\":100},{\"authoringId\":\"E58B3776-BD02-49C4-9D6C-42929F675EA5\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":7,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"移動入力を設定\",\"stringValue\":\"\",\"type\":\"SetCharacterMove\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1480,\"y\":100},{\"authoringId\":\"C6C18442-0993-432C-9202-D173A19B8108\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":8,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ベクトルを作る\",\"stringValue\":\"\",\"type\":\"MakeVector3\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1120,\"y\":520},{\"authoringId\":\"4F4BC626-76C5-4CAE-A7AD-76329B5FF1F6\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":9,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"入力アクションの値\",\"stringValue\":\"MoveX\",\"type\":\"ActionValue\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":760,\"y\":520},{\"authoringId\":\"449E80E1-51A3-42BA-913F-D913A198C988\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":10,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"入力アクションを押している\",\"stringValue\":\"Sprint\",\"type\":\"ActionPressed\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1120,\"y\":940},{\"authoringId\":\"A42B050A-827D-4D15-B6EA-4AA9C85C98A4\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":11,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"順番に実行\",\"stringValue\":\"\",\"type\":\"Sequence\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":760,\"y\":1480},{\"authoringId\":\"84EAEB27-815D-4AC8-A27F-04E4FC7A658B\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":12,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ジャンプの長押しを設定\",\"stringValue\":\"\",\"type\":\"SetCharacterJumpHeld\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1120,\"y\":1480},{\"authoringId\":\"945A8769-6FC5-4378-B9F4-9ADC80EC5572\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":13,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"入力アクションを押している\",\"stringValue\":\"Jump\",\"type\":\"ActionPressed\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":760,\"y\":1900},{\"authoringId\":\"9CDEBE8E-5F90-4921-9019-500D4143CCA1\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":14,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1480,\"y\":1480},{\"authoringId\":\"81D39AE9-1554-478C-9D53-923E08032032\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":15,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"入力アクションを押した瞬間\",\"stringValue\":\"Jump\",\"type\":\"ActionTriggered\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1120,\"y\":1900},{\"authoringId\":\"1219F6B7-CB43-4891-B896-814203078590\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":16,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ジャンプを要求\",\"stringValue\":\"\",\"type\":\"RequestCharacterJump\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1840,\"y\":1480},{\"authoringId\":\"9497DA65-739D-4B65-8AB3-0C7B48255247\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":17,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1120,\"y\":2440},{\"authoringId\":\"3C7EF2BC-78E7-4DD6-A320-C9D355DF5700\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":18,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"入力アクションを押した瞬間\",\"stringValue\":\"Dash\",\"type\":\"ActionTriggered\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":760,\"y\":2860},{\"authoringId\":\"18B23CE9-9B12-47D5-B29D-1E676A8234A6\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":19,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ダッシュを要求\",\"stringValue\":\"\",\"type\":\"RequestCharacterDash\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1480,\"y\":2440},{\"authoringId\":\"9A5DBB92-8DD8-41B4-9F00-6E6E8A2C8CBF\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":20,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ジャンプしたとき\",\"stringValue\":\"\",\"type\":\"EventCharacterJumped\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":40,\"y\":3440},{\"authoringId\":\"ABFFE6A5-5456-4B70-BEB0-1058A97E36B7\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":21,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"着地したとき\",\"stringValue\":\"\",\"type\":\"EventCharacterLanded\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":400,\"y\":3440},{\"authoringId\":\"F69A5FED-7A74-4CEB-828C-41D4D803EB82\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":22,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"移動を開始したとき\",\"stringValue\":\"\",\"type\":\"EventCharacterMoveStarted\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":760,\"y\":3440},{\"authoringId\":\"C47F987B-3DCC-4E5C-AE88-A74DB36C8F58\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":23,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"移動を停止したとき\",\"stringValue\":\"\",\"type\":\"EventCharacterMoveStopped\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":40,\"y\":3860},{\"authoringId\":\"46926123-C1A1-46B4-A55C-A6C724F3E572\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":24,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ダッシュを開始したとき\",\"stringValue\":\"\",\"type\":\"EventCharacterDashStarted\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":400,\"y\":3860},{\"authoringId\":\"412A98D5-71B5-4484-AB05-4B59C5E408CC\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":25,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ダッシュを終了したとき\",\"stringValue\":\"\",\"type\":\"EventCharacterDashEnded\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":760,\"y\":3860},{\"authoringId\":\"5F672426-068D-47A6-A203-21FB443E4469\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":26,\"inputCode\":0,\"key\":1,\"layerMask\":4294967295,\"name\":\"待機\",\"stringValue\":\"Idle\",\"type\":\"EventState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":32,\"y\":4896},{\"authoringId\":\"5C394DB4-62AC-406A-8A13-0D6DD7398366\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":27,\"inputCode\":0,\"key\":0,\"layerMask\":4294967295,\"name\":\"移動\",\"stringValue\":\"Move\",\"type\":\"EventState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":4896},{\"authoringId\":\"D33CEFD8-BB88-4676-BB9E-2D2E20F1DC7C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":28,\"inputCode\":0,\"key\":0,\"layerMask\":4294967295,\"name\":\"空中\",\"stringValue\":\"Airborne\",\"type\":\"EventState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":4896},{\"authoringId\":\"4ED11A35-BAD5-4E5B-B379-660B7E370BF0\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":29,\"inputCode\":0,\"key\":0,\"layerMask\":4294967295,\"name\":\"ダッシュ\",\"stringValue\":\"Dash\",\"type\":\"EventState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":4896},{\"authoringId\":\"1BB87A2D-882D-44E1-8CB8-8BDE13C6C13A\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":30,\"inputCode\":0,\"key\":0,\"layerMask\":4294967295,\"name\":\"死亡\",\"stringValue\":\"Dead\",\"type\":\"EventState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":4896},{\"authoringId\":\"22286497-42AC-4A18-A5F5-2E96717A6C3D\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":31,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"移動状態を取得\",\"stringValue\":\"\",\"type\":\"GetCharacterState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":32,\"y\":5504},{\"authoringId\":\"C8D8BEBB-364B-4F73-9117-C1051E9EF1EE\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0.05000000074505806,\"id\":32,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"A > B\",\"stringValue\":\"\",\"type\":\"GreaterFloat\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":5504},{\"authoringId\":\"4C3BC4DC-8BCE-4151-880E-9B5A2C192D51\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":33,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":6112},{\"authoringId\":\"5685030B-AEE4-419F-BCDB-C22A9492ACDE\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":34,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":6112},{\"authoringId\":\"E88DBEE3-EBF0-42CB-A8D1-463F13CB621D\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":35,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":6112},{\"authoringId\":\"009FA34B-FC11-4C85-8ABC-C307DE0C5D8D\",\"boolValue\":true,\"floatValue\":20,\"floatValueB\":0,\"id\":36,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Dash\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":5696},{\"authoringId\":\"2C973365-675F-4B3F-B375-B088DE088E3A\",\"boolValue\":true,\"floatValue\":10,\"floatValueB\":0,\"id\":37,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Airborne\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":5696},{\"authoringId\":\"E0AA14D4-1173-4B6E-A6EF-D153381C83AD\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":38,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Move\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":6112},{\"authoringId\":\"879C4E36-DAF6-483C-BC93-4425BF723733\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":39,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Idle\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":6528},{\"authoringId\":\"CA49FBEA-5A32-4F32-BD0F-8AD90EC45CC0\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":40,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":7392},{\"authoringId\":\"97862F34-7B18-4FBC-A2E2-12DEA5FF017A\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":41,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":7392},{\"authoringId\":\"617E370E-F3EB-4666-A180-41DE3997EE4E\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":42,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":7392},{\"authoringId\":\"309A2B0C-1DD4-4E11-93A0-7503E1524144\",\"boolValue\":true,\"floatValue\":20,\"floatValueB\":0,\"id\":43,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Dash\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":6976},{\"authoringId\":\"2FD9128B-FEE7-4394-80C2-3D03D33BA0EA\",\"boolValue\":true,\"floatValue\":10,\"floatValueB\":0,\"id\":44,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Airborne\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":6976},{\"authoringId\":\"FB62405D-0B63-48BB-8ECD-272C97BC3A9B\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":45,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Move\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":7392},{\"authoringId\":\"F05A0254-1973-4A88-AEFD-BCA4BE93FD1E\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":46,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Idle\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":7808},{\"authoringId\":\"2B228AE5-DF76-4504-B273-C00BEAD87EA7\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":47,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":8672},{\"authoringId\":\"E55FF642-7D67-4E84-A83A-6D6D63302988\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":48,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":8672},{\"authoringId\":\"DD4BD277-9D62-4C82-9A6E-677277887333\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":49,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":8672},{\"authoringId\":\"9C1BD194-EECE-496F-B411-5BEEA328BC18\",\"boolValue\":true,\"floatValue\":20,\"floatValueB\":0,\"id\":50,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Dash\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":8256},{\"authoringId\":\"554CDA38-3C78-4D89-9228-9592E200DAFA\",\"boolValue\":true,\"floatValue\":10,\"floatValueB\":0,\"id\":51,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Airborne\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":8256},{\"authoringId\":\"67BD6E84-B6AB-4480-9348-A856A2A013C2\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":52,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Move\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":8672},{\"authoringId\":\"246F9E5B-9A31-4D78-BC74-8B86609601E2\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":53,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Idle\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":9088},{\"authoringId\":\"3C4F7F0A-822C-4CBC-9A7F-B2396AB1513B\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":54,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":9952},{\"authoringId\":\"24517ADB-02E4-46D7-A0B0-0D5CA85D4740\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":55,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":9952},{\"authoringId\":\"19D61C82-E2DC-471C-B64F-5CCBBF109883\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":56,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":9952},{\"authoringId\":\"5AC1477C-FA9F-4CA1-860D-26E37570B505\",\"boolValue\":true,\"floatValue\":20,\"floatValueB\":0,\"id\":57,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Dash\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":9536},{\"authoringId\":\"921F2B7F-DD5E-4F26-873A-3DC7C608FB37\",\"boolValue\":true,\"floatValue\":10,\"floatValueB\":0,\"id\":58,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Airborne\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":9536},{\"authoringId\":\"419127C6-F2A9-4446-A15E-7E50FBF85C7C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":59,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Move\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":9952},{\"authoringId\":\"54ED43CC-0CDB-423E-B6DF-F68A4F7DA82C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":60,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Idle\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":10368},{\"authoringId\":\"B4C9A464-F451-43EC-8831-5D5E710AD1BD\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":61,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"毎フレーム\",\"stringValue\":\"\",\"type\":\"EventUpdate\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":32,\"y\":11456},{\"authoringId\":\"50BADEE5-BEEA-4FF7-A094-7D60AA7C46FA\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":62,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を取得\",\"stringValue\":\"HP\",\"type\":\"GetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":32,\"y\":11872},{\"authoringId\":\"A43D9BED-CD01-4409-8BAA-0F46959A6C3F\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":63,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"A > B\",\"stringValue\":\"\",\"type\":\"GreaterFloat\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":11872},{\"authoringId\":\"B9442080-FC43-4094-A6B9-C95477B5B90B\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":64,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":800,\"y\":11456},{\"authoringId\":\"EBE8E339-F2E7-4EEE-96C1-E11AAE601D9C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":65,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"現在の状態を判定\",\"stringValue\":\"Dead\",\"type\":\"IsState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":11040},{\"authoringId\":\"56F127D5-DB65-48C0-8DFB-4FB547B21DD4\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":66,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":416,\"y\":11456},{\"authoringId\":\"C6239C21-5467-4141-B262-52B90BA0C924\",\"boolValue\":true,\"floatValue\":100,\"floatValueB\":0,\"id\":67,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"状態を変更\",\"stringValue\":\"Dead\",\"type\":\"ChangeState\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1184,\"y\":11456},{\"authoringId\":\"463626DC-EC97-4592-BAA6-9BA8F3D60FC2\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":68,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"開始したとき\",\"stringValue\":\"\",\"type\":\"EventStart\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":11456},{\"authoringId\":\"F7245F94-47A9-404D-8488-724C80B60C60\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":69,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を取得\",\"stringValue\":\"MaxHP\",\"type\":\"GetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1568,\"y\":11872},{\"authoringId\":\"52707CFE-9D71-44DA-87D9-9AFEC279614B\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":70,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を設定\",\"stringValue\":\"HP\",\"type\":\"SetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1952,\"y\":11456},{\"authoringId\":\"7ADE2CC9-A199-4176-811E-B9BC8439D80E\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":71,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"毎フレーム\",\"stringValue\":\"\",\"type\":\"EventUpdate\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":5880},{\"authoringId\":\"6D3926CB-DD5A-49DE-BA3A-C4216108E0B9\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":72,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"マウスを押した瞬間\",\"stringValue\":\"\",\"type\":\"MouseTriggered\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":5880},{\"authoringId\":\"98ACCB8F-D42F-445A-A8C2-832845768A5D\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":73,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"もし～なら\",\"stringValue\":\"\",\"type\":\"Branch\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":5880},{\"authoringId\":\"DEC4E66B-8933-4A37-BDA4-90E046881581\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":74,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"GameObjectを検索\",\"stringValue\":\"Enemy\",\"type\":\"FindGameObject\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":5880},{\"authoringId\":\"1283D728-DB6B-4408-8FF8-22209735E0BA\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":75,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"送信: ダメージ\",\"stringValue\":\"\",\"type\":\"SendTyped\",\"typedEvent\":{\"asset\":\"213F8F74-C19C-4B6E-A385-618012E1E464\",\"inputs\":[{\"boolValue\":false,\"floatValue\":0,\"id\":\"amount\",\"name\":\"ダメージ量\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"actor\",\"name\":\"攻撃した相手\",\"type\":\"GameObject\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"point\",\"name\":\"命中位置\",\"type\":\"Vector3\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"critical\",\"name\":\"会心\",\"type\":\"Boolean\",\"vectorValue\":[0,0,0]}],\"outputs\":[],\"values\":{\"amount\":10}},\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":5880}],\"variables\":[{\"boolValue\":false,\"floatValue\":100,\"id\":\"C672FC7D-056D-42DD-B760-DD3D474D7296\",\"metadata\":{\"category\":\"戦闘\",\"description\":\"HPが0以下になると死亡状態へ遷移します。\",\"displayName\":\"最大HP\",\"exposed\":true,\"hasRange\":true,\"maximum\":10000,\"minimum\":1,\"step\":0.10000000149011612},\"name\":\"MaxHP\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":100,\"id\":\"4571E727-5550-4530-A0EC-8785D9CBE8E1\",\"metadata\":{\"category\":\"戦闘\",\"description\":\"HPが0以下になると死亡状態へ遷移します。\",\"displayName\":\"現在HP\",\"exposed\":false,\"hasRange\":false,\"maximum\":10000,\"minimum\":1,\"step\":0.10000000149011612},\"name\":\"HP\",\"type\":\"Float\",\"vectorValue\":[0,0,0]}]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        },
+        {
+          "prefabComponentId": "16420199-E113-4813-A786-C5FFFF6FC2C0",
+          "type": "Rigidbody",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "velocity": [0, 0, 0],
+          "acceleration": [0, 0, 0],
+          "useGravity": true,
+          "drag": 0,
+          "restitution": 0,
+          "friction": 0
+        },
+        {
+          "prefabComponentId": "00CEE7DE-4860-47DB-8607-3E33A9C7F2BB",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "Capsule",
+          "center": [0, 0.899999976, 0],
+          "radius": 0.349999994,
+          "height": 1.79999995,
+          "halfExtents": [0.349999994, 0.899999976, 0.349999994],
+          "trigger": false,
+          "debugDraw": false
+        },
+        {
+          "prefabComponentId": "74490BC7-1F32-46D5-B03D-4375F31869C9",
+          "type": "PlayerCameraRig", "enabled": true, "settingsJson": "{\"automaticUpdate\":false,\"avoidObstacles\":true,\"boundsEnabled\":false,\"collisionRadius\":0.20000000298023224,\"deadZoneX\":0,\"deadZoneY\":0,\"distance\":18,\"eyeHeight\":1.6000000238418579,\"fov\":1.0499999523162842,\"height\":0.89999997615814209,\"invertY\":false,\"lockPointer\":false,\"lookAhead\":0.15000000596046448,\"maxPitch\":1.3999999761581421,\"maxX\":10000,\"maxY\":10000,\"maxZ\":10000,\"minPitch\":-1.3999999761581421,\"minX\":-10000,\"minY\":-10000,\"minZ\":-10000,\"mode\":1,\"sensitivity\":0.0024999999441206455,\"sharpness\":8,\"shoulder\":0,\"stickSpeed\":2.2000000476837158,\"version\":1}", "targetId": 1, "cameraId": 3, "visualId": 2
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "authoringId": "b52d9065-3d0a-42e9-bed1-86a86eeae935",
+      "siblingOrder": 1,
+      "name": "Test Floor",
+      "tag": "Ground",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, -0.5, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "571F6C0D-C42D-42E0-AF1A-812530A40394",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [12, 0.5, 1],
+          "trigger": false,
+          "debugDraw": false
+        },
+        {
+          "prefabComponentId": "1186C906-E6F6-4E7D-9A7E-62CCBB3B1097",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.25, 0.280000001, 0.319999993, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-12, -0.5, 0.100000001, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [-12, 0.5, 0.100000001, 1], "uv": [0, 0], "normal": [0, 0, -1] },
+            { "position": [12, 0.5, 0.100000001, 1], "uv": [1, 0], "normal": [0, 0, -1] }
+          ]
+        },
+        {
+          "prefabComponentId": "89F2497E-BC7C-40DA-A83A-5689FCEA8D60",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.25, 0.280000001, 0.319999993, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-12, -0.5, 0.100000001, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [12, 0.5, 0.100000001, 1], "uv": [1, 0], "normal": [0, 0, -1] },
+            { "position": [12, -0.5, 0.100000001, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "authoringId": "729021ca-e6ce-4324-9cac-58a3d22092d2",
+      "siblingOrder": 2,
+      "name": "Controls Help",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "7E24CB99-034D-4685-935A-1132D9C98E76",
+          "type":"UIElement","enabled":true,"kind":0,"position":[20, 20, 0],"size":[900, 100, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"WASD / Left Stick   Jump: Space / A\nRun: Shift / L3   Dash: Q / B\nMouse: Click Game View / Right drag   Esc: Release","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":20,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "authoringId": "03c4cd66-f103-4384-9fb9-9117c552fc11",
+      "prefabObjectId": "95859465-AC27-4EA7-AC9E-12C5A6DB2AFC",
+      "siblingOrder": 3,
+      "name": "Enemy",
+      "tag": "Enemy",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [5, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "7F5872BD-2FDB-47B3-A857-7F13F9BC4086",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": true,
+          "primitiveType": "Sphere",
+          "color": [0.899999976, 0.25, 0.150000006, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.5, -0.5, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0, 0.5, 0, 1], "uv": [0.5, 0], "normal": [0, 0, -1] },
+            { "position": [0.5, -0.5, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        },
+        {
+          "prefabComponentId": "3ADE400A-10F9-490E-B786-748E3B9E6D5D",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "Capsule",
+          "center": [0, 0.899999976, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [0.5, 0.5, 0.5],
+          "trigger": false,
+          "debugDraw": true
+        },
+        {
+          "prefabComponentId": "91561D2C-8DF0-45C7-B5FB-49EA018DE2FE",
+          "type": "Rigidbody",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "velocity": [0, 0, 0],
+          "acceleration": [0, 0, 0],
+          "useGravity": true,
+          "drag": 0,
+          "restitution": 0,
+          "friction": 0
+        },
+        {
+          "prefabComponentId": "33806ED0-FC89-46DA-8459-E1870C1949CD",
+          "type": "CharacterMotor", "enabled": true, "settingsJson": "{\"acceleration\":30,\"airControl\":0.5,\"airDash\":false,\"collisionMovement\":true,\"controlsEnabled\":true,\"coyoteTime\":0.10000000149011612,\"dashCooldown\":0.60000002384185791,\"dashDuration\":0.15000000596046448,\"dashEnabled\":true,\"dashForward\":false,\"dashGravity\":false,\"dashSpeed\":14,\"deceleration\":40,\"externalDrag\":5,\"extraJumps\":0,\"fallGravity\":1.7999999523162842,\"followMovingGround\":true,\"groundProbe\":0.079999998211860657,\"groundSnap\":0.25,\"horizontalOnly\":false,\"jumpBuffer\":0.11999999731779099,\"jumpCut\":0.5,\"jumpEnabled\":true,\"jumpSpeed\":6,\"plane\":1,\"reference\":0,\"riseGravity\":1,\"runMultiplier\":1.6000000238418579,\"skinWidth\":0.019999999552965164,\"slideOnSteepSlope\":true,\"slopeLimit\":45,\"speed\":2,\"stepDuringDash\":false,\"stepHeight\":0.30000001192092896,\"variableJump\":true,\"version\":1}", "referenceId": 0
+        },
+        {
+          "prefabComponentId": "26295567-D09A-495B-83B8-93A0B24C0A2C",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "601D6F23-957A-4C62-83BD-02ED44715877",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0},{\"id\":2,\"sourceNode\":3,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":1},{\"id\":3,\"sourceNode\":4,\"sourcePin\":0,\"targetNode\":5,\"targetPin\":0},{\"id\":4,\"sourceNode\":6,\"sourcePin\":0,\"targetNode\":7,\"targetPin\":0},{\"id\":5,\"sourceNode\":7,\"sourcePin\":0,\"targetNode\":5,\"targetPin\":1},{\"id\":6,\"sourceNode\":5,\"sourcePin\":0,\"targetNode\":8,\"targetPin\":0},{\"id\":7,\"sourceNode\":9,\"sourcePin\":0,\"targetNode\":8,\"targetPin\":2},{\"id\":8,\"sourceNode\":8,\"sourcePin\":0,\"targetNode\":10,\"targetPin\":0},{\"id\":9,\"sourceNode\":6,\"sourcePin\":0,\"targetNode\":11,\"targetPin\":0},{\"id\":10,\"sourceNode\":11,\"sourcePin\":0,\"targetNode\":13,\"targetPin\":0},{\"id\":11,\"sourceNode\":12,\"sourcePin\":0,\"targetNode\":13,\"targetPin\":1},{\"id\":12,\"sourceNode\":13,\"sourcePin\":0,\"targetNode\":14,\"targetPin\":0},{\"id\":13,\"sourceNode\":14,\"sourcePin\":0,\"targetNode\":10,\"targetPin\":2},{\"id\":14,\"sourceNode\":5,\"sourcePin\":1,\"targetNode\":15,\"targetPin\":0},{\"id\":15,\"sourceNode\":16,\"sourcePin\":0,\"targetNode\":17,\"targetPin\":0},{\"id\":16,\"sourceNode\":18,\"sourcePin\":0,\"targetNode\":19,\"targetPin\":0},{\"id\":17,\"sourceNode\":16,\"sourcePin\":1,\"targetNode\":19,\"targetPin\":1},{\"id\":18,\"sourceNode\":19,\"sourcePin\":0,\"targetNode\":17,\"targetPin\":1},{\"id\":19,\"sourceNode\":17,\"sourcePin\":0,\"targetNode\":20,\"targetPin\":0},{\"id\":20,\"sourceNode\":18,\"sourcePin\":0,\"targetNode\":21,\"targetPin\":0},{\"id\":21,\"sourceNode\":21,\"sourcePin\":0,\"targetNode\":20,\"targetPin\":1},{\"id\":22,\"sourceNode\":20,\"sourcePin\":0,\"targetNode\":23,\"targetPin\":0},{\"id\":23,\"sourceNode\":23,\"sourcePin\":0,\"targetNode\":24,\"targetPin\":0},{\"id\":24,\"sourceNode\":24,\"sourcePin\":0,\"targetNode\":25,\"targetPin\":0},{\"id\":25,\"sourceNode\":20,\"sourcePin\":1,\"targetNode\":22,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"E6488195-FA30-41FA-BBE8-75AD6FFE511F\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"開始したとき\",\"stringValue\":\"\",\"type\":\"EventStart\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"FB9C9E5A-1591-4CD3-A738-2E8AA79C7E4C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を設定\",\"stringValue\":\"HP\",\"type\":\"SetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":0},{\"authoringId\":\"754ED417-2536-49C0-AAE9-F408B9026665\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":3,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を取得\",\"stringValue\":\"MaxHP\",\"type\":\"GetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":0},{\"authoringId\":\"E3E0E889-0B74-45BC-A554-7A209817F210\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":4,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"毎フレーム\",\"stringValue\":\"\",\"type\":\"EventUpdate\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":0},{\"authoringId\":\"4F553C0E-2366-4CF0-8911-0C1A1797F5E9\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":5,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"追従対象の確認\",\"stringValue\":\"追従相手が有効で、Playerタグが付いています\",\"type\":\"ExplainCondition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":0},{\"authoringId\":\"9C30A614-7A83-46A7-B73C-CFC1A762C75A\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":6,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"GameObject変数を取得\",\"stringValue\":\"Target\",\"type\":\"GetGameObjectVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":420},{\"authoringId\":\"611430E3-47E5-469E-B8C1-2EC2E3EE3ADD\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":7,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"タグを判定\",\"stringValue\":\"Player\",\"type\":\"CompareTag\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":420},{\"authoringId\":\"58D2B293-7CD0-42B9-9EDA-43A1B0371FFD\",\"boolValue\":true,\"floatValue\":5,\"floatValueB\":0,\"id\":8,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"移動の数値設定を変更\",\"stringValue\":\"speed\",\"type\":\"SetCharacterFloat\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":420},{\"authoringId\":\"CF636CE1-D810-4EDC-ADC5-53DCA4218F5C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":9,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を取得\",\"stringValue\":\"Speed\",\"type\":\"GetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":420},{\"authoringId\":\"92CFC543-D362-47A4-B852-A96E0CD809BA\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":10,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"移動入力を設定\",\"stringValue\":\"\",\"type\":\"SetCharacterMove\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":420},{\"authoringId\":\"C7412CBA-C9C1-4DA6-B987-505C7BDB3C55\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":11,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ローカル座標を取得\",\"stringValue\":\"\",\"type\":\"GetPosition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":840},{\"authoringId\":\"2B5E7362-4C03-4415-B937-AD94CCC12886\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":12,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ローカル座標を取得\",\"stringValue\":\"\",\"type\":\"GetPosition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":840},{\"authoringId\":\"C7DA80EE-3F21-4A58-8589-E6A3412409C5\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":13,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ベクトル減算\",\"stringValue\":\"\",\"type\":\"SubtractVector3\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":840},{\"authoringId\":\"21CE5165-B07E-4DB5-ACA7-C66A0E87FE6E\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":14,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"正規化\",\"stringValue\":\"\",\"type\":\"NormalizeVector3\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":840},{\"authoringId\":\"0A1ADC58-DD35-46A1-B876-F85E886B3E41\",\"boolValue\":false,\"floatValue\":0,\"floatValueB\":0,\"id\":15,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"設定待ち・移動を停止\",\"stringValue\":\"\",\"type\":\"SetCharacterMove\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":840},{\"authoringId\":\"3E8894E0-7B12-4532-BD36-CE6A765414DB\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":16,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"受信: ダメージ\",\"stringValue\":\"\",\"type\":\"EventTyped\",\"typedEvent\":{\"asset\":\"213F8F74-C19C-4B6E-A385-618012E1E464\",\"inputs\":[],\"outputs\":[{\"boolValue\":false,\"floatValue\":0,\"id\":\"amount\",\"name\":\"ダメージ量\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"actor\",\"name\":\"攻撃した相手\",\"type\":\"GameObject\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"point\",\"name\":\"命中位置\",\"type\":\"Vector3\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"critical\",\"name\":\"会心\",\"type\":\"Boolean\",\"vectorValue\":[0,0,0]}],\"values\":{}},\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":1260},{\"authoringId\":\"EC0071B0-8B96-491A-BBB0-1E89298DB736\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":17,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を設定\",\"stringValue\":\"HP\",\"type\":\"SetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":1260},{\"authoringId\":\"287A38A2-5605-46B6-A842-DC4A72B25A4A\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":18,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"float変数を取得\",\"stringValue\":\"HP\",\"type\":\"GetFloatVariable\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":1260},{\"authoringId\":\"8F6EED0B-DBBA-44FD-9DE7-0EEDEC99CEB7\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":19,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"減算\",\"stringValue\":\"\",\"type\":\"SubtractFloat\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":1260},{\"authoringId\":\"5DB7E23D-6DE9-4E3A-A2FF-9F138D6C85FB\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":20,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"HPが残っています\",\"stringValue\":\"ダメージを受けた後もHPが0より大きい\",\"type\":\"ExplainCondition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":1260},{\"authoringId\":\"A3490C3A-09CB-4540-80C3-00234F606294\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":21,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"A > B\",\"stringValue\":\"\",\"type\":\"GreaterFloat\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":1680},{\"authoringId\":\"AEA2E5A1-1E0E-4499-B832-CA773F71019D\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":22,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"オブジェクト削除\",\"stringValue\":\"\",\"type\":\"DestroyGameObject\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":1680},{\"authoringId\":\"F847F912-ADA0-463A-82A7-D72D5700373C\",\"boolValue\":true,\"floatValue\":1,\"floatValueB\":0,\"id\":23,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"色を変更\",\"stringValue\":\"\",\"type\":\"SetRendererColor\",\"vectorValue\":[1,0.10000000149011612,0.10000000149011612],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":1680},{\"authoringId\":\"539EF152-2656-4305-B520-C36B24ED0DCB\",\"boolValue\":true,\"floatValue\":0.11999999731779099,\"floatValueB\":0,\"id\":24,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"待機\",\"stringValue\":\"\",\"type\":\"Delay\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":1680},{\"authoringId\":\"CB8B7EC2-C05E-4F19-9F6B-93BDF15B2735\",\"boolValue\":true,\"floatValue\":1,\"floatValueB\":0,\"id\":25,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"色を変更\",\"stringValue\":\"\",\"type\":\"SetRendererColor\",\"vectorValue\":[0.89999997615814209,0.25,0.15000000596046448],\"vectorValueB\":[0,-1,0],\"x\":1440,\"y\":1680}],\"variables\":[{\"boolValue\":false,\"floatValue\":2,\"id\":\"3DC18635-761A-4E32-82E6-7D47911FE638\",\"metadata\":{\"category\":\"\",\"description\":\"移動速度\",\"displayName\":\"移動速度\",\"exposed\":true,\"hasRange\":true,\"maximum\":100,\"minimum\":0,\"step\":0.10000000149011612},\"name\":\"Speed\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":20,\"id\":\"269DF1C9-603B-4820-B97A-445FBC5FB41E\",\"metadata\":{\"category\":\"\",\"description\":\"最大HP\",\"displayName\":\"最大HP\",\"exposed\":true,\"hasRange\":true,\"maximum\":100,\"minimum\":0,\"step\":0.10000000149011612},\"name\":\"MaxHP\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":20,\"id\":\"C728490E-1238-4636-ADC1-C7EA6C7D704B\",\"metadata\":{\"category\":\"\",\"description\":\"\",\"displayName\":\"\",\"exposed\":false,\"hasRange\":false,\"maximum\":100,\"minimum\":0,\"step\":0.10000000149011612},\"name\":\"HP\",\"type\":\"Float\",\"vectorValue\":[0,0,0]},{\"boolValue\":false,\"floatValue\":0,\"id\":\"82D1CF74-94BC-4D85-831E-C4BE87D5DFFC\",\"metadata\":{\"category\":\"\",\"description\":\"追いかける相手\",\"displayName\":\"追いかける相手\",\"exposed\":true,\"hasRange\":false,\"maximum\":100,\"minimum\":0,\"step\":0.10000000149011612},\"name\":\"Target\",\"type\":\"GameObject\",\"vectorValue\":[0,0,0]}]}\n",
+          "scriptPath": "Resources/Starters/Action2D/Enemy.vscript",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[{\"id\":\"82D1CF74-94BC-4D85-831E-C4BE87D5DFFC\",\"type\":\"GameObject\",\"value\":\"1\"}],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": [{"name": "Target", "id": 1}]
+        },
+        {
+          "prefabComponentId": "AF5CF91A-23E2-4CF4-B93A-9465A35AFB1C",
+          "type": "AssetGuide", "enabled": true, "guideGuid": "2F3FC35D-E506-4B46-81AD-6ED4CBC837D4", "roles": {}
+        },
+        {
+          "prefabComponentId": "16C38B23-338B-4173-856C-DE97A6A3561D",
+          "type": "PrefabInstance",
+          "enabled": true,
+          "prefabGuid": "97C18CA6-604C-4AD2-A798-A89195D6336A",
+          "baselineJson": "",
+          "overridesJson": "[]",
+          "sourceRevision": "",
+          "autoUpdate": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "authoringId": "88dd0111-1d97-40ee-8f9f-318efe257e13",
+      "siblingOrder": 4,
+      "name": "Goal",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [9, 2.70000005, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "2907374F-47A3-4861-9317-8E542907F118",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [0.699999988, 1, 1],
+          "trigger": true,
+          "debugDraw": true
+        },
+        {
+          "prefabComponentId": "AF48C1B9-E7F4-4BCE-8550-B08A9384906B",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": true,
+          "primitiveType": "Sphere",
+          "color": [0.200000003, 1, 0.300000012, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.5, -0.5, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0, 0.5, 0, 1], "uv": [0.5, 0], "normal": [0, 0, -1] },
+            { "position": [0.5, -0.5, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        },
+        {
+          "prefabComponentId": "211D156B-6994-4E9C-85CA-7FDA8A3FDF90",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":1,\"targetNode\":2,\"targetPin\":0},{\"id\":2,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":3,\"targetPin\":0},{\"id\":3,\"sourceNode\":2,\"sourcePin\":0,\"targetNode\":3,\"targetPin\":1},{\"id\":4,\"sourceNode\":3,\"sourcePin\":0,\"targetNode\":4,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"5DB84FCA-0077-4B06-954A-3A5447059B04\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"衝突したとき\",\"stringValue\":\"\",\"type\":\"EventCollisionEnter\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"E891E70C-C257-4D0B-8D47-335F82A581FE\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"タグを判定\",\"stringValue\":\"Player\",\"type\":\"CompareTag\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":0},{\"authoringId\":\"FE8E50D0-7CC7-41FD-8F36-716C0227205F\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":3,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"理由を説明する条件\",\"stringValue\":\"ゴールに触れた相手はPlayerです\",\"type\":\"ExplainCondition\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":720,\"y\":0},{\"authoringId\":\"540CEFF2-FC62-4662-935D-D23131479C5F\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":4,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"指定シーンへ\",\"stringValue\":\"7DAB4A26-69AA-49BD-B53A-DAB95427820F\",\"type\":\"GoToScene\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":1080,\"y\":0}],\"variables\":[]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "authoringId": "aafc1ec0-1179-45a0-9abe-0a4d2a3de62d",
+      "siblingOrder": 5,
+      "name": "Platform 1",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1.79999995, 0.400000006, 1],
+        "rotation": [0, 0, 0],
+        "position": [3, 0.699999988, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "551B917D-732E-4934-A3C1-D751D6004181",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [0.899999976, 0.200000003, 0.800000012],
+          "trigger": false,
+          "debugDraw": true
+        },
+        {
+          "prefabComponentId": "DCBF81C5-C56A-4C55-8FAD-02F34707C8DE",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": true,
+          "primitiveType": "Sphere",
+          "color": [0.25, 0.600000024, 0.899999976, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.5, -0.5, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0, 0.5, 0, 1], "uv": [0.5, 0], "normal": [0, 0, -1] },
+            { "position": [0.5, -0.5, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "authoringId": "4d56d7f4-6048-472b-aa44-6a813763580f",
+      "siblingOrder": 6,
+      "name": "Platform 2",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1.79999995, 0.400000006, 1],
+        "rotation": [0, 0, 0],
+        "position": [5.5, 1.3499999, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "66197944-9F47-4538-8FDE-F60D94B85AB6",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [0.899999976, 0.200000003, 0.800000012],
+          "trigger": false,
+          "debugDraw": true
+        },
+        {
+          "prefabComponentId": "73A17D0E-98E8-45D9-9DDD-D7A2B9C0B595",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": true,
+          "primitiveType": "Sphere",
+          "color": [0.25, 0.600000024, 0.899999976, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.5, -0.5, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0, 0.5, 0, 1], "uv": [0.5, 0], "normal": [0, 0, -1] },
+            { "position": [0.5, -0.5, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "authoringId": "0e2b0f35-fb5f-4098-aa1f-5d7b6ef38c49",
+      "siblingOrder": 7,
+      "name": "Platform 3",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1.79999995, 0.400000006, 1],
+        "rotation": [0, 0, 0],
+        "position": [8, 2, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "93F18BC9-1031-40E9-90FF-C1C936963C0F",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [0.899999976, 0.200000003, 0.800000012],
+          "trigger": false,
+          "debugDraw": true
+        },
+        {
+          "prefabComponentId": "F81B1E63-9EE6-4199-9F4B-1E8D1C638FBB",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": true,
+          "primitiveType": "Sphere",
+          "color": [0.25, 0.600000024, 0.899999976, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.5, -0.5, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0, 0.5, 0, 1], "uv": [0.5, 0], "normal": [0, 0, -1] },
+            { "position": [0.5, -0.5, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "authoringId": "f311ec21-2e46-42c6-b402-a0bb8e3cedca",
+      "siblingOrder": 8,
+      "name": "Retry",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "9997975C-8B67-46F1-9D5E-70B5CCE6B5FC",
+          "type":"UIElement","enabled":true,"kind":1,"position":[480, 600, 0],"size":[320, 64, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"最初から","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":24,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        },
+        {
+          "prefabComponentId": "15B0C595-7D76-4175-93D4-DA42EEE987E8",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"54458E9E-CFD0-4D43-BC0E-EB35309160AF\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ボタンクリック\",\"stringValue\":\"Click\",\"type\":\"EventButtonClick\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"12169F38-C24D-4B64-912B-586D4EE6B732\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"指定シーンへ\",\"stringValue\":\"8CEB8AD0-D4F7-47AF-93F1-9FFC6F4E1033\",\"type\":\"GoToScene\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":0}],\"variables\":[]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "authoringId": "052e0856-cbc8-43fd-9697-fed42e8daad4",
+      "siblingOrder": 9,
+      "name": "Result",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "77241EA0-671F-4F65-9166-E31C97EC1A56",
+          "type":"UIElement","enabled":true,"kind":1,"position":[480, 520, 0],"size":[320, 64, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"結果画面へ","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":24,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        },
+        {
+          "prefabComponentId": "22C10BD5-C6D9-4DC7-A24F-E5B4C97AA13C",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"BEE99112-6C62-4DEA-A9B4-81E7BFE6FA2C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ボタンクリック\",\"stringValue\":\"Click\",\"type\":\"EventButtonClick\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"EE508652-2FBB-480C-B4A1-50FBC93D8F52\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"指定シーンへ\",\"stringValue\":\"7DAB4A26-69AA-49BD-B53A-DAB95427820F\",\"type\":\"GoToScene\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":360,\"y\":0}],\"variables\":[]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        }
+      ]
+    }
+  ]
+}

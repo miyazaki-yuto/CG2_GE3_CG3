@@ -41,7 +41,7 @@ std::string OpenAssetFileDialog(AssetType type) {
 #ifdef USE_IMGUI
     std::array<wchar_t, 32768> selectedPath{};
     const wchar_t modelFilter[] =
-        L"3Dモデル (*.obj;*.gltf;*.glb)\0*.obj;*.gltf;*.glb\0"
+        L"3Dモデル (*.obj;*.gltf;*.glb;*.fbx)\0*.obj;*.gltf;*.glb;*.fbx\0"
         L"Wavefront OBJ (*.obj)\0*.obj\0"
         L"glTF 2.0 (*.gltf;*.glb)\0*.gltf;*.glb\0"
         L"すべてのファイル (*.*)\0*.*\0";
@@ -53,13 +53,14 @@ std::string OpenAssetFileDialog(AssetType type) {
         L"CG2 Prefab (*.prefab)\0*.prefab\0"
         L"すべてのファイル (*.*)\0*.*\0";
 
+    const wchar_t fontFilter[]=L"Font (*.ttf;*.otf)\0*.ttf;*.otf\0";
     OPENFILENAMEW dialog{};
     dialog.lStructSize = sizeof(dialog);
     dialog.lpstrFile = selectedPath.data();
     dialog.nMaxFile = static_cast<DWORD>(selectedPath.size());
     dialog.lpstrFilter = type == AssetType::Model
         ? modelFilter
-        : (type == AssetType::Texture ? textureFilter : prefabFilter);
+        : (type == AssetType::Texture ? textureFilter : type == AssetType::Font ? fontFilter : prefabFilter);
     dialog.nFilterIndex = 1;
     dialog.lpstrInitialDir = L"Resources";
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;

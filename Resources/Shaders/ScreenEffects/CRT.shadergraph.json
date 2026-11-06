@@ -1,0 +1,1027 @@
+{
+  "graphId": "e9e78883-f415-4d67-acba-8bf473f3971c",
+  "name": "CG2_CRT",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "Color": {
+          "node": 21,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "画面効果出力",
+      "propertyId": "453412ca-7d28-4835-b5ed-e161c8b23e23",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "PostOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 2048,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ScreenUV2",
+      "name": "画面UV",
+      "propertyId": "eb6f2873-7660-41b2-a72b-02c42b58e931",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ScreenUV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "A": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor3",
+      "name": "元の画面",
+      "propertyId": "cbea4222-865b-4c4f-93bc-e48515b0caa3",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "id": 4,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float4",
+      "name": "画面の湾曲",
+      "propertyId": "56bdd2a1-098e-4877-bd56-8c16f0455cc6",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.11999999731779099,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "ブラウン管の丸み。0で湾曲しません。",
+        "displayName": "画面の湾曲",
+        "exposed": true,
+        "maximum": 0.5,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.11999999731779099,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float5",
+      "name": "走査線の本数",
+      "propertyId": "80ac81df-bf1b-446b-a4f0-3bd5197f047d",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          360,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "横方向の走査線。画面解像度の半分までに自動制限します。",
+        "displayName": "走査線の本数",
+        "exposed": true,
+        "maximum": 1080,
+        "minimum": 32,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        360,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float6",
+      "name": "走査線の強さ",
+      "propertyId": "6015cec5-0f91-4926-b0aa-33b3ccbf1b14",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.20000000298023224,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "走査線の暗さ。0で走査線を消します。",
+        "displayName": "走査線の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.20000000298023224,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float7",
+      "name": "RGBマスク",
+      "propertyId": "7a27afae-544e-4ac7-8069-61782c5d7563",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.11999999731779099,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "縦方向のRGB蛍光体マスクの強さ。",
+        "displayName": "RGBマスク",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.11999999731779099,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 816
+    },
+    {
+      "id": 8,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float8",
+      "name": "周辺の暗さ",
+      "propertyId": "20112c13-623b-4113-8c18-fbef0d414f55",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.34999999403953552,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "画面の端を暗くします。",
+        "displayName": "周辺の暗さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.34999999403953552,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1008
+    },
+    {
+      "id": 9,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float9",
+      "name": "ノイズ",
+      "propertyId": "0d46d51f-1901-4e8e-9da8-4bbe90226126",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.014999999664723873,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "時間で変化する微細なノイズ。0で停止します。",
+        "displayName": "ノイズ",
+        "exposed": true,
+        "maximum": 0.20000000298023224,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.014999999664723873,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1200
+    },
+    {
+      "id": 10,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float10",
+      "name": "ちらつき",
+      "propertyId": "6efafaa4-6651-4468-aa1d-e2f28c83b208",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.014999999664723873,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "画面全体の明るさの揺れ。0で停止します。",
+        "displayName": "ちらつき",
+        "exposed": true,
+        "maximum": 0.15000000596046448,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.014999999664723873,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1392
+    },
+    {
+      "id": 11,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float11",
+      "name": "演出速度",
+      "propertyId": "a1a68406-a293-4431-b6aa-87c77f202afd",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "ノイズとちらつきの速さ。0で止めます。",
+        "displayName": "演出速度",
+        "exposed": true,
+        "maximum": 3,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1584
+    },
+    {
+      "id": 12,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float12",
+      "name": "明るさ",
+      "propertyId": "465dd118-5563-43e0-b335-60b1c5525794",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "CRT加工後の明るさ。",
+        "displayName": "明るさ",
+        "exposed": true,
+        "maximum": 2,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1776
+    },
+    {
+      "id": 13,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Color13",
+      "name": "蛍光体の色",
+      "propertyId": "a1568b23-0891-48e0-a911-4a5077611b53",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.95999997854232788,
+          1,
+          0.95999997854232788,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "白なら元の色を保ちます。",
+        "displayName": "蛍光体の色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.95999997854232788,
+        1,
+        0.95999997854232788,
+        1
+      ],
+      "x": 32,
+      "y": 1968
+    },
+    {
+      "function": {
+        "code": "float2 p=UV*2-1;\u000areturn (p*(1+Curve*dot(p,p)))*.5+.5;",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "湾曲",
+            "name": "Curve",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "resultSpace": 0,
+        "resultType": 1,
+        "subgraph": ""
+      },
+      "id": 14,
+      "inputs": {
+        "Curve": {
+          "node": 4,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL14",
+      "name": "ブラウン管のUV",
+      "propertyId": "6d2169d3-9d09-4ad8-9708-40571f978704",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 240
+    },
+    {
+      "id": 15,
+      "inputs": {
+        "A": {
+          "node": 14,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor15",
+      "name": "湾曲した画面を読む",
+      "propertyId": "af4c839a-e77e-47a8-b1a2-b5884b0b176f",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 16,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Time16",
+      "name": "ゲーム時間",
+      "propertyId": "a7a4d485-53a4-4892-a4f4-c236561e4941",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Time",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 2160
+    },
+    {
+      "function": {
+        "code": "float2 size=max(gGraphFrameSize.xy,1);\u000afloat scan=1-Scan*(.5+.5*sin(UV.y*min(Lines,size.y*.5)*6.2831853));\u000afloat stripe=fmod(floor(UV.x*size.x),3);\u000afloat3 phosphor=float3(stripe<.5,abs(stripe-1)<.5,stripe>1.5);\u000areturn float4(Color.rgb*scan*lerp(float3(1,1,1),phosphor,Mask),Color.a);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面の色",
+            "name": "Color",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "線の本数",
+            "name": "Lines",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "走査線",
+            "name": "Scan",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "RGBマスク",
+            "name": "Mask",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 17,
+      "inputs": {
+        "Color": {
+          "node": 15,
+          "pin": "Value"
+        },
+        "Lines": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Mask": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "Scan": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL17",
+      "name": "走査線とRGBマスク",
+      "propertyId": "4c4a7265-6116-41cc-9491-eac8fdc615a6",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    },
+    {
+      "function": {
+        "code": "float t=Time*Speed;\u000afloat3 rgb=Color.rgb*(1+Flicker*sin(t*60));\u000argb+=(GraphHash(floor(UV*max(gGraphFrameSize.xy,1))+floor(t*60))-.5)*Noise;\u000areturn float4(max(rgb,0),Color.a);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面の色",
+            "name": "Color",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ノイズ",
+            "name": "Noise",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ちらつき",
+            "name": "Flicker",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "速度",
+            "name": "Speed",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "時間",
+            "name": "Time",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 18,
+      "inputs": {
+        "Color": {
+          "node": 17,
+          "pin": "Value"
+        },
+        "Flicker": {
+          "node": 10,
+          "pin": "Value"
+        },
+        "Noise": {
+          "node": 9,
+          "pin": "Value"
+        },
+        "Speed": {
+          "node": 11,
+          "pin": "Value"
+        },
+        "Time": {
+          "node": 16,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL18",
+      "name": "ちらつきとノイズ",
+      "propertyId": "fb187c37-ec65-4139-a993-3c3f7f2b13a1",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "function": {
+        "code": "float2 p=UV*2-1;\u000afloat inside=all(Warped>=0)&&all(Warped<=1)?1:0;\u000afloat3 rgb=Color.rgb*(1-Vignette*saturate(dot(p,p)*.5))*Tint.rgb*Brightness;\u000areturn float4(rgb*inside,Color.a);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "湾曲後のUV",
+            "name": "Warped",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面の色",
+            "name": "Color",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "周辺減光",
+            "name": "Vignette",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "明るさ",
+            "name": "Brightness",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "蛍光体の色",
+            "name": "Tint",
+            "space": 0,
+            "type": 3
+          }
+        ],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 19,
+      "inputs": {
+        "Brightness": {
+          "node": 12,
+          "pin": "Value"
+        },
+        "Color": {
+          "node": 18,
+          "pin": "Value"
+        },
+        "Tint": {
+          "node": 13,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        },
+        "Vignette": {
+          "node": 8,
+          "pin": "Value"
+        },
+        "Warped": {
+          "node": 14,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL19",
+      "name": "蛍光体の色と画面の端",
+      "propertyId": "ce1eca1e-bd4d-42f9-8a9e-d49c493335d4",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1472,
+      "y": 48
+    },
+    {
+      "id": 20,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float20",
+      "name": "効果の強さ",
+      "propertyId": "91ad8625-bc92-4aa9-8cff-e13ee2a82881",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 2352
+    },
+    {
+      "id": 21,
+      "inputs": {
+        "A": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 19,
+          "pin": "Value"
+        },
+        "T": {
+          "node": 20,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Lerp21",
+      "name": "元の画面と混ぜる",
+      "propertyId": "19ebabe1-9e1f-47b2-ae05-3aa6e32e6549",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Lerp",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1760,
+      "y": 48
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": false,
+    "domain": 2,
+    "twoSided": false
+  },
+  "version": 5
+}

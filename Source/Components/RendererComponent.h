@@ -17,7 +17,9 @@ public:
     RendererComponent() = default;
     ~RendererComponent() override = default;
 
-    int GetRenderOrder() const { return renderOrder_; }
+    virtual int GetRenderOrder() const {
+        return renderOrder_;
+    }
     void SetRenderOrder(int renderOrder) { renderOrder_ = renderOrder; }
     BlendMode GetBlendMode() const { return blendMode_; }
     void SetBlendMode(BlendMode blendMode) {

@@ -1,0 +1,286 @@
+{
+  "comments": [
+    {
+      "color": 4287131740,
+      "description": "",
+      "group": true,
+      "height": 876,
+      "id": "89f2f72b-c92f-4f0e-a35f-d874331d1624",
+      "members": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "title": "グループ",
+      "width": 864,
+      "x": 0,
+      "y": -56
+    }
+  ],
+  "graphId": "032ed419-5d6d-4de2-af98-44c8d01bb561",
+  "name": "CG2_BlurHorizontal",
+  "nodes": [
+    {
+      "id": 4,
+      "inputs": {
+        "Color": {
+          "node": 10,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Output",
+      "name": "Output",
+      "propertyId": "legacy-node-4",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "PostOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 128
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ScreenUV5",
+      "name": "ScreenUV5",
+      "propertyId": "f91f0206-4012-48af-96ef-cc69de9d8edf",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ScreenUV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "TexelSize6",
+      "name": "TexelSize6",
+      "propertyId": "436a6018-ec59-4c0a-8898-cdbe03b9ba00",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "TexelSize",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float7",
+      "name": "ぼかし幅（ピクセル）",
+      "propertyId": "80ad97b2-09da-4f0a-8eea-942d7d7ce904",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          3,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "1ピクセルの幅を使って解像度に依存しないぼかし幅を指定します。",
+        "displayName": "",
+        "exposed": true,
+        "maximum": 64,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 8,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Vector28",
+      "name": "ぼかす方向",
+      "propertyId": "1243490d-fc8e-44c6-a2ca-67d2edfa5bab",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Vector2",
+      "ui": {
+        "category": "",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "",
+        "displayName": "",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 9,
+      "inputs": {
+        "A": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 8,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Multiply9",
+      "name": "Multiply9",
+      "propertyId": "80908c9c-660d-44af-a7db-f99f86cd799c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Multiply",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "function": {
+        "code": "float4 sum=0; const float w[5]={.0625,.25,.375,.25,.0625}; [unroll] for(int i=0;i<5;++i){float2 uv=UV+Step*Radius*(i-2); sum+=w[i]*gTexture.SampleLevel(gSampler,GraphSceneUV(uv,gGraphView),0);} return sum;",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "1ピクセルの移動",
+            "name": "Step",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "半径",
+            "name": "Radius",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 10,
+      "inputs": {
+        "Radius": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "Step": {
+          "node": 9,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 5,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL10",
+      "name": "CustomHLSL10",
+      "propertyId": "f8a10066-619e-471a-bc6e-e430f9b1eae5",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": true,
+    "domain": 2,
+    "postScope": 0,
+    "twoSided": false
+  },
+  "version": 6
+}

@@ -2,7 +2,10 @@
 
 #include "CommonTypes.h"
 #include "Model.h"
+#include "AnimationPlayer.h"
 #include "RendererComponent.h"
+#include "MaterialAsset.h"
+#include <map>
 
 #include <memory>
 #include <string>
@@ -25,14 +28,21 @@ public:
     ModelRendererComponent(const ModelRendererComponent&) = delete;
     ModelRendererComponent& operator=(const ModelRendererComponent&) = delete;
 
+    bool HasVertexDeformation() const;
+    bool HasRayTracingUnsupportedMaterial() const;
+    int GetRenderOrder() const override;
     void Render() override;
     void RenderShadow(const Matrix4x4& lightViewProjection) override;
     void RenderOutline();
     void Update(float deltaTime) override;
 
+    const ModelPose* GetRenderPose() const {
+        return hasAnimationPose_ ? &animationPose_ : nullptr;
+    }
     Model* GetModel() const { return model_.get(); }
     const std::shared_ptr<Model>& GetSharedModel() const { return model_; }
     const std::string& GetModelGuid() const { return modelGuid_; }
+    void SynchronizeModelImport();
     void SetModel(std::shared_ptr<Model> model, std::string modelGuid = {});
 
     int GetFallbackTextureHandle() const { return fallbackTextureHandle_; }
@@ -91,6 +101,28 @@ public:
         std::shared_ptr<Material> material);
     void ClearShaderMaterial(uint32_t materialIndex);
 
+    std::shared_ptr<Material> GetAuthoredShaderMaterial(uint32_t slot) const;
+    std::shared_ptr<Material> EnsureRuntimeMaterial(uint32_t slot, std::string& error);
+    void SetRuntimeMaterial(uint32_t slot, std::shared_ptr<Material> value);
+    bool ResetRuntimeMaterial(uint32_t slot);
+    void ClearRuntimeMaterial(uint32_t slot);
+    bool SetRuntimeParameter(uint32_t slot, const std::string& id,
+                             const ShaderParameterValue& value, std::string& error);
+    bool SetRuntimeImage(uint32_t slot, const std::string& id, const std::string& guid, bool srgb,
+                         std::string& error);
+    bool ResetRuntimeParameter(uint32_t slot, const std::string& id, std::string& error);
+    enum class TweenStatus {
+        Running,
+        Completed,
+        Cancelled
+    };
+    uint64_t TweenMaterial(uint32_t slot, const std::string& id, const ShaderParameterValue& from,
+                           const ShaderParameterValue& to, float duration, int easing,
+                           std::string& error);
+    TweenStatus MaterialTweenStatus(uint64_t id) const;
+    void CancelMaterialTween(uint64_t request);
+    void CancelMaterialTweens(uint32_t slot, const std::string& id = {});
+    void TickMaterialTweens(float delta);
     Vector4& GetColor() { return color_; }
     const Vector4& GetColor() const { return color_; }
     void SetColor(const Vector4& color) { color_ = color; }
@@ -110,26 +142,83 @@ public:
 
     bool PlayAnimation(uint32_t animationIndex, bool restart = true);
     bool PlayAnimation(const std::string& animationName, bool restart = true);
-    void PauseAnimation() { animationPlaying_ = false; }
-    void ResumeAnimation();
+    bool CrossFade(const std::string& clip, const AnimationPlayOptions& options,
+                   std::string& error);
+    bool CrossFade(const std::string& clip, std::string& error) {
+        AnimationPlayOptions o;
+        o.blendSeconds = initialAnimation_.blendSeconds;
+        o.speed = initialAnimation_.speed;
+        o.loop = initialAnimation_.loop;
+        return CrossFade(clip, o, error);
+    }
+    bool BlendAnimation1D(const std::vector<AnimationBlendSample>& samples, float parameter,
+                          const AnimationPlayOptions& options, std::string& error);
+    void PauseAnimation() {
+        animation_.Pause();
+    }
+    void ResumeAnimation() {
+        animation_.Resume();
+    }
     void StopAnimation();
-    void SetAnimationTime(float timeSeconds);
-    uint32_t GetCurrentAnimationIndex() const { return animationIndex_; }
-    const std::string& GetCurrentAnimationName() const;
-    float GetAnimationTime() const { return animationTimeSeconds_; }
-    float GetCurrentAnimationDuration() const;
-    bool IsAnimationPlaying() const { return animationPlaying_; }
-    bool IsAnimationLooping() const { return animationLooping_; }
-    void SetAnimationLooping(bool looping) { animationLooping_ = looping; }
-    float GetAnimationPlaybackSpeed() const { return animationPlaybackSpeed_; }
-    void SetAnimationPlaybackSpeed(float speed);
+    void SetAnimationTime(float seconds);
+    uint32_t GetCurrentAnimationIndex() const {
+        return animation_.ClipIndex();
+    }
+    const std::string& GetCurrentAnimationName() const {
+        return animation_.ClipName();
+    }
+    float GetAnimationTime() const {
+        return animation_.Time();
+    }
+    float GetCurrentAnimationDuration() const {
+        return animation_.Duration();
+    }
+    bool IsAnimationPlaying() const {
+        return animation_.Playing();
+    }
+    bool IsAnimationLooping() const {
+        return animation_.Looping();
+    }
+    void SetAnimationLooping(bool loop) {
+        animation_.SetLoop(loop);
+    }
+    float GetAnimationPlaybackSpeed() const {
+        return animation_.Speed();
+    }
+    void SetAnimationPlaybackSpeed(float speed) {
+        animation_.SetSpeed(speed);
+    }
+    const AnimationPlayer& GetAnimationPlayer() const {
+        return animation_;
+    }
+    uint64_t GetAnimationRequestId() const {
+        return animation_.RequestId();
+    }
+    const AnimationInitialSettings& GetAnimationInitialSettings() const {
+        return initialAnimation_;
+    }
+    bool SetAnimationInitialSettings(const AnimationInitialSettings& settings, std::string& error,
+                                     bool apply = true);
+    const std::string& GetAnimationError() const {
+        return animationError_;
+    }
+    void PreviewAnimation(float seconds);
+    bool animationPreviewPlaying = false;
+    AnimationPlayOptions animationPreviewOptions;
+    std::string animationPreviewClip;
+    std::vector<AnimationBlendSample> animationPreviewSamples{{"Idle", 0}, {"Walk", 2}, {"Run", 5}};
+    float animationPreviewParameter = 0;
 
-private:
+  private:
+    const std::vector<std::shared_ptr<Material>>& EffectiveMaterials() const;
+    mutable std::vector<std::shared_ptr<Material>> effectiveMaterials_;
+    mutable bool effectiveMaterialsDirty_ = true;
     void ResetMaterialOverrides();
     void ResetAnimationState();
     void EvaluateCurrentAnimation();
 
     // AssetManagerのキャッシュを複数GameObjectで共有する。
+    uint64_t modelImportRevision_ = 0;
     std::shared_ptr<Model> model_;
     std::string modelGuid_;
     int fallbackTextureHandle_ = -1;
@@ -143,7 +232,19 @@ private:
     std::vector<uint8_t> materialPbrOverrideEnabled_;
     std::vector<UVTransform> materialUVTransforms_;
     std::vector<uint8_t> materialUVTransformEnabled_;
-    std::vector<std::shared_ptr<Material>> shaderMaterials_;
+    std::vector<std::shared_ptr<Material>> shaderMaterials_, runtimeMaterials_;
+    std::vector<uint8_t> runtimeMaterialSuppressed_;
+    struct MaterialTween {
+        uint64_t request = 0;
+        uint32_t slot = 0;
+        std::string id;
+        ShaderParameterValue from, to;
+        float duration = 0, elapsed = 0;
+        int easing = 0;
+    };
+    std::vector<MaterialTween> materialTweens_;
+    std::map<uint64_t, TweenStatus> materialTweenResults_;
+    uint64_t nextMaterialTween_ = 1;
     Vector4 color_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     UVTransform uvTransform_ = {
         { 1.0f, 1.0f }, 0.0f, { 0.0f, 0.0f }
@@ -151,10 +252,8 @@ private:
     bool enableLighting_ = true;
     bool frustumCullingEnabled_ = true;
     ModelPose animationPose_;
-    uint32_t animationIndex_ = 0;
-    float animationTimeSeconds_ = 0.0f;
-    float animationPlaybackSpeed_ = 1.0f;
-    bool animationPlaying_ = false;
-    bool animationLooping_ = true;
+    AnimationPlayer animation_;
+    AnimationInitialSettings initialAnimation_;
+    std::string animationError_;
     bool hasAnimationPose_ = false;
 };

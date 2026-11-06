@@ -1,6 +1,8 @@
 #include "Editor.h"
+#include "EditorCommands.h"
 
 #include "CameraComponent.h"
+#include "DebugCamera.h"
 #include "ColliderComponent.h"
 #include "Component.h"
 #include "GameObject.h"
@@ -20,6 +22,7 @@
 #include "SpriteRendererComponent.h"
 #include "TransformComponent.h"
 #include "VisualScriptComponent.h"
+#include "UIElementComponent.h"
 
 #include <algorithm>
 #include <cstring>
@@ -49,11 +52,40 @@ void Editor::DrawHierarchy(Scene& scene) {
     ImGui::SameLine();
     ImGui::TextDisabled("Ctrl+Z / Ctrl+Y");
     ImGui::Separator();
+    bool hierarchyOrder = scene.UsesHierarchyDrawOrder();
+    ImGui::BeginDisabled(isPlaying_ || scene.HasPendingDebugFrame());
+    if (ImGui::Checkbox("一覧の上を手前に描画###HierarchyDrawOrder", &hierarchyOrder)) {
+        std::string snapshot;
+        if (CaptureSceneSnapshot(scene, snapshot)) {
+            scene.SetHierarchyDrawOrder(hierarchyOrder);
+            CommitHistory(scene, "ヒエラルキーの描画順を変更", std::move(snapshot),
+                          selectedGameObjectId_);
+        }
+    }
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip(
+            "UI・画像・半透明の各描画段階で適用します。親の背景は子の奥、不透明3Dは奥行きで前後を決めます。OFFでは従来の数値順です。");
+    ImGui::TextDisabled("行の上端/下端へドラッグで並べ替え、中央で子へ移動");
 
     // よく使う操作は上部ボタンから、同じ操作は右クリックメニューからも実行できる。
     if (ImGui::Button("＋ 作成###CreateRoot")) {
         hierarchyAction_ = { HierarchyActionType::CreateRoot, 0, 0 };
     }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(isPlaying_);
+    if (ImGui::Button("ライトを作成###CreateLight"))
+        ImGui::OpenPopup("CreateLightMenu");
+    if (ImGui::BeginPopup("CreateLightMenu")) {
+        if (ImGui::MenuItem("平行光源###CreateDirectionalLight"))
+            hierarchyAction_ = {HierarchyActionType::CreateDirectionalLight, 0, 0};
+        if (ImGui::MenuItem("点光源###CreatePointLight"))
+            hierarchyAction_ = {HierarchyActionType::CreatePointLight, 0, 0};
+        if (ImGui::MenuItem("スポットライト###CreateSpotLight"))
+            hierarchyAction_ = {HierarchyActionType::CreateSpotLight, 0, 0};
+        ImGui::EndPopup();
+    }
+    ImGui::EndDisabled();
     ImGui::SameLine();
     const bool hasSelection =
         scene.FindGameObject(selectedGameObjectId_) != nullptr;
@@ -73,21 +105,26 @@ void Editor::DrawHierarchy(Scene& scene) {
 
     // Unityに近いF2・Ctrl+D・Deleteのショートカットも用意する。
     // InputText編集中にGameObjectを消さないよう、ItemがActiveな間は受け付けない。
-    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+    if (!scene.HasPendingDebugFrame() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
         !ImGui::IsAnyItemActive() && hasSelection) {
-        if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) {
+        const bool moveUp = EditorCommands::Pressed("hierarchy.moveUp");
+        if (!isPlaying_ && (moveUp || EditorCommands::Pressed("hierarchy.moveDown"))) {
+            hierarchyAction_ = {moveUp
+                                    ? HierarchyActionType::MoveUp
+                                    : HierarchyActionType::MoveDown,
+                                selectedGameObjectId_, 0};
+        } else if (EditorCommands::Pressed("hierarchy.rename")) {
             if (GameObject* selected =
                 scene.FindGameObject(selectedGameObjectId_)) {
                 BeginHierarchyRename(*selected);
             }
-        } else if (ImGui::GetIO().KeyCtrl &&
-            ImGui::IsKeyPressed(ImGuiKey_D, false)) {
+        } else if (EditorCommands::Pressed("hierarchy.duplicate")) {
             hierarchyAction_ = {
                 HierarchyActionType::Duplicate,
                 selectedGameObjectId_,
                 0
             };
-        } else if (ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+        } else if (EditorCommands::Pressed("hierarchy.delete")) {
             hierarchyAction_ = {
                 HierarchyActionType::Delete,
                 selectedGameObjectId_,
@@ -113,29 +150,27 @@ void Editor::DrawHierarchy(Scene& scene) {
 }
 
 void Editor::DrawSceneFileControls(Scene& scene) {
+    if(prefabDocuments_.IsOpen()){DrawPrefabDocumentBar(scene);return;}
     // Play中のScene保存は実行時変更をファイルへ残してしまうため無効にする。
     ImGui::BeginDisabled(isPlaying_);
     ImGui::InputText(
         "シーンファイル###SceneFile", scenePath_.data(), scenePath_.size());
 
-    const bool controlPressed = ImGui::GetIO().KeyCtrl;
-    const bool directInputControlPressed = inputManager_ != nullptr &&
-        inputManager_->IsKeyPressed(VK_CONTROL);
+    // Ctrl+S belongs to the focused document, so saving a graph does not also save the scene.
+    const bool documentFocused = EditorCommands::IsDocumentScope(EditorCommands::Get().FocusScope());
     const bool saveButtonPressed = ImGui::Button("シーンを保存###SaveScene");
     const bool saveRequested = !isPlaying_ && (saveButtonPressed ||
-        (controlPressed && ImGui::IsKeyPressed(ImGuiKey_S, false)) ||
-        (directInputControlPressed &&
-            inputManager_->IsKeyTriggered('S')));
+        (!documentFocused && EditorCommands::Pressed("file.save")));
     if (saveRequested) {
-        sceneSerializer_.Save(scene, scenePath_.data(), sceneMessage_);
+        if (compositionEnabled_) { SaveCompositionScene(scene,false); sceneMessage_=lastMessage_; }
+        else { sceneSerializer_.Save(scene, scenePath_.data(), sceneMessage_); }
     }
     ImGui::SameLine();
     const bool loadButtonPressed = ImGui::Button("シーンを読み込む###LoadScene");
     const bool loadRequested = !isPlaying_ && (loadButtonPressed ||
-        (controlPressed && ImGui::IsKeyPressed(ImGuiKey_O, false)) ||
-        (directInputControlPressed &&
-            inputManager_->IsKeyTriggered('O')));
-    if (loadRequested) {
+        EditorCommands::Pressed("file.open"));
+    if (loadRequested && compositionEnabled_) { RequestOpenScene(scenePath_.data()); sceneMessage_=lastMessage_; }
+    if (loadRequested && !compositionEnabled_) {
         if (sceneSerializer_.Load(
             scene, scenePath_.data(), sceneMessage_)) {
             // 別Sceneの履歴を現在Sceneへ適用しないよう、読み込み成功時に履歴を初期化する。
@@ -148,7 +183,10 @@ void Editor::DrawSceneFileControls(Scene& scene) {
         }
     }
     ImGui::SameLine();
-    ImGui::TextDisabled("Ctrl+S / Ctrl+O");
+    {
+        const auto& commands = EditorCommands::Get().Commands();
+        ImGui::TextDisabled("%s / %s", commands.KeyText("file.save").c_str(), commands.KeyText("file.open").c_str());
+    }
     ImGui::EndDisabled();
 
     if (isPlaying_) {
@@ -196,6 +234,7 @@ void Editor::DrawHierarchyNode(Scene& scene, GameObject& gameObject) {
     // 右クリックしたGameObjectを操作対象として選択する。
     if (ImGui::BeginPopupContextItem("HierarchyItemContext")) {
         selectedGameObjectId_ = gameObject.GetId();
+        if(const auto* prefab=gameObject.GetComponent<PrefabInstanceComponent>();prefab&&!prefabDocuments_.IsOpen())if(ImGui::MenuItem("Prefabを編集###HierarchyOpenPrefab"))RequestOpenPrefab(prefab->GetPrefabGuid());
         if (ImGui::MenuItem("空の子を作成###CreateEmptyChild")) {
             hierarchyAction_ = {
                 HierarchyActionType::CreateChild, gameObject.GetId(), 0
@@ -217,6 +256,17 @@ void Editor::DrawHierarchyNode(Scene& scene, GameObject& gameObject) {
             };
         }
         ImGui::Separator();
+        ImGui::BeginDisabled(isPlaying_ || scene.HasPendingDebugFrame());
+        if (ImGui::MenuItem("一番手前へ###MoveFirst"))
+            hierarchyAction_ = {HierarchyActionType::MoveFirst, gameObject.GetId(), 0};
+        if (ImGui::MenuItem("1つ手前へ###MoveUp", "Alt+↑"))
+            hierarchyAction_ = {HierarchyActionType::MoveUp, gameObject.GetId(), 0};
+        if (ImGui::MenuItem("1つ奥へ###MoveDown", "Alt+↓"))
+            hierarchyAction_ = {HierarchyActionType::MoveDown, gameObject.GetId(), 0};
+        if (ImGui::MenuItem("一番奥へ###MoveLast"))
+            hierarchyAction_ = {HierarchyActionType::MoveLast, gameObject.GetId(), 0};
+        ImGui::EndDisabled();
+        ImGui::Separator();
         if (ImGui::MenuItem("削除###Delete", "Delete")) {
             hierarchyAction_ = {
                 HierarchyActionType::Delete, gameObject.GetId(), 0
@@ -234,20 +284,40 @@ void Editor::DrawHierarchyNode(Scene& scene, GameObject& gameObject) {
         ImGui::EndDragDropSource();
     }
     if (ImGui::BeginDragDropTarget()) {
-        if (const ImGuiPayload* payload =
-            ImGui::AcceptDragDropPayload("CG2_GAMEOBJECT_ID")) {
-            if (payload->IsDelivery() &&
-                payload->DataSize == sizeof(GameObject::Id)) {
-                GameObject::Id draggedId = 0;
-                std::memcpy(
-                    &draggedId, payload->Data, sizeof(draggedId));
-                hierarchyAction_ = {
-                    HierarchyActionType::Reparent,
-                    draggedId,
-                    gameObject.GetId()
-                };
+        if (const auto* payload = ImGui::AcceptDragDropPayload(
+                "CG2_GAMEOBJECT_ID", ImGuiDragDropFlags_AcceptBeforeDelivery |
+                                         ImGuiDragDropFlags_AcceptNoDrawDefaultRect)) {
+            if (payload->DataSize == sizeof(GameObject::Id)) {
+                GameObject::Id id = 0;
+                std::memcpy(&id, payload->Data, sizeof(id));
+                auto* source = scene.FindGameObject(id);
+                const auto min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
+                const float fraction = (ImGui::GetMousePos().y - min.y) / (max.y - min.y);
+                const auto placement = fraction < .3f   ? Scene::HierarchyPlacement::Before
+                                       : fraction > .7f ? Scene::HierarchyPlacement::After
+                                                        : Scene::HierarchyPlacement::LastChild;
+                std::string issue;
+                const bool valid =
+                    source && scene.CanMoveInHierarchy(*source, &gameObject, placement, issue);
+                const auto color = valid ? IM_COL32(95, 177, 240, 255) : IM_COL32(220, 85, 85, 255);
+                if (placement == Scene::HierarchyPlacement::LastChild)
+                    ImGui::GetWindowDrawList()->AddRect(min, max, color);
+                else {
+                    const float y = placement == Scene::HierarchyPlacement::Before ? min.y : max.y;
+                    ImGui::GetWindowDrawList()->AddLine({min.x, y}, {max.x, y}, color, 2);
+                }
+                if (!valid && !issue.empty())
+                    ImGui::SetTooltip("%s", issue.c_str());
+                if (valid && payload->IsDelivery())
+                    hierarchyAction_ = {placement == Scene::HierarchyPlacement::Before
+                                            ? HierarchyActionType::InsertBefore
+                                        : placement == Scene::HierarchyPlacement::After
+                                            ? HierarchyActionType::InsertAfter
+                                            : HierarchyActionType::Reparent,
+                                        id, gameObject.GetId()};
             }
         }
+        AcceptAssetCreationDrop(gameObject.GetId(),{},false);
         ImGui::EndDragDropTarget();
     }
 
@@ -289,6 +359,7 @@ void Editor::DrawHierarchyEmptyArea(Scene& /*scene*/) {
                 };
             }
         }
+        AcceptAssetCreationDrop(0,{},false);
         ImGui::EndDragDropTarget();
     }
 
@@ -297,6 +368,8 @@ void Editor::DrawHierarchyEmptyArea(Scene& /*scene*/) {
         if (ImGui::MenuItem("空のGameObjectを作成###CreateEmpty")) {
             hierarchyAction_ = { HierarchyActionType::CreateRoot, 0, 0 };
         }
+        if (ImGui::MenuItem("スポットライトを作成###CreateSpotLight", nullptr, false, !isPlaying_))
+            hierarchyAction_ = {HierarchyActionType::CreateSpotLight, 0, 0};
         ImGui::EndPopup();
     }
 }
@@ -353,6 +426,10 @@ void Editor::DrawHierarchyRenamePopup(Scene& scene) {
 }
 
 void Editor::ExecuteHierarchyAction(Scene& scene) {
+    if (isPlaying_ || scene.HasPendingDebugFrame()) {
+        hierarchyAction_ = {};
+        return;
+    }
     // 先に予約を空へ戻す。処理中に失敗しても翌フレームへ同じ操作を持ち越さない。
     const HierarchyAction action = hierarchyAction_;
     hierarchyAction_ = {};
@@ -379,6 +456,38 @@ void Editor::ExecuteHierarchyAction(Scene& scene) {
         CommitHistory(
             scene, "GameObjectを作成",
             std::move(beforeSnapshot), selectionBefore);
+        return;
+    }
+
+    case HierarchyActionType::CreateDirectionalLight:
+    case HierarchyActionType::CreatePointLight:
+    case HierarchyActionType::CreateSpotLight: {
+        if (isPlaying_)
+            return;
+        const bool spot = action.type == HierarchyActionType::CreateSpotLight;
+        const auto type = spot ? LightComponent::LightType::Spot
+                          : action.type == HierarchyActionType::CreateDirectionalLight
+                              ? LightComponent::LightType::Directional
+                              : LightComponent::LightType::Point;
+        auto& created = scene.CreateGameObject(spot ? "Spot Light"
+                                               : type == LightComponent::LightType::Point
+                                                   ? "Point Light"
+                                                   : "Directional Light");
+        Vector3 target{};
+        if (graphics_ && graphics_->GetEditorCamera())
+            target = graphics_->GetEditorCamera()->GetTarget();
+        created.GetTransform().SetLocalPosition(target + Vector3{0, 5, 0});
+        created.GetTransform().SetLocalRotation({1.57079632679f, 0, 0});
+        auto* light = created.AddComponent<LightComponent>(
+            graphics_ ? graphics_->GetLightingManager() : nullptr, type);
+        light->SetLightEnabled(true);
+        light->ApplyLight();
+        selectedGameObjectId_ = created.GetId();
+        lastMessage_ =
+            spot ? "スポットライトを作成しました。選択すると内側・外側の照射範囲を表示します。"
+                 : "ライトを作成しました。";
+        CommitHistory(scene, spot ? "スポットライトを作成" : "ライトを作成",
+                      std::move(beforeSnapshot), selectionBefore);
         return;
     }
 
@@ -422,6 +531,7 @@ void Editor::ExecuteHierarchyAction(Scene& scene) {
             return;
         }
 
+        duplicate->SetSiblingIndex(source->GetSiblingIndex());
         selectedGameObjectId_ = duplicate->GetId();
         lastMessage_ = skippedComponent
             ? "複製しました。カメラまたは未対応コンポーネントは除外されました。"
@@ -458,43 +568,53 @@ void Editor::ExecuteHierarchyAction(Scene& scene) {
         return;
     }
 
-    case HierarchyActionType::Reparent: {
-        GameObject* source = scene.FindGameObject(action.sourceId);
-        GameObject* newParent = scene.FindGameObject(action.targetId);
-        if (source == nullptr || newParent == nullptr) {
-            lastMessage_ = "親の変更に失敗しました: GameObjectが見つかりません。";
+    case HierarchyActionType::MoveFirst:
+    case HierarchyActionType::MoveUp:
+    case HierarchyActionType::MoveDown:
+    case HierarchyActionType::MoveLast: {
+        auto* source = scene.FindGameObject(action.sourceId);
+        if (!source || source->IsPendingDestroy())
             return;
-        }
-
-        // trueにより、親変更前のWorld Transformをできるだけ維持する。
-        if (!source->SetParent(newParent, true)) {
-            lastMessage_ =
-                "親を変更できません: 循環する親子関係は作成できません。";
+        size_t index = source->GetSiblingIndex(), count = 0;
+        if (source->GetParent())
+            count = source->GetParent()->GetChildren().size();
+        else
+            for (const auto& object : scene.GetGameObjects())
+                if (!object->GetParent())
+                    ++count;
+        const size_t to = action.type == HierarchyActionType::MoveFirst  ? 0
+                          : action.type == HierarchyActionType::MoveLast ? count - 1
+                          : action.type == HierarchyActionType::MoveUp
+                              ? (index ? index - 1 : 0)
+                              : (std::min)(index + 1, count - 1);
+        if (to == index)
             return;
-        }
+        source->SetSiblingIndex(to);
         selectedGameObjectId_ = source->GetId();
-        lastMessage_ = "親を変更しました。";
-        CommitHistory(
-            scene, "親を変更",
-            std::move(beforeSnapshot), selectionBefore);
+        lastMessage_ = "ヒエラルキーの並び順を変更しました。";
+        CommitHistory(scene, "ヒエラルキーを並べ替え", std::move(beforeSnapshot), selectionBefore);
         return;
     }
-
+    case HierarchyActionType::Reparent:
+    case HierarchyActionType::InsertBefore:
+    case HierarchyActionType::InsertAfter:
     case HierarchyActionType::Unparent: {
-        GameObject* source = scene.FindGameObject(action.sourceId);
-        if (source == nullptr) {
-            lastMessage_ = "親子関係の解除に失敗しました: GameObjectが見つかりません。";
+        auto* source = scene.FindGameObject(action.sourceId);
+        auto* target = scene.FindGameObject(action.targetId);
+        if (!source) {
+            lastMessage_ = "移動元が見つかりません。";
             return;
         }
-        if (!source->SetParent(nullptr, true)) {
-            lastMessage_ = "親子関係の解除に失敗しました。";
+        const auto placement =
+            action.type == HierarchyActionType::InsertBefore  ? Scene::HierarchyPlacement::Before
+            : action.type == HierarchyActionType::InsertAfter ? Scene::HierarchyPlacement::After
+            : action.type == HierarchyActionType::Unparent    ? Scene::HierarchyPlacement::LastRoot
+                                                           : Scene::HierarchyPlacement::LastChild;
+        if (!scene.MoveInHierarchy(*source, target, placement, lastMessage_))
             return;
-        }
         selectedGameObjectId_ = source->GetId();
-        lastMessage_ = "GameObjectをシーン直下へ移動しました。";
-        CommitHistory(
-            scene, "GameObjectの親子関係を解除",
-            std::move(beforeSnapshot), selectionBefore);
+        lastMessage_ = "ヒエラルキーの位置を変更しました。";
+        CommitHistory(scene, "ヒエラルキーを移動", std::move(beforeSnapshot), selectionBefore);
         return;
     }
     }
@@ -529,6 +649,7 @@ GameObject* Editor::DuplicateGameObjectHierarchy(
         : source.GetName();
     GameObject& duplicate = scene.CreateGameObject(duplicateName);
     duplicate.SetActive(source.IsActive());
+    duplicate.SetPrefabObjectId(source.GetPrefabObjectId());
     if (duplicateParent != nullptr) {
         duplicate.SetParent(duplicateParent);
     }
@@ -560,12 +681,13 @@ void Editor::CopyComponentsForDuplicate(
     const auto copyCommonState = [](
         const Component& sourceComponent,
         Component& destinationComponent) {
+        destinationComponent.SetPrefabComponentId(sourceComponent.GetPrefabComponentId());
         if (const auto* sourceRenderer =
             dynamic_cast<const RendererComponent*>(&sourceComponent)) {
             if (auto* destinationRenderer =
                 dynamic_cast<RendererComponent*>(&destinationComponent)) {
                 destinationRenderer->SetRenderOrder(
-                    sourceRenderer->GetRenderOrder());
+                    sourceRenderer->RendererComponent::GetRenderOrder());
                 destinationRenderer->SetBlendMode(
                     sourceRenderer->GetBlendMode());
             }
@@ -599,6 +721,9 @@ void Editor::CopyComponentsForDuplicate(
                 sourceRenderer->IsLightingEnabled());
             duplicate->SetFrustumCullingEnabled(
                 sourceRenderer->IsFrustumCullingEnabled());
+            std::string animationError;
+            duplicate->SetAnimationInitialSettings(sourceRenderer->GetAnimationInitialSettings(),
+                                                   animationError);
             if (duplicate->PlayAnimation(
                     sourceRenderer->GetCurrentAnimationIndex(), true)) {
                 duplicate->SetAnimationTime(
@@ -705,6 +830,8 @@ void Editor::CopyComponentsForDuplicate(
                                 break;
                             }
                         }
+                        for (const auto& [id, texture] : sourceShaderMaterial->TextureOverrides())
+                            materialCopy->SetTexture(id, texture.guid, texture.srgb);
                         duplicate->SetShaderMaterial(
                             materialIndex, std::move(materialCopy));
                     }
@@ -796,6 +923,11 @@ void Editor::CopyComponentsForDuplicate(
                 sourceCollider->GetColliderType());
             duplicate->SetCenterOffset(sourceCollider->GetCenterOffset());
             duplicate->SetRadius(sourceCollider->GetRadius());
+            duplicate->SetHeight(sourceCollider->GetHeight());
+            if (sourceCollider->GetColliderType() == ColliderComponent::ColliderType::Mesh) {
+                std::string error;
+                duplicate->SetMeshTriangles(sourceCollider->GetMeshTriangles(), error);
+            }
             duplicate->SetHalfExtents(sourceCollider->GetHalfExtents());
             duplicate->SetTrigger(sourceCollider->IsTrigger());
             duplicate->SetDebugDrawEnabled(
@@ -804,6 +936,9 @@ void Editor::CopyComponentsForDuplicate(
             continue;
         }
 
+        if(const auto* sourceUI=dynamic_cast<const UIElementComponent*>(component.get())) {
+            auto* duplicate=destination.AddComponent<UIElementComponent>();duplicate->RestoreState(sourceUI->CaptureState());copyCommonState(*sourceUI,*duplicate);continue;
+        }
         if (const auto* sourceBody =
             dynamic_cast<const RigidbodyComponent*>(component.get())) {
             auto* duplicate =
@@ -825,6 +960,9 @@ void Editor::CopyComponentsForDuplicate(
             auto* duplicate = destination.AddComponent<VisualScriptComponent>(
                 inputManager_, sourceScript->GetScriptPath());
             duplicate->GetGraph() = sourceScript->GetGraph();
+            duplicate->GetObjectReferences() = sourceScript->GetObjectReferences();
+            std::string parameterError;duplicate->RestoreParameterState(sourceScript->GetParameterState(),parameterError);
+            for (int id : sourceScript->GetBreakpoints()) { duplicate->SetBreakpoint(id, true); }
             copyCommonState(*sourceScript, *duplicate);
             continue;
         }

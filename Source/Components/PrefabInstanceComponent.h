@@ -16,6 +16,12 @@ public:
           autoUpdate_(autoUpdate) {
     }
 
+    const std::string& GetBaselineJson() const { return baselineJson_; }
+    const std::string& GetOverridesJson() const { return overridesJson_; }
+    const std::string& GetSourceRevision() const { return sourceRevision_; }
+    void SetTracking(std::string baseline,std::string overrides,std::string revision) {
+        baselineJson_=std::move(baseline);overridesJson_=std::move(overrides);sourceRevision_=std::move(revision);
+    }
     const std::string& GetPrefabGuid() const { return prefabGuid_; }
     void SetPrefabGuid(std::string prefabGuid) {
         prefabGuid_ = std::move(prefabGuid);
@@ -30,6 +36,7 @@ public:
     void MarkRuntimeSynchronized() { runtimeSynchronized_ = true; }
 
 private:
+    std::string baselineJson_, overridesJson_="[]", sourceRevision_;
     std::string prefabGuid_;
     bool autoUpdate_ = true;
     bool runtimeSynchronized_ = false;

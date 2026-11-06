@@ -1,4 +1,6 @@
 #include "Model.h"
+#include "ModelImport.h"
+#include "Source/Rendering/RenderDevice.h"
 
 #include "DebugCamera.h"
 #include "DirectXCommon.h"
@@ -525,7 +527,7 @@ bool Model::Initialize(
     ID3D12PipelineState* outlinePipelineState,
     ID3D12RootSignature* shadowRootSignature,
     ID3D12PipelineState* shadowPipelineState,
-    const std::string& modelFilePath) {
+    const std::string& modelFilePath, const ModelImportSettings* importSettings) {
     assert(dxCommon != nullptr);
     assert(debugCamera != nullptr);
     assert(lightingManager != nullptr);
@@ -554,7 +556,7 @@ bool Model::Initialize(
     std::vector<TextureVertexData> vertices;
     std::vector<uint32_t> indices;
     if (!LoadModelFile(
-            modelFilePath, vertices, indices, materialTexturePath_)) {
+            modelFilePath, vertices, indices, materialTexturePath_, importSettings)) {
         return false;
     }
 
@@ -612,7 +614,8 @@ bool Model::LoadModelFile(
     const std::string& filePath,
     std::vector<TextureVertexData>& vertices,
     std::vector<uint32_t>& indices,
-    std::string& materialTexturePath) {
+    std::string& materialTexturePath,
+    const ModelImportSettings* importSettings) {
 #if 0
     const std::filesystem::path objPath = MakePathFromUtf8(filePath).lexically_normal();
     std::ifstream file{ objPath };
@@ -852,8 +855,21 @@ bool Model::LoadModelFile(
     embeddedTextures_.clear();
     materialTexturePath.clear();
 
+    ModelImportSettings settings;
+    if (importSettings) settings = *importSettings;
+    else if (!ModelImportService::LoadSettings(filePath, settings, lastError_)) return false;
+    if (!settings.Validate(lastError_)) return false;
+    auto extension = MakeUtf8FromPath(MakePathFromUtf8(filePath).extension());
+    std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (extension == ".fbx" && !ModelImportService::FbxAvailable()) {
+        lastError_ = "FBXインポーターがありません。Tools/Team/Setup.ps1でAssimpを再ビルドしてください。";
+        return false;
+    }
+    sourcePath_ = filePath;
+    lastError_.clear();
     Assimp::Importer importer;
-    constexpr unsigned int kImportFlags =
+    const unsigned int extraFlags = ModelImportService::Configure(importer, filePath, settings);
+    const unsigned int kImportFlags = extraFlags |
         aiProcess_Triangulate |
         aiProcess_JoinIdenticalVertices |
         aiProcess_GenSmoothNormals |
@@ -863,6 +879,10 @@ bool Model::LoadModelFile(
         aiProcess_ConvertToLeftHanded |
         aiProcess_ValidateDataStructure;
     const aiScene* scene = importer.ReadFile(filePath, kImportFlags);
+    if (scene && scene->mRootNode && scene->mNumMeshes == 0 && scene->mNumAnimations > 0) {
+        lastError_ = "アニメーション専用FBXです。モデル・アニメーション設定で追加元に指定してください。";
+        return false;
+    }
     if (scene == nullptr || scene->mRootNode == nullptr ||
         (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0) {
         lastError_ = "Assimp failed to load model: " + filePath + "\n" +
@@ -905,9 +925,7 @@ bool Model::LoadModelFile(
         }
     }
 
-    const std::filesystem::path modelPath =
-        MakePathFromUtf8(filePath).lexically_normal();
-    const auto resolveTexturePath = [&modelPath, scene](
+    const auto resolveTexturePath = [this, &filePath, &settings, scene](
         const aiMaterial& source,
         aiTextureType textureType) -> std::string {
         if (source.GetTextureCount(textureType) == 0) {
@@ -921,12 +939,20 @@ bool Model::LoadModelFile(
         if (scene->GetEmbeddedTexture(importedPath.C_Str()) != nullptr) {
             return importedPath.C_Str();
         }
-        std::filesystem::path texturePath =
-            MakePathFromUtf8(importedPath.C_Str());
-        if (texturePath.is_relative()) {
-            texturePath = modelPath.parent_path() / texturePath;
+        aiString materialName;
+        source.Get(AI_MATKEY_NAME, materialName);
+        try {
+            return ModelImportService::ResolveTexture(
+                filePath, importedPath.C_Str(),
+                ModelImportService::TextureKey(materialName.length ? std::string(materialName.C_Str()) : [&] {
+                    for (unsigned i = 0; i < scene->mNumMaterials; ++i)
+                        if (scene->mMaterials[i] == &source) return "Material_" + std::to_string(i);
+                    return std::string("Material_0");
+                }(), static_cast<int>(textureType)), settings);
+        } catch (const std::exception& e) {
+            lastError_ = e.what();
+            return {};
         }
-        return MakeUtf8FromPath(texturePath.lexically_normal());
     };
 
     materials_.reserve(scene->mNumMaterials);
@@ -1301,6 +1327,8 @@ bool Model::LoadModelFile(
             break;
         }
     }
+    if (!lastError_.empty()) return false;
+    if (!ModelImportService::Finish(*this, *scene, settings, filePath, lastError_)) return false;
     lastError_.clear();
     return true;
 #endif
@@ -1315,48 +1343,60 @@ bool Model::LoadObjFile(
         filePath, vertices, indices, materialTexturePath);
 }
 
-bool Model::EvaluateAnimation(
-    uint32_t animationIndex,
-    float timeSeconds,
-    ModelPose& pose) const {
-    if (animationIndex >= animations_.size() || nodes_.empty()) {
+bool Model::SampleAnimationLocal(uint32_t index, float time, AnimationLocalPose& pose) const {
+    if (index >= animations_.size() || nodes_.empty() || !std::isfinite(time)) {
+        pose.nodes.clear();
+        return false;
+    }
+    const auto& clip = animations_[index];
+    time = (std::clamp)(time, 0.f, (std::max)(0.f, clip.durationSeconds)) + clip.sourceStartSeconds;
+    pose.nodes.resize(nodes_.size());
+    for (size_t i = 0; i < nodes_.size(); ++i)
+        pose.nodes[i] = {nodes_[i].bindTranslation, nodes_[i].bindScale, nodes_[i].bindRotation,
+                         true};
+    for (const auto& c : clip.channels) {
+        if (c.nodeIndex >= nodes_.size())
+            continue;
+        auto& p = pose.nodes[c.nodeIndex];
+        const auto& bind = nodes_[c.nodeIndex];
+        p.translation = SampleVectorKeys(c.positions, time, bind.bindTranslation);
+        p.scale = SampleVectorKeys(c.scales, time, bind.bindScale);
+        p.rotation = SampleQuaternionKeys(c.rotations, time, bind.bindRotation);
+        p.useBindMatrix = false;
+    }
+    return true;
+}
+bool Model::BuildAnimationPose(const AnimationLocalPose& local, ModelPose& pose) const {
+    if (local.nodes.size() != nodes_.size()) {
         pose.nodeModelTransforms.clear();
         return false;
     }
-
-    const ModelAnimationClip& clip = animations_[animationIndex];
-    const float sampleTime = (std::clamp)(
-        timeSeconds, 0.0f, (std::max)(clip.durationSeconds, 0.0f));
-    std::vector<Matrix4x4> localTransforms(nodes_.size());
-    for (size_t nodeIndex = 0; nodeIndex < nodes_.size(); ++nodeIndex) {
-        localTransforms[nodeIndex] = nodes_[nodeIndex].localTransform;
-    }
-    for (const ModelAnimationChannel& channel : clip.channels) {
-        if (channel.nodeIndex >= nodes_.size()) {
-            continue;
-        }
-        const ModelNode& node = nodes_[channel.nodeIndex];
-        const Vector3 translation = SampleVectorKeys(
-            channel.positions, sampleTime, node.bindTranslation);
-        const Vector3 scale = SampleVectorKeys(
-            channel.scales, sampleTime, node.bindScale);
-        const ModelNode::Quaternion rotation = SampleQuaternionKeys(
-            channel.rotations, sampleTime, node.bindRotation);
-        localTransforms[channel.nodeIndex] = Multiply(
-            Multiply(MakeScaleMatrix(scale), MakeQuaternionMatrix(rotation)),
-            MakeTranslateMatrix(translation));
-    }
-
     pose.nodeModelTransforms.resize(nodes_.size());
-    for (size_t nodeIndex = 0; nodeIndex < nodes_.size(); ++nodeIndex) {
-        const int32_t parentIndex = nodes_[nodeIndex].parentIndex;
-        pose.nodeModelTransforms[nodeIndex] = parentIndex >= 0
-            ? Multiply(
-                localTransforms[nodeIndex],
-                pose.nodeModelTransforms[static_cast<size_t>(parentIndex)])
-            : localTransforms[nodeIndex];
+    for (size_t i = 0; i < nodes_.size(); ++i) {
+        const auto& p = local.nodes[i];
+        auto matrix =
+            p.useBindMatrix
+                ? nodes_[i].localTransform
+                : Multiply(Multiply(MakeScaleMatrix(p.scale), MakeQuaternionMatrix(p.rotation)),
+                           MakeTranslateMatrix(p.translation));
+        const int parent = nodes_[i].parentIndex;
+        if (parent >= 0 && static_cast<size_t>(parent) >= i) {
+            pose.nodeModelTransforms.clear();
+            return false;
+        }
+        pose.nodeModelTransforms[i] =
+            parent >= 0 ? Multiply(matrix, pose.nodeModelTransforms[static_cast<size_t>(parent)])
+                        : Multiply(matrix, importTransform_);
     }
-    return true;
+    return !nodes_.empty();
+}
+bool Model::EvaluateAnimation(uint32_t index, float time, ModelPose& pose) const {
+    AnimationLocalPose local;
+    if (!SampleAnimationLocal(index, time, local)) {
+        pose.nodeModelTransforms.clear();
+        return false;
+    }
+    return BuildAnimationPose(local, pose);
 }
 
 void Model::CreateMeshResources(
@@ -1371,6 +1411,7 @@ void Model::CreateMeshResources(
     Vector3 minimumBounds = { maximum, maximum, maximum };
     Vector3 maximumBounds = { -maximum, -maximum, -maximum };
     hasBounds_ = false;
+    rayTracingTriangles_.clear();
     for (const ModelSubMesh& subMesh : subMeshes_) {
         for (uint32_t indexOffset = 0;
             indexOffset < subMesh.indexCount;
@@ -1388,6 +1429,8 @@ void Model::CreateMeshResources(
             const Vector3 position = Transform(
                 { source.x, source.y, source.z },
                 subMesh.nodeTransform);
+            if (bones_.empty() && animations_.empty())
+                rayTracingTriangles_.push_back(position);
             minimumBounds.x = (std::min)(minimumBounds.x, position.x);
             minimumBounds.y = (std::min)(minimumBounds.y, position.y);
             minimumBounds.z = (std::min)(minimumBounds.z, position.z);
@@ -1521,6 +1564,9 @@ void Model::Draw(
     commandList->SetGraphicsRootSignature(rootSignature_.Get());
     ID3D12PipelineState* selectedPipelineState =
         pipelineStates_[GetBlendModeIndex(blendMode)].Get();
+    if (!isSkySphere_ && Rendering::CurrentDrawPipelines().objects[GetBlendModeIndex(blendMode)])
+        selectedPipelineState =
+            Rendering::CurrentDrawPipelines().objects[GetBlendModeIndex(blendMode)];
     commandList->SetPipelineState(selectedPipelineState);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
@@ -1539,6 +1585,7 @@ void Model::Draw(
         6, textureManager_->GetSrvHandleGPU(environmentTextureHandle));
     commandList->SetGraphicsRootDescriptorTable(
         7, textureManager_->GetPointShadowSrvHandleGPU());
+    commandList->SetGraphicsRootDescriptorTable(11, textureManager_->GetSpotShadowSrvGPU());
 
     // usemtlで分割したSubMeshごとに、MTL定数とmap_Kdを切り替えて描画する。
     for (size_t subMeshIndex = 0;
@@ -1650,6 +1697,7 @@ void Model::Draw(
             ? shaderMaterials[subMesh.materialIndex].get()
             : nullptr;
         if (shaderMaterial != nullptr) {
+            shaderMaterial->BindGraph(dxCommon_, textureManager_, subMeshTextureHandle);
             shaderMaterial->WriteParameterBuffer(
                 customParameterAllocation.cpuAddress,
                 ShaderManager::kMaterialParameterBufferSize);
@@ -1788,10 +1836,8 @@ void Model::DrawOutline(
     }
 }
 
-void Model::DrawShadow(
-    const Matrix4x4& worldMatrix,
-    const Matrix4x4& lightViewProjection,
-    const ModelPose* pose) {
+void Model::DrawShadow(const Matrix4x4& worldMatrix, const Matrix4x4& lightViewProjection,
+                       const ModelPose* pose, const ShadowMaterialContext* context) {
     assert(dxCommon_ != nullptr);
     assert(shadowRootSignature_ != nullptr);
     assert(shadowPipelineState_ != nullptr);
@@ -1801,12 +1847,38 @@ void Model::DrawShadow(
     }
 
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
-    commandList->SetGraphicsRootSignature(shadowRootSignature_.Get());
-    commandList->SetPipelineState(shadowPipelineState_.Get());
+    commandList->SetGraphicsRootSignature(Rendering::CurrentDrawPipelines().shadowRoot
+                                              ? Rendering::CurrentDrawPipelines().shadowRoot
+                                              : shadowRootSignature_.Get());
+    commandList->SetPipelineState(Rendering::CurrentDrawPipelines().shadow
+                                      ? Rendering::CurrentDrawPipelines().shadow
+                                      : shadowPipelineState_.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
     commandList->IASetIndexBuffer(&indexBufferView_);
     for (const ModelSubMesh& subMesh : subMeshes_) {
+        Material* graphMaterial =
+            context && context->materials && subMesh.materialIndex < context->materials->size()
+                ? (*context->materials)[subMesh.materialIndex].get()
+                : nullptr;
+        if (graphMaterial && graphMaterial->Metadata().graph &&
+            graphMaterial->Metadata().renderOrder >= 100)
+            continue;
+        auto* graphShadow = graphMaterial ? graphMaterial->ShadowPipeline() : nullptr;
+        const bool custom = graphShadow != nullptr;
+        commandList->SetGraphicsRootSignature(
+            custom ? rootSignature_.Get()
+                   : (Rendering::CurrentDrawPipelines().shadowRoot
+                          ? Rendering::CurrentDrawPipelines().shadowRoot
+                          : shadowRootSignature_.Get()));
+        commandList->SetPipelineState(custom ? graphShadow
+                                             : (Rendering::CurrentDrawPipelines().shadow
+                                                    ? Rendering::CurrentDrawPipelines().shadow
+                                                    : shadowPipelineState_.Get()));
+        if (custom) {
+            ID3D12DescriptorHeap* heaps[]{textureManager_->GetSrvHeap()};
+            commandList->SetDescriptorHeaps(1, heaps);
+        }
         const bool hasPose = pose != nullptr &&
             pose->nodeModelTransforms.size() == nodes_.size();
         const Matrix4x4& nodeTransform = hasPose
@@ -1817,8 +1889,43 @@ void Model::DrawShadow(
             dxCommon_->AllocateDynamicBuffer(sizeof(Matrix4x4));
         *static_cast<Matrix4x4*>(shadowTransformAllocation.cpuAddress) =
             Multiply(subMeshWorld, lightViewProjection);
-        commandList->SetGraphicsRootConstantBufferView(
-            0, shadowTransformAllocation.gpuAddress);
+        if (custom) {
+            auto transform = dxCommon_->AllocateDynamicBuffer(sizeof(TransformationMatrix));
+            auto* tr = static_cast<TransformationMatrix*>(transform.cpuAddress);
+            tr->WVP = Multiply(subMeshWorld, lightViewProjection);
+            tr->World = subMeshWorld;
+            tr->WorldInverseTranspose = Transpose(Inverse(subMeshWorld));
+            commandList->SetGraphicsRootConstantBufferView(1, transform.gpuAddress);
+            const auto& source = materials_[subMesh.materialIndex];
+            auto material = dxCommon_->AllocateDynamicBuffer(sizeof(MaterialConstants));
+            auto* data = static_cast<MaterialConstants*>(material.cpuAddress);
+            *data = {};
+            data->color = {context->color.x * source.diffuseColor.r,
+                           context->color.y * source.diffuseColor.g,
+                           context->color.z * source.diffuseColor.b,
+                           context->color.w * source.diffuseColor.a * source.opacity};
+            const bool uvOverride = context->uvOverrides && context->uvEnabled &&
+                                    subMesh.materialIndex < context->uvEnabled->size() &&
+                                    (*context->uvEnabled)[subMesh.materialIndex] &&
+                                    subMesh.materialIndex < context->uvOverrides->size();
+            data->uvTransform = MakeUVTransformMatrix(
+                uvOverride ? (*context->uvOverrides)[subMesh.materialIndex] : context->uv);
+            data->metallic = source.metallic;
+            data->roughness = source.roughness;
+            commandList->SetGraphicsRootConstantBufferView(0, material.gpuAddress);
+            auto parameters = dxCommon_->AllocateDynamicBuffer(256);
+            graphMaterial->WriteParameterBuffer(parameters.cpuAddress, 256);
+            commandList->SetGraphicsRootConstantBufferView(8, parameters.gpuAddress);
+            int texture = context->textures && subMesh.materialIndex < context->textures->size()
+                              ? (*context->textures)[subMesh.materialIndex]
+                              : -1;
+            if (texture < 0)
+                texture = source.textureHandle >= 0 ? source.textureHandle : context->fallback;
+            commandList->SetGraphicsRootDescriptorTable(2,
+                                                        textureManager_->GetSrvHandleGPU(texture));
+            graphMaterial->BindGraph(dxCommon_, textureManager_, texture);
+        } else
+            commandList->SetGraphicsRootConstantBufferView(0, shadowTransformAllocation.gpuAddress);
         const DynamicBufferAllocation skinningAllocation =
             dxCommon_->AllocateDynamicBuffer(sizeof(SkinningConstants));
         auto* skinning = static_cast<SkinningConstants*>(
@@ -1841,8 +1948,8 @@ void Model::DrawShadow(
                     inverseMeshTransform);
             }
         }
-        commandList->SetGraphicsRootConstantBufferView(
-            1, skinningAllocation.gpuAddress);
+        commandList->SetGraphicsRootConstantBufferView(custom ? 10 : 1,
+                                                       skinningAllocation.gpuAddress);
         commandList->DrawIndexedInstanced(
             subMesh.indexCount,
             1,

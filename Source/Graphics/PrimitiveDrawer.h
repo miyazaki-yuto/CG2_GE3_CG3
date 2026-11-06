@@ -49,13 +49,18 @@ public:
         const Vector4& color,
         int textureHandle,
         const UVTransform& uvTransform,
-        BlendMode blendMode);
+        BlendMode blendMode, bool lightingEnabled = true);
+    // One draw for a small triangle mesh (used by capsule debug shapes).
+    void DrawTriangleBatch(const TextureVertexData* vertices, uint32_t vertexCount,
+                           const Matrix4x4& worldMatrix, const Vector4& color, int textureHandle,
+                           const UVTransform& uvTransform, BlendMode blendMode,
+                           bool lightingEnabled = true);
     void DrawSphere(
         const Matrix4x4& worldMatrix,
         const Vector4& color,
         int textureHandle,
         const UVTransform& uvTransform,
-        BlendMode blendMode);
+        BlendMode blendMode, bool lightingEnabled = true);
     void DrawTriangleShadow(
         const TextureVertexData* vertices,
         const Matrix4x4& worldMatrix,

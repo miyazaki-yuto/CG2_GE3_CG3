@@ -1,4 +1,5 @@
 #include "Graphics.h"
+#include "TeamWorkspace.h"
 
 #include "DX12Utility.h"
 #include "DebugCamera.h"
@@ -10,6 +11,7 @@
 #include "PrimitiveDrawer.h"
 #include "ShaderManager.h"
 #include "Sprite.h"
+#include "Scene.h"
 #include "TextureManager.h"
 
 #include <algorithm>
@@ -22,6 +24,7 @@
 #pragma comment(lib, "dxgi.lib")
 
 #ifdef USE_IMGUI
+#include "EditorTheme.h"
 #include "externals/imgui/imgui.h"
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
@@ -206,6 +209,7 @@ void Graphics::Initialize(
     lightingManager_->Initialize(dxCommon_);
     CreateRenderers(static_cast<uint32_t>(width), static_cast<uint32_t>(height));
     CreateEditorViewportRenderTarget(windowWidth_, windowHeight_);
+    InitializeRenderFeatures();
     InitializeImGui(hWnd);
 
     DX12Utility::Log(logStream, "Complete Graphics initialization.");
@@ -218,10 +222,10 @@ void Graphics::CreateRootSignature(std::ofstream& logStream) {
     // [5]=t2 Normal Map, [6]=t3 Environment Map,
     // [7]=t4 Point Light Shadow Cube, [8]=b3 Custom Material Parameters,
     // [9]=t5 glTF Metallic-Roughness Map, [10]=b4 Skinning Palette
-    D3D12_ROOT_PARAMETER rootParameters[11]{};
+    D3D12_ROOT_PARAMETER rootParameters[16]{};
 
     rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     rootParameters[0].Descriptor.ShaderRegister = 0;
 
     rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -235,7 +239,7 @@ void Graphics::CreateRootSignature(std::ofstream& logStream) {
     textureRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
     rootParameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    rootParameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    rootParameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     rootParameters[2].DescriptorTable.pDescriptorRanges = &textureRange;
     rootParameters[2].DescriptorTable.NumDescriptorRanges = 1;
 
@@ -294,7 +298,7 @@ void Graphics::CreateRootSignature(std::ofstream& logStream) {
     rootParameters[7].DescriptorTable.NumDescriptorRanges = 1;
 
     rootParameters[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    rootParameters[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    rootParameters[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     rootParameters[8].Descriptor.ShaderRegister = 3;
 
     D3D12_DESCRIPTOR_RANGE metallicRoughnessRange{};
@@ -314,6 +318,28 @@ void Graphics::CreateRootSignature(std::ofstream& logStream) {
     rootParameters[10].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
     rootParameters[10].Descriptor.ShaderRegister = 4;
 
+    D3D12_DESCRIPTOR_RANGE featureRange{};
+    featureRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+    featureRange.NumDescriptors = 1;
+    featureRange.BaseShaderRegister = 6;
+    rootParameters[11].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParameters[11].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    rootParameters[11].DescriptorTable = {1, &featureRange};
+    rootParameters[12].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+    rootParameters[12].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    rootParameters[12].Constants = {5, 0, 12};
+    D3D12_DESCRIPTOR_RANGE graphTextures{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 8, 7, 0, 0};
+    rootParameters[13].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParameters[13].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    rootParameters[13].DescriptorTable = {1, &graphTextures};
+    D3D12_DESCRIPTOR_RANGE sceneColorRange{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 15, 0, 0};
+    D3D12_DESCRIPTOR_RANGE sceneDepthRange{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 16, 0, 0};
+    rootParameters[14].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParameters[14].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    rootParameters[14].DescriptorTable = {1, &sceneColorRange};
+    rootParameters[15].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParameters[15].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    rootParameters[15].DescriptorTable = {1, &sceneDepthRange};
     // HLSLのs0に対応する、テクスチャ用の固定サンプラー。
     D3D12_STATIC_SAMPLER_DESC staticSamplers[2]{};
     staticSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
@@ -323,7 +349,7 @@ void Graphics::CreateRootSignature(std::ofstream& logStream) {
     staticSamplers[0].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
     staticSamplers[0].MaxLOD = D3D12_FLOAT32_MAX;
     staticSamplers[0].ShaderRegister = 0;
-    staticSamplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    staticSamplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 
     staticSamplers[1].Filter =
         D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
@@ -623,9 +649,9 @@ void Graphics::CreateGraphicsPipelines(std::ofstream& logStream) {
         dxCommon_->GetDevice(),
         rootSignature_.Get(),
         pipelineDesc);
-    shaderManager_->LoadShaderDefinitions(
-        "Resources/Shaders",
-        logStream);
+    shaderManager_->LoadShaderDefinitions("Resources", logStream, false);
+    shaderManager_->LoadRegisteredMaterialShaders(logStream);
+    shaderManager_->WatchDirectory("Resources/Shaders");
 
     // 天球はカメラが球の内側にいる状態で見るため、表裏のどちらも描画可能にする。
     // また、天球が先に深度を書いてしまうと後から描く3Dモデルを隠すので、
@@ -668,6 +694,10 @@ void Graphics::CreateGraphicsPipelines(std::ofstream& logStream) {
             &spritePipelineDesc,
             IID_PPV_ARGS(&spritePipelineStates_[index]));
         assert(SUCCEEDED(hr));
+        auto uiDesc = spritePipelineDesc;
+        uiDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+        hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&uiDesc,IID_PPV_ARGS(&uiPipelineStates_[index]));
+        assert(SUCCEEDED(hr));
     }
 
     // HDR Scene Textureを表示用のsRGB Render Targetへ変換するFullscreen Pass。
@@ -706,6 +736,10 @@ void Graphics::CreateGraphicsPipelines(std::ofstream& logStream) {
         &tonePipelineDesc,
         IID_PPV_ARGS(&toneMappingPipelineState_));
     assert(SUCCEEDED(hr));
+
+#ifdef USE_IMGUI
+    CreateSceneGridPipeline(logStream);
+#endif
 
     D3D12_RASTERIZER_DESC shadowRasterizerDesc{};
     shadowRasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
@@ -764,6 +798,15 @@ void Graphics::CreateRenderers(uint32_t width, uint32_t height) {
         GetPipelineStatePointers(spritePipelineStates_),
         width,
         height);
+    uiSprite_ = std::make_unique<Sprite>();
+    uiSprite_->Initialize(
+        dxCommon_,
+        lightingManager_.get(),
+        textureManager_.get(),
+        rootSignature_.Get(),
+        GetPipelineStatePointers(uiPipelineStates_),
+        width,
+        height);
 
     particleDrawer_ = std::make_unique<ParticleDrawer>();
     particleDrawer_->Initialize(
@@ -781,13 +824,17 @@ void Graphics::BeginDraw() {
     }
     // バックバッファの遷移とクリアはDirectXCommonへ委譲する。
     dxCommon_->BeginDraw();
+    textureManager_->BeginFeatureFrame(dxCommon_->GetCurrentFrameIndex());
 
     // ライトのGPUアドレスを無効化し、この後のImGui編集を最初のDrawへ反映できるようにする。
     lightingManager_->BeginFrame();
+    if (renderPipeline_)
+        renderPipeline_->BeginFrame();
 
     // Drawの呼び出し順を内部スロット0から割り当て直す。
     primitiveDrawer_->BeginFrame();
     sprite_->BeginFrame();
+    uiSprite_->BeginFrame();
 
 #ifdef USE_IMGUI
     ImGui_ImplDX12_NewFrame();
@@ -1274,17 +1321,22 @@ void Graphics::BeginEditorViewportDraw(
         height, 1u, editorViewportTextureHeight_);
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
 
-    TransitionResource(
-        commandList,
-        sceneHdrTexture_.Get(),
-        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-        D3D12_RESOURCE_STATE_RENDER_TARGET);
+    if (!graphRecording_) {
+        textureManager_->SetSpotShadowSlot(0);
+        lightingManager_->SetSpotShadows(nullptr, nullptr, 0, 0, 0);
+    }
+    if (!graphRecording_)
+        TransitionResource(commandList, sceneHdrTexture_.Get(),
+                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
 
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle =
         sceneHdrRtvHeap_->GetCPUDescriptorHandleForHeapStart();
     D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = dxCommon_->GetDepthStencilView();
     commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
-    const float clearColor[] = { 0.035f, 0.04f, 0.05f, 1.0f };
+    const float clearColor[] = {materialPreviewDrawing_ ? materialPreviewBackground_.x : .035f,
+                                materialPreviewDrawing_ ? materialPreviewBackground_.y : .04f,
+                                materialPreviewDrawing_ ? materialPreviewBackground_.z : .05f, 1.f};
     commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
     commandList->ClearDepthStencilView(
         dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
@@ -1298,56 +1350,102 @@ void Graphics::BeginEditorViewportDraw(
     isEditorViewportDrawing_ = true;
 }
 
-void Graphics::EndEditorViewportDraw() {
-    if (!isEditorViewportDrawing_) {
-        throw std::logic_error("Editor Viewport draw was not started.");
-    }
-
-    ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
-    TransitionResource(
-        commandList,
-        sceneHdrTexture_.Get(),
-        D3D12_RESOURCE_STATE_RENDER_TARGET,
-        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    TransitionResource(
-        commandList,
-        dxCommon_->GetDepthBuffer(),
-        D3D12_RESOURCE_STATE_DEPTH_WRITE,
-        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+void Graphics::EndEditorViewportDraw(const Scene* uiScene, bool drawSceneGrid) {
+    if (!isEditorViewportDrawing_)
+        throw std::logic_error("Editor viewport draw was not started.");
+    if (!ExecuteRenderView(const_cast<Scene*>(uiScene), activeSceneRenderWidth_,
+                           activeSceneRenderHeight_, drawSceneGrid,
+                           Rendering::RenderView::Kind::Legacy, true))
+        throw std::runtime_error(renderPipeline_->LastError());
+}
 
 #ifdef USE_IMGUI
-    // EditorではTone Mapping済みのLDR TextureをImGui::Imageへ渡す。
-    TransitionResource(
-        commandList,
-        editorViewportTexture_.Get(),
-        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-        D3D12_RESOURCE_STATE_RENDER_TARGET);
-    D3D12_CPU_DESCRIPTOR_HANDLE editorRtvHandle =
-        editorViewportRtvHeap_->GetCPUDescriptorHandleForHeapStart();
-    commandList->OMSetRenderTargets(
-        1, &editorRtvHandle, FALSE, nullptr);
-    DrawToneMapping();
-    TransitionResource(
-        commandList,
-        editorViewportTexture_.Get(),
-        D3D12_RESOURCE_STATE_RENDER_TARGET,
-        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-#else
-    // Releaseでは同じTone Mapping PassをSwapChainへ直接出力する。
-    dxCommon_->BindSwapChainRenderTarget();
-    DrawToneMapping();
-#endif
-
-    TransitionResource(
-        commandList,
-        dxCommon_->GetDepthBuffer(),
-        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-        D3D12_RESOURCE_STATE_DEPTH_WRITE);
-
-    dxCommon_->BindSwapChainRenderTarget();
-    dxCommon_->SetViewportAndScissor(windowWidth_, windowHeight_);
-    isEditorViewportDrawing_ = false;
+void Graphics::CreateSceneGridPipeline(std::ofstream& logStream) {
+    D3D12_DESCRIPTOR_RANGE depthRange{};
+    depthRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+    depthRange.NumDescriptors = 1;
+    depthRange.BaseShaderRegister = 0;
+    depthRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+    D3D12_ROOT_PARAMETER parameters[2]{};
+    parameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    parameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    parameters[0].DescriptorTable = {1, &depthRange};
+    parameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+    parameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    parameters[1].Constants = {0, 0, 40};
+    D3D12_ROOT_SIGNATURE_DESC signatureDesc{};
+    signatureDesc.NumParameters = _countof(parameters);
+    signatureDesc.pParameters = parameters;
+    Microsoft::WRL::ComPtr<ID3DBlob> signature, error;
+    HRESULT hr = D3D12SerializeRootSignature(&signatureDesc,
+        D3D_ROOT_SIGNATURE_VERSION_1, &signature, &error);
+    if (FAILED(hr)) {
+        if (error) { DX12Utility::Log(logStream, static_cast<const char*>(error->GetBufferPointer())); }
+        throw std::runtime_error("Failed to serialize the Scene Grid root signature.");
+    }
+    hr = dxCommon_->GetDevice()->CreateRootSignature(0, signature->GetBufferPointer(),
+        signature->GetBufferSize(), IID_PPV_ARGS(&sceneGridRootSignature_));
+    if (FAILED(hr)) { throw std::runtime_error("Failed to create the Scene Grid root signature."); }
+    const auto vs = shaderManager_->LoadShader(L"Shaders/ToneMapping.VS.hlsl", L"vs_6_0", logStream);
+    const auto ps = shaderManager_->LoadShader(L"Shaders/SceneGrid.PS.hlsl", L"ps_6_0", logStream);
+    if (!vs || !ps) { throw std::runtime_error("Failed to compile the Scene Grid shaders."); }
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
+    desc.pRootSignature = sceneGridRootSignature_.Get();
+    desc.VS = {vs->GetBufferPointer(), vs->GetBufferSize()};
+    desc.PS = {ps->GetBufferPointer(), ps->GetBufferSize()};
+    desc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
+    desc.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+    desc.RasterizerState.DepthClipEnable = TRUE;
+    desc.BlendState = DX12Utility::CreateBlendDesc(BlendMode::Normal);
+    // Grid alpha is line coverage, not viewport transparency. ImGui samples
+    // this texture later, so blend RGB while preserving its opaque alpha.
+    desc.BlendState.RenderTarget[0].RenderTargetWriteMask =
+        D3D12_COLOR_WRITE_ENABLE_RED | D3D12_COLOR_WRITE_ENABLE_GREEN | D3D12_COLOR_WRITE_ENABLE_BLUE;
+    desc.DepthStencilState.DepthEnable = FALSE;
+    desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+    desc.NumRenderTargets = 1;
+    desc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+    desc.SampleDesc.Count = 1;
+    desc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+    hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&sceneGridPipelineState_));
+    if (FAILED(hr)) { throw std::runtime_error("Failed to create the Scene Grid pipeline."); }
 }
+
+void Graphics::DrawSceneGrid() {
+    const float distance = (std::max)(debugCamera_->GetDistance(), 0.001f);
+    const float step = std::clamp(std::pow(10.0f, std::floor(std::log10(distance * 0.1f))), 0.001f, 10000.0f);
+    const Vector3 target = debugCamera_->GetTarget();
+    struct Settings {
+        Matrix4x4 inverseViewProjection;
+        Matrix4x4 viewProjection;
+        float viewportSize[2];
+        float center[2];
+        float step;
+        float extent;
+        float padding[2];
+    };
+    static_assert(sizeof(Settings) == 40 * sizeof(float));
+    const Matrix4x4 viewProjection = debugCamera_->GetViewProjectionMatrix();
+    const Settings settings = {
+        Inverse(viewProjection), viewProjection,
+        {static_cast<float>(activeSceneRenderWidth_), static_cast<float>(activeSceneRenderHeight_)},
+        {std::floor(target.x / step) * step, std::floor(target.z / step) * step},
+        step, step * 64.0f, {}
+    };
+    // Scene depth remains a shader resource after tone mapping. The grid reads
+    // it but never writes it, keeping SSAO, model silhouettes and UI independent.
+    auto* commandList = dxCommon_->GetCommandList();
+    ID3D12DescriptorHeap* heaps[] = {textureManager_->GetSrvHeap()};
+    commandList->SetDescriptorHeaps(_countof(heaps), heaps);
+    commandList->SetGraphicsRootSignature(sceneGridRootSignature_.Get());
+    commandList->SetPipelineState(sceneGridPipelineState_.Get());
+    commandList->SetGraphicsRootDescriptorTable(0, textureManager_->GetSceneDepthSrvHandleGPU());
+    commandList->SetGraphicsRoot32BitConstants(1, 40, &settings, 0);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->DrawInstanced(3, 1, 0, 0);
+}
+#endif
 
 void Graphics::DrawToneMapping() {
     assert(sceneHdrTexture_ != nullptr);
@@ -1452,6 +1550,10 @@ uint64_t Graphics::GetEditorViewportTextureId() const {
 
 void Graphics::EndDraw() {
 #ifdef USE_IMGUI
+    // Render Graph leaves the off-screen viewport bound. ImGui samples it, so
+    // switch back to the main window before recording the editor UI.
+    dxCommon_->BindSwapChainRenderTarget();
+    dxCommon_->SetViewportAndScissor(windowWidth_, windowHeight_);
     ImGui::Render();
 
     // PrimitiveDrawer/Spriteが別のヒープを設定する可能性があるため、ImGui描画前に再設定する。
@@ -1465,6 +1567,8 @@ void Graphics::EndDraw() {
     // コマンドを実行し、次に再利用するフレーム領域だけ必要に応じて待つ。
     dxCommon_->EndDraw();
 
+    shaderManager_->ReleaseRetiredStates(dxCommon_->GetLastSubmittedFenceValue(),
+                                         dxCommon_->GetCompletedFenceValue());
     // テクスチャ転送用中間バッファは、対応するGPUフェンスが完了したものだけ解放する。
     textureManager_->ReleaseIntermediateResources(
         dxCommon_->GetLastSubmittedFenceValue(),
@@ -1482,6 +1586,7 @@ void Graphics::Resize(uint32_t width, uint32_t height) {
     debugCamera_->Resize(width, height);
     editorCamera_->Resize(width, height);
     sprite_->Resize(width, height);
+    uiSprite_->Resize(width, height);
     CreateEditorViewportRenderTarget(width, height);
 }
 
@@ -1490,9 +1595,21 @@ void Graphics::InitializeImGui(HWND hWnd) {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
+    static std::string localIni;
+    const auto local = TeamWorkspace::Path(TeamWorkspace::LocalDirectory());
+    std::error_code localError;
+    std::filesystem::create_directories(local, localError);
+    localIni = TeamWorkspace::Text(local / "imgui.ini");
+    io.IniFilename = localError ? nullptr : localIni.c_str();
+    // Migrate the old layout once without modifying/deleting the shared file.
+    if (!localError && !std::filesystem::exists(local / "imgui.ini", localError) &&
+        std::filesystem::is_regular_file("imgui.ini", localError))
+        ImGui::LoadIniSettingsFromDisk("imgui.ini");
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.ConfigDockingWithShift = false;
     io.ConfigWindowsMoveFromTitleBarOnly = true;
+    // A click without moving edits the number as text; dragging still changes the value.
+    io.ConfigDragClickToInputText = true;
 
     // ImGui標準フォントには日本語グリフが含まれないため、
     // Project同梱フォントを優先し、Windowsの日本語フォントへFallbackする。
@@ -1507,28 +1624,41 @@ void Graphics::InitializeImGui(HWND hWnd) {
         if (!std::filesystem::exists(fontPath, fileError)) {
             continue;
         }
-        ImFont* japaneseFont = io.Fonts->AddFontFromFileTTF(
-            fontPath,
-            18.0f,
-            nullptr,
-            io.Fonts->GetGlyphRangesJapanese());
+        // Glyphs load on demand at the size in use, so no fixed Japanese range is needed.
+        ImFont* japaneseFont = io.Fonts->AddFontFromFileTTF(fontPath, 18.0f);
         if (japaneseFont != nullptr) {
             io.FontDefault = japaneseFont;
             break;
         }
     }
-    ImGui::StyleColorsDark();
+    EditorTheme::ApplyDpiScale(static_cast<float>(GetDpiForWindow(hWnd)) / 96.0f);
 
     const bool win32Initialized = ImGui_ImplWin32_Init(hWnd);
     assert(win32Initialized);
 
-    const bool dx12Initialized = ImGui_ImplDX12_Init(
-        dxCommon_->GetDevice(),
-        2,
-        DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
-        textureManager_->GetSrvHeap(),
-        textureManager_->GetImGuiSrvHandleCPU(),
-        textureManager_->GetImGuiSrvHandleGPU());
+    ImGui_ImplDX12_InitInfo dx12Info;
+    dx12Info.Device = dxCommon_->GetDevice();
+    dx12Info.CommandQueue = dxCommon_->GetCommandQueue();
+    dx12Info.NumFramesInFlight = static_cast<int>(DirectXCommon::kFrameCount);
+    dx12Info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    dx12Info.DSVFormat = DXGI_FORMAT_UNKNOWN;
+    dx12Info.UserData = textureManager_.get();
+    dx12Info.SrvDescriptorHeap = textureManager_->GetSrvHeap();
+    dx12Info.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* info,
+                                       D3D12_CPU_DESCRIPTOR_HANDLE* cpu,
+                                       D3D12_GPU_DESCRIPTOR_HANDLE* gpu) {
+        const bool allocated =
+            static_cast<TextureManager*>(info->UserData)->AllocateImGuiDescriptor(*cpu, *gpu);
+        if (!allocated) {
+            throw std::runtime_error("No ImGui descriptor is free.");
+        }
+    };
+    dx12Info.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo* info,
+                                      D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+                                      D3D12_GPU_DESCRIPTOR_HANDLE) {
+        static_cast<TextureManager*>(info->UserData)->FreeImGuiDescriptor(cpu);
+    };
+    const bool dx12Initialized = ImGui_ImplDX12_Init(&dx12Info);
     assert(dx12Initialized);
 
     isImGuiInitialized_ = true;
@@ -1557,7 +1687,7 @@ int Graphics::LoadTexture(const std::string& filePath, bool useSrgb) {
 }
 
 std::unique_ptr<Model> Graphics::CreateModel(
-    const std::string& modelFilePath) {
+    const std::string& modelFilePath, const ModelImportSettings* settings) {
     assert(dxCommon_ != nullptr);
     assert(textureManager_ != nullptr);
     assert(rootSignature_ != nullptr);
@@ -1575,7 +1705,7 @@ std::unique_ptr<Model> Graphics::CreateModel(
         outlinePipelineState_.Get(),
         shadowRootSignature_.Get(),
         shadowPipelineState_.Get(),
-        modelFilePath)) {
+        modelFilePath, settings)) {
         const std::string message = model->GetLastError() + "\n";
         OutputDebugStringA(message.c_str());
         return nullptr;

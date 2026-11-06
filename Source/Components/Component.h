@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 class GameObject;
 class ColliderComponent;
@@ -13,9 +14,12 @@ public:
     Component(const Component&) = delete;
     Component& operator=(const Component&) = delete;
 
+    const std::string& GetPrefabComponentId() const;
+    void SetPrefabComponentId(const std::string& id) { prefabComponentId_=id; }
     GameObject* GetOwner() const { return owner_; }
 
     bool IsEnabled() const { return enabled_; }
+    bool HasStarted() const { return started_; }
     void SetEnabled(bool enabled) {
         if (enabled_ == enabled) {
             return;
@@ -43,6 +47,7 @@ public:
 private:
     friend class GameObject;
 
+    mutable std::string prefabComponentId_;
     GameObject* owner_ = nullptr;
     bool enabled_ = true;
     bool started_ = false;

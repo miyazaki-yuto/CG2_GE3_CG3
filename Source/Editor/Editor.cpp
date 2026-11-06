@@ -2,7 +2,11 @@
 
 #include "GameObject.h"
 #include "Graphics.h"
+#include "PrefabManager.h"
 #include "Scene.h"
+#include "ModelRendererComponent.h"
+#include "Model.h"
+#include "EditorCommands.h"
 
 #include <algorithm>
 #include <iterator>
@@ -10,6 +14,7 @@
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
+#include "externals/imgui/imgui_internal.h"
 #endif
 
 void Editor::Initialize(
@@ -33,7 +38,17 @@ void Editor::Initialize(
         defaultTextureHandle,
         defaultTextureGuid_);
     history_.Initialize(&sceneSerializer_);
+    history_.SetAssetManager(assetManager_);
+    assetBrowser_.Initialize(assetManager_);
+    materialAssets_.Initialize(assetManager_, graphics_);
+    postEffectsEditor_.Initialize(assetManager_, graphics_);
+    shaderGraphEditor_.SetMaterialCreatedHandler([this](const std::string& guid) {
+        materialAssets_.Open(guid, lastMessage_);
+        assetBrowser_.Refresh();
+    });
     shaderGraphEditor_.Initialize(graphics_);
+    shaderGraphEditor_.SetAssets(assetManager_);
+    shaderGraphEditor_.SetEditMode(ShaderGraphEditor::EditMode::Simple);
 
     addModelGuid_ = std::move(defaultModelGuid);
 
@@ -48,24 +63,121 @@ void Editor::Draw(EditorContext& context) {
 #ifdef USE_IMGUI
     Scene& scene = context.scene;
     isPlaying_ = context.isPlaying;
+    const auto session = scene.GetGameSession();
+    if (context.isPlaying && session != nullptr && session->GetDebugStopSerial() != debugStopSerial_) {
+        debugStopSerial_ = session->GetDebugStopSerial();
+        if (session->GetStoppedOwnerId() != 0) { selectedGameObjectId_ = session->GetStoppedOwnerId(); }
+    }
+    const bool executionLocked = scene.HasPendingDebugFrame();
+    ImGui::BeginDisabled(executionLocked);
     DrawDockSpace();
     DrawViewportWindows(scene, context.isPlaying);
-    DrawPlayModeToolbar(context.isPlaying, context.playModeMessage);
-    HandleUndoRedoShortcuts(scene);
+    uiEditorView_.Draw(*this, scene, context.isPlaying || executionLocked);
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(prefabDocuments_.IsOpen());
+    DrawPlayModeToolbar(scene, context.isPlaying, context.playModeMessage);
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(executionLocked);
+    if(!prefabDocuments_.IsOpen())compositionView_.Draw(*this, scene, context.isPlaying);
+    if (!executionLocked) { HandleUndoRedoShortcuts(scene); ProcessEditorCommands(); }
+    assetBrowser_.Draw(context.isPlaying||executionLocked);
+    DrawMaterialSlotPopup(scene);
     DrawHierarchy(scene);
     DrawInspector(scene);
+    DrawCustomizationDialog(scene);
+    coauthorEditor_.Draw(*this,scene,context.isPlaying||executionLocked);
+    inputPanel_.Draw(inputManager_);
+    DrawGameSettings(scene);
+    if (graphics_)
+        graphics_->Renderer().DrawEditor(context.isPlaying || executionLocked);
+    DrawTeamWorkspace(scene);
     performancePanel_.Draw();
     lightingPanel_.Draw(
         graphics_, graphics_ != nullptr
         ? graphics_->GetLightingManager()
         : nullptr);
-    soundPanel_.Draw(
-        context.audioManager,
-        context.bgmHandle,
-        context.bgmVolume,
-        context.isPlaying);
+    soundPanel_.Draw(scene,context.isPlaying);
+    std::shared_ptr<Model> previewModel;
+    if (auto* object = scene.FindGameObject(selectedGameObjectId_))
+        if (auto* model = object->GetComponent<ModelRendererComponent>())
+            previewModel = model->GetSharedModel();
+    shaderGraphEditor_.SetPreviewModel(previewModel);
+    if (previewModel && !context.isPlaying && !executionLocked) {
+        const auto selected = selectedGameObjectId_;
+        shaderGraphEditor_.SetApplyHandler(
+            [this, &scene, selected](const std::string& name, std::string& error) {
+                auto* object = scene.FindGameObject(selected);
+                auto* renderer = object ? object->GetComponent<ModelRendererComponent>() : nullptr;
+                if (!renderer || !renderer->GetSharedModel()) {
+                    error = "適用するモデルを選択してください。";
+                    return false;
+                }
+                const auto count = renderer->GetSharedModel()->GetMaterialCount();
+                std::vector<std::shared_ptr<Material>> materials;
+                for (uint32_t i = 0; i < count; ++i) {
+                    auto m = graphics_->CreateMaterial(name);
+                    if (!m) {
+                        error = "材質を作成できません。";
+                        return false;
+                    }
+                    materials.push_back(std::move(m));
+                }
+                if (!count) {
+                    error = "モデルに材質がありません。";
+                    return false;
+                }
+                std::string before;
+                if (!CaptureSceneSnapshot(scene, before)) {
+                    error = lastMessage_;
+                    return false;
+                }
+                for (uint32_t i = 0; i < count; ++i)
+                    renderer->SetShaderMaterial(i, materials[i]);
+                CommitHistory(scene, "シェーダーをモデルへ適用", std::move(before), selected);
+                return true;
+            });
+    } else
+        shaderGraphEditor_.SetApplyHandler({});
+    shaderGraphEditor_.SetMaterialAssetLocked(context.isPlaying || executionLocked);
     shaderGraphEditor_.Draw();
-    visualScriptEditor_.Draw(scene.FindGameObject(selectedGameObjectId_));
+    shaderGraphEditor_.SetApplyHandler({});
+    postEffectsEditor_.Draw(context.isPlaying || executionLocked, [this](const std::string& guid) {
+        const auto path = assetManager_->GetAssetPath(guid);
+        if (!path.empty())
+            shaderGraphEditor_.OpenLinkedDocument(std::filesystem::path(
+                std::u8string(reinterpret_cast<const char8_t*>(path.data()), path.size())));
+    });
+    materialAssets_.Draw(
+        context.isPlaying || executionLocked, previewModel, [this](const std::string& guid) {
+            const auto path = assetManager_->GetAssetPath(guid);
+            if (!path.empty())
+                shaderGraphEditor_.OpenLinkedDocument(std::filesystem::path(
+                    std::u8string(reinterpret_cast<const char8_t*>(path.data()), path.size())));
+        });
+    ImGui::EndDisabled();
+    if(!scriptAssets_.Draw(context.isPlaying||executionLocked,lastMessage_))visualScriptEditor_.Draw(scene.FindGameObject(selectedGameObjectId_));
+    DrawCommandPalette();
+    DrawKeybindingsWindow();
+    if(visualScriptEditor_.TakeCustomizationSaveRequest())if(auto* object=scene.FindGameObject(selectedGameObjectId_))RequestCustomizationSave(*object);
+    {std::string graph;auto asset=visualScriptEditor_.TakeBehaviorAssetRequest(graph);if(asset.empty())asset=scriptAssets_.TakeBehaviorRequest(graph);
+     if(!asset.empty()&&assetManager_&&!context.isPlaying&&!executionLocked){if(scriptAssets_.Open(*assetManager_,scene,asset,lastMessage_)){scriptAssets_.FocusBehavior(asset,graph);focusScriptAssetRequested_=true;}}}
+
+    if(!context.isPlaying&&!executionLocked){std::string error;if(!scriptAssets_.Synchronize(scene,error))lastMessage_=error;else if(compositionEnabled_&&!scriptAssets_.SynchronizeShared(documents_,error))lastMessage_=error;}
+    if(!isPlaying_&&!ImGui::IsAnyItemActive()) { CommitUIHistory(scene); CommitParameterHistory(scene); }
+    if(focusScriptAssetRequested_){if(auto* view=ImGui::FindWindowByName("ビジュアルスクリプト###Visual Script");view&&!view->Appearing){ImGui::FocusWindow(view);if(view->DockNode&&view->DockNode->TabBar)view->DockNode->TabBar->NextSelectedTabId=view->TabId;focusScriptAssetRequested_=false;}}
+    if (focusSceneViewRequested_) {
+        if (auto* view=ImGui::FindWindowByName("シーンビュー###Scene View"); view!=nullptr&&!view->Appearing) {
+            ImGui::FocusWindow(view);
+            if(view->DockNode!=nullptr&&view->DockNode->TabBar!=nullptr) { view->DockNode->TabBar->NextSelectedTabId=view->TabId; }
+            focusSceneViewRequested_=false;
+        }
+    }
+    if (compositionEnabled_ && !prefabDocuments_.IsOpen() && !context.isPlaying &&
+        !executionLocked && !transformGizmoActive_ && !uiEditorView_.Active() &&
+        !ImGui::IsAnyItemActive() && ImGui::GetTime() >= nextDocumentCapture_) {
+        nextDocumentCapture_ = ImGui::GetTime() + 0.25;
+        std::string error; if (!documents_.Capture(scene, error)) { lastMessage_ = error; }
+    }
 #else
     (void)context;
 #endif
@@ -77,9 +189,21 @@ Editor::PlayModeRequest Editor::ConsumePlayModeRequest() {
     return request;
 }
 
-void Editor::ResetSceneContext(const Scene& scene) {
+void Editor::ResetSceneContext(Scene& scene) {
+    coauthorEditor_.Reset();
+    customizationOpen_=false;customizationRoot_=0;customizationPlan_={};
+    controllerBeforeSnapshot_.clear();
 #ifdef USE_IMGUI
-    ClearHistory();
+    debugStopSerial_ = 0;
+    visualScriptEditor_ = VisualScriptEditor{};
+    if (compositionEnabled_ && !scene.IsRuntimeUpdateEnabled()) {
+        RestoreCompositionEditor(scene);
+    } else {
+        ClearHistory();
+        if (!scene.IsRuntimeUpdateEnabled())
+            uiEditorView_ = UIEditorView{};
+    }
+    isPlaying_ = scene.IsRuntimeUpdateEnabled();
     transformGizmoActive_ = false;
     transformGizmoKeyboardMode_ = false;
     transformGizmoGameObjectId_ = 0;
@@ -96,17 +220,18 @@ void Editor::ResetSceneContext(const Scene& scene) {
 #ifdef USE_IMGUI
 
 void Editor::HandleUndoRedoShortcuts(Scene& scene) {
-    const ImGuiIO& io = ImGui::GetIO();
+    if (compositionView_.HasFocus() || !ImGui::GetCurrentContext()->OpenPopupStack.empty() ||
+        EditorCommands::IsDocumentScope(EditorCommands::Get().FocusScope())) {
+        return;
+    }
     // 文字入力やTransformドラッグ中のCtrl+ZをEditor全体のUndoにしない。
-    if (!io.KeyCtrl ||
-        ImGui::IsAnyItemActive() ||
-        transformGizmoActive_) {
+    if (ImGui::IsAnyItemActive() || transformGizmoActive_ || uiEditorView_.Active()) {
         return;
     }
 
-    if (ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
+    if (EditorCommands::Pressed("edit.undo")) {
         Undo(scene);
-    } else if (ImGui::IsKeyPressed(ImGuiKey_Y, false)) {
+    } else if (EditorCommands::Pressed("edit.redo")) {
         Redo(scene);
     }
 }
@@ -139,8 +264,17 @@ bool Editor::Undo(Scene& scene) {
         }
         return false;
     }
+    if (compositionEnabled_&&!prefabDocuments_.IsOpen()) { std::string error; if (!documents_.Capture(scene,error)) { lastMessage_=error; return false; } }
+    if(prefabDocuments_.IsOpen()&&prefabManager_&&!prefabDocuments_.Capture(scene,*prefabManager_,lastMessage_))return false;
+    history_.SetAssetManager(assetManager_);
     if (!history_.Undo(scene, selectedGameObjectId_, lastMessage_)) {
         return false;
+    }
+    if (compositionEnabled_&&!prefabDocuments_.IsOpen()) { std::string error; documents_.RestoreScripts(scene,error,false); }
+    if(prefabDocuments_.IsOpen()){std::string error;if(!prefabDocuments_.RestoreScripts(scene,error))lastMessage_=error;}
+    if(prefabManager_){
+        if(history_.LastOperationChangedFiles()){AfterAssetFilesChanged(scene,history_.LastAssetFiles(),history_.LastWasRedo());AfterPrefabFilesChanged(scene);if(!history_.LastAssetFiles())prefabDocuments_.AcceptDiskRevision(*prefabManager_);}
+        else if(!prefabDocuments_.IsOpen()){std::string error;if(!prefabManager_->SynchronizeScene(scene,error))lastMessage_=error;}
     }
     hierarchyAction_ = {};
     renamingGameObjectId_ = 0;
@@ -160,8 +294,17 @@ bool Editor::Redo(Scene& scene) {
         }
         return false;
     }
+    if (compositionEnabled_&&!prefabDocuments_.IsOpen()) { std::string error; if (!documents_.Capture(scene,error)) { lastMessage_=error; return false; } }
+    if(prefabDocuments_.IsOpen()&&prefabManager_&&!prefabDocuments_.Capture(scene,*prefabManager_,lastMessage_))return false;
+    history_.SetAssetManager(assetManager_);
     if (!history_.Redo(scene, selectedGameObjectId_, lastMessage_)) {
         return false;
+    }
+    if (compositionEnabled_&&!prefabDocuments_.IsOpen()) { std::string error; documents_.RestoreScripts(scene,error,false); }
+    if(prefabDocuments_.IsOpen()){std::string error;if(!prefabDocuments_.RestoreScripts(scene,error))lastMessage_=error;}
+    if(prefabManager_){
+        if(history_.LastOperationChangedFiles()){AfterAssetFilesChanged(scene,history_.LastAssetFiles(),history_.LastWasRedo());AfterPrefabFilesChanged(scene);if(!history_.LastAssetFiles())prefabDocuments_.AcceptDiskRevision(*prefabManager_);}
+        else if(!prefabDocuments_.IsOpen()){std::string error;if(!prefabManager_->SynchronizeScene(scene,error))lastMessage_=error;}
     }
     hierarchyAction_ = {};
     renamingGameObjectId_ = 0;
@@ -174,6 +317,9 @@ bool Editor::Redo(Scene& scene) {
 }
 
 void Editor::ClearHistory() {
+    controllerBeforeSnapshot_.clear();
+    parameterBeforeSnapshot_.clear();parameterPreview_={};
+    uiBeforeSnapshot_.clear();uiEditingObjectId_=0;
     history_.Clear();
     hierarchyAction_ = {};
     renamingGameObjectId_ = 0;

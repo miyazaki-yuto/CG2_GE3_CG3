@@ -437,3 +437,15 @@ D3D12_GPU_VIRTUAL_ADDRESS LightingManager::GetLightingGpuAddress() {
     lightingGpuAddress_ = allocation.gpuAddress;
     return lightingGpuAddress_;
 }
+
+void LightingManager::SetSpotShadows(const Matrix4x4* matrices, const int32_t* indices,
+                                     uint32_t count, float bias, float texel) {
+    lightingData_.spotShadowCount = static_cast<int32_t>((std::min)(count, 4u));
+    lightingData_.spotShadowBias = bias;
+    lightingData_.spotShadowTexelSize = texel;
+    for (uint32_t i = 0; i < 4; ++i) {
+        lightingData_.spotShadowMatrices[i] = matrices ? matrices[i] : MakeIdentity4x4();
+        lightingData_.spotShadowIndices[i] = indices ? indices[i] : -1;
+    }
+    lightingGpuAddress_ = 0;
+}

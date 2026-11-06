@@ -1,0 +1,556 @@
+{
+  "commentFrames": [
+    {
+      "color": 4287131740,
+      "description": "再生開始時にBGMをループ再生します。音声ファイル・音量は再生ノードで編集できます。",
+      "height": 460,
+      "id": 1,
+      "memberNodeIds": [
+        1,
+        2
+      ],
+      "moveMembers": true,
+      "title": "BGMを開始",
+      "width": 668,
+      "x": 16,
+      "y": 4
+    },
+    {
+      "color": 4287131740,
+      "description": "SpaceまたはAの押した瞬間だけ切り替えます。同時押しでも1回だけ実行します。このグループを変更・削除するとショートカットを変えられます。",
+      "height": 1300,
+      "id": 2,
+      "memberNodeIds": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "moveMembers": true,
+      "title": "Space / ゲームパッドA",
+      "width": 1388,
+      "x": 16,
+      "y": 564
+    },
+    {
+      "color": 4287131740,
+      "description": "再生中なら一時停止、一時停止中なら続きから再開、停止中なら最初から再生します。停止後も現在の音量を保持します。",
+      "height": 1300,
+      "id": 3,
+      "memberNodeIds": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "moveMembers": true,
+      "title": "一時停止・続きから再開",
+      "width": 1388,
+      "x": 16,
+      "y": 2004
+    }
+  ],
+  "formatVersion": 6,
+  "functions": [],
+  "graphId": "main",
+  "links": [
+    {
+      "id": 1,
+      "sourceNode": 1,
+      "sourcePin": 0,
+      "targetNode": 2,
+      "targetPin": 0
+    },
+    {
+      "id": 2,
+      "sourceNode": 3,
+      "sourcePin": 0,
+      "targetNode": 5,
+      "targetPin": 0
+    },
+    {
+      "id": 3,
+      "sourceNode": 4,
+      "sourcePin": 0,
+      "targetNode": 5,
+      "targetPin": 1
+    },
+    {
+      "id": 4,
+      "sourceNode": 5,
+      "sourcePin": 0,
+      "targetNode": 8,
+      "targetPin": 0
+    },
+    {
+      "id": 5,
+      "sourceNode": 5,
+      "sourcePin": 1,
+      "targetNode": 7,
+      "targetPin": 0
+    },
+    {
+      "id": 6,
+      "sourceNode": 6,
+      "sourcePin": 0,
+      "targetNode": 7,
+      "targetPin": 1
+    },
+    {
+      "id": 7,
+      "sourceNode": 7,
+      "sourcePin": 0,
+      "targetNode": 9,
+      "targetPin": 0
+    },
+    {
+      "id": 8,
+      "sourceNode": 10,
+      "sourcePin": 0,
+      "targetNode": 12,
+      "targetPin": 0
+    },
+    {
+      "id": 9,
+      "sourceNode": 11,
+      "sourcePin": 0,
+      "targetNode": 12,
+      "targetPin": 1
+    },
+    {
+      "id": 10,
+      "sourceNode": 12,
+      "sourcePin": 0,
+      "targetNode": 13,
+      "targetPin": 0
+    },
+    {
+      "id": 11,
+      "sourceNode": 12,
+      "sourcePin": 1,
+      "targetNode": 14,
+      "targetPin": 0
+    },
+    {
+      "id": 12,
+      "sourceNode": 11,
+      "sourcePin": 1,
+      "targetNode": 14,
+      "targetPin": 1
+    },
+    {
+      "id": 13,
+      "sourceNode": 14,
+      "sourcePin": 0,
+      "targetNode": 15,
+      "targetPin": 0
+    },
+    {
+      "id": 14,
+      "sourceNode": 14,
+      "sourcePin": 1,
+      "targetNode": 16,
+      "targetPin": 0
+    },
+    {
+      "id": 15,
+      "sourceNode": 11,
+      "sourcePin": 3,
+      "targetNode": 16,
+      "targetPin": 1
+    }
+  ],
+  "nodes": [
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 1,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "開始したとき",
+      "stringValue": "",
+      "type": "EventStart",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 40,
+      "y": 100
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0.25,
+      "floatValueB": 0,
+      "id": 2,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "音声を再生",
+      "stringValue": "Resources/bgm.wav",
+      "type": "PlayAudio",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 400,
+      "y": 100
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 3,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "毎フレーム",
+      "stringValue": "",
+      "type": "EventUpdate",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 40,
+      "y": 660
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 4,
+      "inputCode": 0,
+      "key": 32,
+      "layerMask": 4294967295,
+      "name": "キーを押した瞬間",
+      "stringValue": "",
+      "type": "KeyTriggered",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 40,
+      "y": 1080
+    },
+    {
+      "boolValue": false,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 5,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "もし～なら",
+      "stringValue": "",
+      "type": "Branch",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 400,
+      "y": 660
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 6,
+      "inputCode": 4096,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "パッドを押した瞬間",
+      "stringValue": "",
+      "type": "GamepadTriggered",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 400,
+      "y": 1500
+    },
+    {
+      "boolValue": false,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 7,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "もし～なら",
+      "stringValue": "",
+      "type": "Branch",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 760,
+      "y": 1080
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 8,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "カスタムイベント送信",
+      "stringValue": "ToggleBgm",
+      "type": "SendCustomEvent",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 760,
+      "y": 660
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 9,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "カスタムイベント送信",
+      "stringValue": "ToggleBgm",
+      "type": "SendCustomEvent",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 1120,
+      "y": 1080
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 10,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "カスタムイベント受信",
+      "stringValue": "ToggleBgm",
+      "type": "EventCustom",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 40,
+      "y": 2100
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0.25,
+      "floatValueB": 0,
+      "id": 11,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "音声の状態を取得",
+      "stringValue": "Resources/bgm.wav",
+      "type": "GetSoundState",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 40,
+      "y": 2520
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 12,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "もし～なら",
+      "stringValue": "",
+      "type": "Branch",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 400,
+      "y": 2100
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 13,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "音声を一時停止",
+      "stringValue": "Resources/bgm.wav",
+      "type": "PauseSound",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 760,
+      "y": 2100
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 14,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "もし～なら",
+      "stringValue": "",
+      "type": "Branch",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 760,
+      "y": 2520
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 15,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "音声を再開",
+      "stringValue": "Resources/bgm.wav",
+      "type": "ResumeSound",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 1120,
+      "y": 2520
+    },
+    {
+      "boolValue": true,
+      "floatValue": 0.25,
+      "floatValueB": 0,
+      "id": 16,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "音声を再生",
+      "stringValue": "Resources/bgm.wav",
+      "type": "PlayAudio",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 1120,
+      "y": 2940
+    }
+  ],
+  "variables": []
+}

@@ -1,0 +1,217 @@
+{
+  "alphaClip": false,
+  "blend": "Alpha",
+  "computeShader": "Garasu.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "featureId": "b812c327-17ee-4677-b7dd-af1a765bb297",
+  "graph": true,
+  "name": "Garasu",
+  "parameters": [
+    {
+      "aliases": [
+        "Vector23"
+      ],
+      "default": [
+        0.26659998297691345,
+        10.435699462890625,
+        0,
+        0
+      ],
+      "displayName": "屈折のずれ",
+      "id": "8b1a4aac-6d97-4443-9ca3-26a5200d958a",
+      "name": "Parameter3",
+      "offset": 0,
+      "type": "float2",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.019999999552965164,
+          0.0099999997764825821,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "背景をずらすUV量。XY=0で平行移動を止めます。",
+        "displayName": "屈折のずれ",
+        "exposed": true,
+        "maximum": 0,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 9.9999997473787516e-05
+      }
+    },
+    {
+      "aliases": [
+        "Color6"
+      ],
+      "default": [
+        0.32900434732437134,
+        0.32900434732437134,
+        0.32900434732437134,
+        1
+      ],
+      "displayName": "ガラスの色",
+      "id": "4419d6e5-c278-4c4f-a151-e340d5aa4b33",
+      "name": "Parameter6",
+      "offset": 16,
+      "type": "color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.75,
+          0.89999997615814209,
+          1,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "背景へ掛けるガラス色。Aは不透明度へ掛けます。",
+        "displayName": "ガラスの色",
+        "exposed": true,
+        "maximum": 0,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "default": 0.018498659133911133,
+      "displayName": "UVの歪み",
+      "id": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.distortion",
+      "name": "UV",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.014999999664723873,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "面の向きとUVの凹凸で背景を歪めます。0で歪みを止めます。",
+        "displayName": "UVの歪み",
+        "exposed": true,
+        "maximum": 0.10000000149011612,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 9.9999997473787516e-05
+      }
+    },
+    {
+      "default": 12.935924530029297,
+      "displayName": "歪みの細かさ",
+      "id": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.scale",
+      "name": "Parameter12",
+      "offset": 48,
+      "type": "float",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          5,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "UVに沿った歪み模様の細かさです。",
+        "displayName": "歪みの細かさ",
+        "exposed": true,
+        "maximum": 30,
+        "minimum": 0.10000000149011612,
+        "range": true,
+        "showWhen": true,
+        "step": 0.10000000149011612
+      }
+    },
+    {
+      "default": 3,
+      "displayName": "色収差（ピクセル）",
+      "id": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.chroma",
+      "name": "Parameter13",
+      "offset": 64,
+      "type": "float",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          3,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "RGBを別々の位置から読みます。0で色ずれを消します。",
+        "displayName": "色収差（ピクセル）",
+        "exposed": true,
+        "maximum": 24,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.10000000149011612
+      }
+    },
+    {
+      "default": 0.91957104206085205,
+      "displayName": "不透明度",
+      "id": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.opacity",
+      "name": "Parameter14",
+      "offset": 80,
+      "type": "float",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.55000001192092896,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で透明、1でガラスの背景加工を完全に反映。ガラス色のAも掛けます。",
+        "displayName": "不透明度",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "Garasu.generated.PS.hlsl",
+  "renderOrder": 100,
+  "sceneRead": true,
+  "scope": 0,
+  "shadowPixelShader": "Garasu.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": false,
+  "vertexShader": "Garasu.generated.VS.hlsl"
+}

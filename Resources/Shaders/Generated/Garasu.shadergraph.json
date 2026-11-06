@@ -1,0 +1,854 @@
+{
+  "comments": [],
+  "graphId": "b812c327-17ee-4677-b7dd-af1a765bb297",
+  "name": "Garasu",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "Color": {
+          "node": 7,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "表面",
+      "propertyId": "6f556132-5406-4c84-b70b-7f76579ab096",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Output",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ScreenUV2",
+      "name": "画面UV",
+      "propertyId": "a180cfa5-98a1-46be-a435-0a558b1c7fc4",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ScreenUV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Vector23",
+      "name": "屈折のずれ",
+      "propertyId": "8b1a4aac-6d97-4443-9ca3-26a5200d958a",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Vector2",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.019999999552965164,
+          0.0099999997764825821,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "背景をずらすUV量。XY=0で平行移動を止めます。",
+        "displayName": "屈折のずれ",
+        "exposed": true,
+        "maximum": 0,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 9.9999997473787516e-05
+      },
+      "value": [
+        0.26659998297691345,
+        10.435699462890625,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "function": {
+        "code": "float3 v=GraphSafeNormal(V),n=GraphSafeNormal(N);\u000afloat3 up=abs(v.y)>.99?float3(0,0,1):float3(0,1,0);\u000afloat3 right=GraphSafeNormal(cross(up,v));\u000afloat3 cameraUp=GraphSafeNormal(cross(v,right));\u000afloat2 bend=float2(dot(n,right),-dot(n,cameraUp));\u000afloat2 ripple=sin(LocalUV.yx*max(Scale,.1)*6.2831853)*.35;\u000areturn UV+Offset+(bend+ripple)*Strength;",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "屈折のずれ",
+            "name": "Offset",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "面の法線",
+            "name": "N",
+            "space": 2,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "視線",
+            "name": "V",
+            "space": 2,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ガラスUV",
+            "name": "LocalUV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "歪み",
+            "name": "Strength",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "細かさ",
+            "name": "Scale",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 1,
+        "subgraph": ""
+      },
+      "id": 4,
+      "inputs": {
+        "LocalUV": {
+          "node": 10,
+          "pin": "Value"
+        },
+        "N": {
+          "node": 8,
+          "pin": "Value"
+        },
+        "Offset": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "Scale": {
+          "node": 12,
+          "pin": "Value"
+        },
+        "Strength": {
+          "node": 11,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        },
+        "V": {
+          "node": 9,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Add4",
+      "name": "ガラスで背景UVを歪める",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "id": 5,
+      "inputs": {
+        "A": {
+          "node": 4,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor5",
+      "name": "不透明物の背景",
+      "propertyId": "6fca3bc7-fc06-48bb-a24d-356dfc3fca5c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Color6",
+      "name": "ガラスの色",
+      "propertyId": "4419d6e5-c278-4c4f-a151-e340d5aa4b33",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.75,
+          0.89999997615814209,
+          1,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "背景へ掛けるガラス色。Aは不透明度へ掛けます。",
+        "displayName": "ガラスの色",
+        "exposed": true,
+        "maximum": 0,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.32900434732437134,
+        0.32900434732437134,
+        0.32900434732437134,
+        1
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 7,
+      "inputs": {
+        "A": {
+          "node": 19,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 6,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Multiply7",
+      "name": "背景を着色",
+      "propertyId": "65423b09-3342-49db-9b8b-ff5818d6d77e",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Multiply",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    },
+    {
+      "id": 8,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ガラス面の法線",
+      "name": "ガラス面の法線",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.normal",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Normal",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 9,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "視線の方向",
+      "name": "視線の方向",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.view",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ViewDirection",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 10,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ガラスのUV",
+      "name": "ガラスのUV",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.uv",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "UV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 11,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "UVの歪み",
+      "name": "UVの歪み",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.distortion",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.014999999664723873,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "面の向きとUVの凹凸で背景を歪めます。0で歪みを止めます。",
+        "displayName": "UVの歪み",
+        "exposed": true,
+        "maximum": 0.10000000149011612,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 9.9999997473787516e-05
+      },
+      "value": [
+        0.018498659133911133,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 12,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "歪みの細かさ",
+      "name": "歪みの細かさ",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.scale",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          5,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "UVに沿った歪み模様の細かさです。",
+        "displayName": "歪みの細かさ",
+        "exposed": true,
+        "maximum": 30,
+        "minimum": 0.10000000149011612,
+        "range": true,
+        "showWhen": true,
+        "step": 0.10000000149011612
+      },
+      "value": [
+        12.935924530029297,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 816
+    },
+    {
+      "id": 13,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "色収差（ピクセル）",
+      "name": "色収差（ピクセル）",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.chroma",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          3,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "RGBを別々の位置から読みます。0で色ずれを消します。",
+        "displayName": "色収差（ピクセル）",
+        "exposed": true,
+        "maximum": 24,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.10000000149011612
+      },
+      "value": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1008
+    },
+    {
+      "id": 14,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "不透明度",
+      "name": "不透明度",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.opacity",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "ガラス",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.55000001192092896,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で透明、1でガラスの背景加工を完全に反映。ガラス色のAも掛けます。",
+        "displayName": "不透明度",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.91957104206085205,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1200
+    },
+    {
+      "function": {
+        "code": "return UV+(LocalUV-.5)*2*Amount/max(gGraphFrameSize.xy,1);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "歪み後のUV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ガラスUV",
+            "name": "LocalUV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "色収差",
+            "name": "Amount",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 1,
+        "subgraph": ""
+      },
+      "id": 15,
+      "inputs": {
+        "Amount": {
+          "node": 13,
+          "pin": "Value"
+        },
+        "LocalUV": {
+          "node": 10,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 4,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "赤の屈折UV",
+      "name": "赤の屈折UV",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.redUV",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1392
+    },
+    {
+      "function": {
+        "code": "return UV-(LocalUV-.5)*2*Amount/max(gGraphFrameSize.xy,1);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "歪み後のUV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ガラスUV",
+            "name": "LocalUV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "色収差",
+            "name": "Amount",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 1,
+        "subgraph": ""
+      },
+      "id": 16,
+      "inputs": {
+        "Amount": {
+          "node": 13,
+          "pin": "Value"
+        },
+        "LocalUV": {
+          "node": 10,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 4,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "青の屈折UV",
+      "name": "青の屈折UV",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.blueUV",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1584
+    },
+    {
+      "id": 17,
+      "inputs": {
+        "A": {
+          "node": 15,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "赤の背景を読む",
+      "name": "赤の背景を読む",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.red",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1776
+    },
+    {
+      "id": 18,
+      "inputs": {
+        "A": {
+          "node": 16,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "青の背景を読む",
+      "name": "青の背景を読む",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.blue",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1968
+    },
+    {
+      "function": {
+        "code": "return float4(R.r,G.g,B.b,saturate(Opacity));",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "赤の背景",
+            "name": "R",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "緑の背景",
+            "name": "G",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "青の背景",
+            "name": "B",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "不透明度",
+            "name": "Opacity",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 19,
+      "inputs": {
+        "B": {
+          "node": 18,
+          "pin": "Value"
+        },
+        "G": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Opacity": {
+          "node": 14,
+          "pin": "Value"
+        },
+        "R": {
+          "node": 17,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "色収差と半透明",
+      "name": "色収差と半透明",
+      "propertyId": "850d61ad-c81a-4b14-a716-98c05b58254d.glass.combine",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 2160
+    }
+  ],
+  "settings": {
+    "blend": 2,
+    "cutoff": 0.5,
+    "depthWrite": false,
+    "domain": 0,
+    "postScope": 0,
+    "twoSided": false
+  },
+  "version": 6
+}

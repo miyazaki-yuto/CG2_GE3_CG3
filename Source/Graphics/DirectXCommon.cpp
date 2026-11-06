@@ -8,6 +8,10 @@
 DirectXCommon::~DirectXCommon() {
     // GPU実行中のコマンドがリソースを参照している可能性があるため、先に完了を待つ。
     WaitForGpu();
+    if (frameLatencyWaitable_) {
+        CloseHandle(frameLatencyWaitable_);
+        frameLatencyWaitable_ = nullptr;
+    }
     if (fenceEvent_) {
         CloseHandle(fenceEvent_);
         fenceEvent_ = nullptr;
@@ -78,6 +82,8 @@ void DirectXCommon::Initialize(HWND hWnd, int32_t width, int32_t height) {
     swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     swapChainDesc.BufferCount = kFrameCount;
     swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    // Resize keeps this flag: ResizeBuffers passes the flags read back from GetDesc.
+    swapChainDesc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 
     Microsoft::WRL::ComPtr<IDXGISwapChain1> baseSwapChain;
     hr = dxgiFactory_->CreateSwapChainForHwnd(
@@ -90,6 +96,11 @@ void DirectXCommon::Initialize(HWND hWnd, int32_t width, int32_t height) {
     assert(SUCCEEDED(hr));
     hr = baseSwapChain.As(&swapChain_);
     assert(SUCCEEDED(hr));
+    hr = swapChain_->SetMaximumFrameLatency(1);
+    if (FAILED(hr)) {
+        throw std::runtime_error("Failed to set the SwapChain frame latency.");
+    }
+    frameLatencyWaitable_ = swapChain_->GetFrameLatencyWaitableObject();
 
     // バックバッファごとに、コマンド記録領域と動的な頂点・定数データ領域を持つ。
     // GPUがframe[0]を使用中でも、CPUはframe[1]へ安全に書き込める。
@@ -375,6 +386,13 @@ void DirectXCommon::EndDraw() {
     // GPU完了を確認した領域なので、先頭から再利用しても安全。
     nextFrame.dynamicBufferOffset = 0;
     isDrawing_ = false;
+}
+
+void DirectXCommon::WaitForPresentReady() {
+    if (frameLatencyWaitable_ != nullptr) {
+        // The timeout keeps a lost or occluded display from hanging the message loop.
+        WaitForSingleObjectEx(frameLatencyWaitable_, 1000, TRUE);
+    }
 }
 
 void DirectXCommon::WaitForGpu() {

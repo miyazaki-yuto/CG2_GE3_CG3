@@ -1,6 +1,7 @@
-#include "PrimitiveRendererComponent.h"
+﻿#include "PrimitiveRendererComponent.h"
 
 #include "GameObject.h"
+#include "Scene.h"
 #include "PrimitiveDrawer.h"
 
 PrimitiveRendererComponent::PrimitiveRendererComponent(
@@ -13,6 +14,15 @@ PrimitiveRendererComponent::PrimitiveRendererComponent(
       textureHandle_(textureHandle),
       textureGuid_(std::move(textureGuid)) {
     SetRenderOrder(kOpaqueRenderOrder);
+}
+
+int PrimitiveRendererComponent::GetRenderOrder() const {
+    const int order = RendererComponent::GetRenderOrder();
+    return GetOwner() && GetOwner()->GetScene() &&
+                   GetOwner()->GetScene()->UsesHierarchyDrawOrder() && color_.w < 1.f &&
+                   GetBlendMode() != BlendMode::None && order < kTransparentRenderOrder
+               ? kTransparentRenderOrder
+               : order;
 }
 
 void PrimitiveRendererComponent::Render() {
@@ -34,7 +44,7 @@ void PrimitiveRendererComponent::Render() {
             color_,
             textureHandle_,
             uvTransform_,
-            GetBlendMode());
+            GetBlendMode(), lightingEnabled_);
         break;
 
     case PrimitiveType::Sphere:
@@ -43,7 +53,7 @@ void PrimitiveRendererComponent::Render() {
             color_,
             textureHandle_,
             uvTransform_,
-            GetBlendMode());
+            GetBlendMode(), lightingEnabled_);
         break;
     }
 }

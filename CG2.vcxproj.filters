@@ -105,6 +105,12 @@
     <ClCompile Include="Source\Editor\EditorDockSpace.cpp">
       <Filter>ソース ファイル\Engine\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Editor\EditorCommands.cpp">
+      <Filter>ソース ファイル\Engine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Editor\EditorCommandPalette.cpp">
+      <Filter>ソース ファイル\Engine\Editor</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Editor\EditorHierarchy.cpp">
       <Filter>ソース ファイル\Engine\Editor</Filter>
     </ClCompile>
@@ -183,6 +189,31 @@
     <ClCompile Include="Source\Scripting\VisualScriptGraph.cpp">
       <Filter>ソース ファイル\Engine\Engine</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Scripting\NativeScriptFlow.cpp">
+      <Filter>ソース ファイル\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scripting\NativeScriptView.cpp">
+      <Filter>ソース ファイル\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scripting\ExamplePlayerScript.cpp">
+      <Filter>ソース ファイル\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scripting\GameAPI.cpp">
+      <Filter>ソース ファイル\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scripting\NativeScriptComponent.cpp">
+      <Filter>ソース ファイル\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scripting\ScriptProperties.cpp">
+      <Filter>ソース ファイル\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scripting\VisualScriptEdit.cpp">
+      <Filter>ソース ファイル\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scripting\VisualScriptAuthoring.cpp">
+      <Filter>ソース ファイル\Engine\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Scripting\VisualScriptControlNodes.cpp" />
     <ClCompile Include="Source\Scripting\VisualScriptRuntime.cpp">
       <Filter>ソース ファイル\Engine\Engine</Filter>
     </ClCompile>
@@ -395,7 +426,35 @@
     <ClInclude Include="Source\Scripting\VisualScriptComponent.h">
       <Filter>ヘッダー ファイル\Engine\Engine</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Scripting\VisualScriptControlNodes.h" />
     <ClInclude Include="Source\Scripting\VisualScriptGraph.h">
+      <Filter>ヘッダー ファイル\Engine\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\EngineAPI.h">
+      <Filter>ヘッダー ファイル\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\GameAPI.h">
+      <Filter>ヘッダー ファイル\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\NativeScriptFlow.h">
+      <Filter>ヘッダー ファイル\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\NativeScriptView.h">
+      <Filter>ヘッダー ファイル\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\NativeScriptComponent.h">
+      <Filter>ヘッダー ファイル\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\ScriptProperties.h">
+      <Filter>ヘッダー ファイル\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\VisualScriptEdit.h">
+      <Filter>ヘッダー ファイル\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\VisualScriptAuthoring.h">
+      <Filter>ヘッダー ファイル\Engine\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scripting\VisualScriptJson.h">
       <Filter>ヘッダー ファイル\Engine\Engine</Filter>
     </ClInclude>
     <ClInclude Include="Source\Scripting\VisualScriptRuntime.h">
@@ -468,6 +527,9 @@
       <Filter>ソース ファイル\Engine\Shader</Filter>
     </None>
     <None Include="Shaders\Skinning.hlsli" />
+    <None Include="Shaders\SceneGrid.PS.hlsl">
+      <Filter>ソース ファイル\Engine\Shader</Filter>
+    </None>
     <None Include="Shaders\ToneMapping.PS.hlsl">
       <Filter>ソース ファイル\Engine\Shader</Filter>
     </None>
@@ -487,5 +549,384 @@
     <None Include="Resources\bgm.wav">
       <Filter>リソース ファイル</Filter>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\EditorTheme.cpp">
+      <Filter>ソース ファイル\Engine\Editor</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Editor\EditorTheme.h">
+      <Filter>ヘッダー ファイル\Engine\Editor</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Core\GameSession.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClInclude Include="Source\Core\GameSession.h"><Filter>ヘッダー ファイル\Engine</Filter></ClInclude>
+    <ClCompile Include="Source\Components\UIElementComponent.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClInclude Include="Source\Components\UIElementComponent.h"><Filter>ヘッダー ファイル\Engine</Filter></ClInclude>
+    <ClCompile Include="Source\Graphics\GameUIRenderer.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClInclude Include="Source\Graphics\GameUIRenderer.h"><Filter>ヘッダー ファイル\Engine</Filter></ClInclude>
+    <ClCompile Include="Source\Editor\EditorGameUI.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Core\GameUISelfTests.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile></ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Scripting\EngineAPI.md">
+      <Filter>ソース ファイル\Engine</Filter>
+    </None>
+    <None Include="Source\Scripting\VisualScriptAuthoring.md">
+      <Filter>ヘッダー ファイル\Engine\Engine</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Scene\GameProject.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClInclude Include="Source\Scene\GameProject.h"><Filter>ヘッダー ファイル\Engine</Filter></ClInclude>
+    <ClCompile Include="Source\Scene\SceneNavigator.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClInclude Include="Source\Scene\SceneNavigator.h"><Filter>ヘッダー ファイル\Engine</Filter></ClInclude>
+    <ClCompile Include="Source\Graphics\GraphicsScenePreview.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClCompile Include="Source\Editor\SceneDocumentManager.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClInclude Include="Source\Editor\SceneDocumentManager.h"><Filter>ヘッダー ファイル\Engine</Filter></ClInclude>
+    <ClCompile Include="Source\Editor\SceneThumbnailCache.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClInclude Include="Source\Editor\SceneThumbnailCache.h"><Filter>ヘッダー ファイル\Engine</Filter></ClInclude>
+    <ClCompile Include="Source\Editor\GameCompositionView.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+    <ClInclude Include="Source\Editor\GameCompositionView.h"><Filter>ヘッダー ファイル\Engine</Filter></ClInclude>
+    <ClCompile Include="Source\Editor\EditorComposition.cpp"><Filter>ソース ファイル\Engine</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Editor\GameComposition.md" />
+    <None Include="Resources\GameProject.json" />
+    <None Include="Resources\Scenes\MainScene.json.meta" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Components\UITextAppearance.h" />
+    <ClCompile Include="Source\Components\UITextAppearance.cpp" />
+    <ClInclude Include="Source\Graphics\SdfFontManager.h" />
+    <ClCompile Include="Source\Graphics\SdfFontManager.cpp" />
+    <ClInclude Include="Source\Graphics\TextBatchRenderer.h" />
+    <ClCompile Include="Source\Graphics\TextBatchRenderer.cpp" />
+    <None Include="Shaders\UIText.VS.hlsl" />
+    <None Include="Shaders\UIText.PS.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Editor\TextStyling.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\VisualScriptParameters.h" />
+    <ClCompile Include="Source\Scripting\VisualScriptParameters.cpp" />
+    <ClCompile Include="Source\Scripting\VisualScriptComponentParameters.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\VisualScriptParameterEdit.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Editor\PublicVariables.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\VisualScriptDocument.h" />
+    <None Include="Source\Scripting\VisualScriptFunctions.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Components\Component.cpp" />
+    <ClInclude Include="Source\Scene\PrefabOverrideService.h" />
+    <ClCompile Include="Source\Scene\PrefabOverrideService.cpp" />
+    <ClInclude Include="Source\Scene\PrefabFileChange.h" />
+    <ClCompile Include="Source\Scene\PrefabFileChange.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Editor\PrefabDocumentManager.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\PrefabDocumentManager.cpp" />
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\EditorPrefab.cpp" /></ItemGroup>
+<ItemGroup><ClInclude Include="Source\Scripting\PrefabEdit.h" /></ItemGroup>
+  <ItemGroup><None Include="Source\Editor\PrefabEditing.md" /></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Editor\AssetCatalog.h" /></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Editor\AssetFileOperations.h" /></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Editor\EditorAssetActions.h" /></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Editor\AssetPreviewCache.h" /></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Editor\AssetBrowser.h" /></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Editor\VisualScriptAssetDocuments.h" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\AssetCatalog.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\AssetFileOperations.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\EditorAssetActions.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\AssetPreviewCache.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\AssetBrowser.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\VisualScriptAssetDocuments.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\EditorAssets.cpp" /></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Editor\AssetReferenceMigration.h" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\AssetReferenceMigration.cpp" /></ItemGroup>
+  <ItemGroup><None Include="Source\Editor\AssetBrowser.md" /></ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Core\InputPointer.cpp" />
+    <ClInclude Include="Source\Scripting\PlayerControls.h" />
+    <ClCompile Include="Source\Scripting\PlayerControls.cpp" />
+    <ClInclude Include="Source\Editor\NodeControlTemplates.h" />
+    <ClInclude Include="Source\Editor\GameplayTemplates.h" />
+    <ClCompile Include="Source\Editor\NodeControlTemplates.cpp" />
+    <ClCompile Include="Source\Editor\GameplayTemplates.cpp" />
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\AssetBrowserTemplates.cpp" /></ItemGroup>
+  <ItemGroup><None Include="Source\Editor\GameplayTemplates.md" /></ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Components\ControllerSettings.h" />
+    <ClCompile Include="Source\Components\ControllerSettings.cpp" />
+    <ClInclude Include="Source\Components\CharacterMotorComponent.h" />
+    <ClCompile Include="Source\Components\CharacterMotorComponent.cpp" />
+    <ClInclude Include="Source\Components\PlayerCameraRig.h" />
+    <ClCompile Include="Source\Components\PlayerCameraRig.cpp" />
+    <ClInclude Include="Source\Scene\CameraViewManager.h" />
+    <ClCompile Include="Source\Scene\CameraViewManager.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Editor\ControllerSettingsUI.h" />
+    <ClCompile Include="Source\Editor\ControllerSettingsUI.cpp" />
+    <ClCompile Include="Source\Editor\EditorCharacterInspector.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\PlayerControlsGraph.h" />
+    <ClCompile Include="Source\Scripting\PlayerControlsGraph.cpp" />
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Scripting\VisualScriptStateMachine.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Components\UILayout.cpp" /><ClInclude Include="Source\Components\UILayout.h" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Graphics\GraphicsUIEditor.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\UIEditorView.cpp" /><ClInclude Include="Source\Editor\UIEditorView.h" /></ItemGroup>
+
+  <ItemGroup>
+    <ClInclude Include="Source\Components\CapsuleGeometry.h" />
+    <ClCompile Include="Source\Components\CapsuleGeometry.cpp" />
+    <ClCompile Include="Source\Components\ColliderCapsule.cpp" />
+    <ClCompile Include="Source\Components\CharacterMotorCollision.cpp" />
+    <ClCompile Include="Source\Scene\SceneCapsuleQueries.cpp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ClInclude Include="Source\Graphics\AnimationPose.h" />
+    <ClCompile Include="Source\Graphics\AnimationPose.cpp" />
+    <ClInclude Include="Source\Components\AnimationPlayer.h" />
+    <ClCompile Include="Source\Components\AnimationPlayer.cpp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ClInclude Include="Source\Core\SceneTransition.h" />
+    <ClCompile Include="Source\Core\SceneTransition.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\TeamWorkspace.cpp" />
+    <ClCompile Include="Source\Editor\EditorTeam.cpp" />
+    <ClInclude Include="Source\Editor\TeamWorkspace.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Rendering\RenderGraph.cpp" />
+    <ClCompile Include="Source\Rendering\RenderDevice.cpp" />
+    <ClCompile Include="Source\Rendering\RenderPipeline.cpp" />
+    <ClCompile Include="Source\Rendering\RenderFeatures.cpp" />
+    <ClCompile Include="Source\Rendering\RayTracingScene.cpp" />
+    <ClCompile Include="Source\Graphics\GraphicsRenderPipeline.cpp" />
+    <ClInclude Include="Source\Rendering\RenderGraph.h" />
+    <ClInclude Include="Source\Rendering\RenderDevice.h" />
+    <ClInclude Include="Source\Rendering\RenderPipeline.h" />
+    <ClInclude Include="Source\Rendering\RenderFeatures.h" />
+    <ClInclude Include="Source\Rendering\RayTracingScene.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Rendering\Examples\FullscreenTintFeature.h" />
+    <None Include="Source\Rendering\RenderFeatures.md" />
+    <None Include="Shaders\Features\ColorGrade.CS.hlsl" />
+    <None Include="Shaders\Features\DebugPreview.CS.hlsl" />
+    <None Include="Shaders\Features\ExampleTint.PS.hlsl" />
+    <None Include="Shaders\Features\ExampleTint.VS.hlsl" />
+    <None Include="Shaders\Features\Reflection.RT.hlsl" />
+    <None Include="Shaders\Features\SpotShadowDepth.VS.hlsl" />
+    <None Include="Shaders\Features\SpotShadowSampling.hlsli" />
+    <None Include="Tests\RenderGraphTests.cpp" />
+    <None Include="Tests\RenderFeaturesGPU.cpp" />
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\ShaderGraphDocument.cpp"><Filter>ソース ファイル\Engine\Editor</Filter></ClCompile></ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ShaderNodeRegistry.cpp" />
+    <ClCompile Include="Source\Editor\ShaderGraphCompiler.cpp" />
+    <ClCompile Include="Source\Editor\ShaderGraphPreview.cpp" />
+    <ClCompile Include="Source\Rendering\ShaderGraphPostFeature.cpp" />
+    <ClInclude Include="Source\Editor\ShaderGraphCompiler.h" />
+    <ClInclude Include="Source\Editor\ShaderGraphPreview.h" />
+    <ClInclude Include="Source\Rendering\ShaderGraphPostFeature.h" />
+    <None Include="Shaders\ShaderSurface.hlsli" />
+    <None Include="Shaders\ShaderGraphCommon.hlsli" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ShaderGraphExamples.cpp" />
+    <None Include="Tests\ShaderGraphGPU.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Graphics\MaterialShader.cpp" />
+    <ClCompile Include="Source\Graphics\CodeMaterialExamples.cpp" />
+    <ClInclude Include="Source\Graphics\MaterialShader.h" />
+    <None Include="Shaders\Code\Pulse.PS.hlsl" />
+    <None Include="Shaders\Code\Wind.VS.hlsl" />
+    <None Include="Shaders\Code\Wind.PS.hlsl" />
+    <None Include="Shaders\Code\WindCommon.hlsli" />
+    <None Include="Shaders\Code\WindShadow.PS.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Graphics\CodeShaders.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ShaderGraphFunctions.cpp" />
+    <ClInclude Include="Source\Editor\ShaderGraphFunctions.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ShaderGraphFunctionsUI.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Editor\ShaderGraphFunctions.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Graphics\ShaderParameterPresentation.h" />
+    <ClCompile Include="Source\Graphics\ShaderParameterPresentation.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ShaderGraphAuthoring.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Editor\ShaderCodeEditor.h" />
+    <ClCompile Include="Source\Editor\ShaderCodeEditor.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ShaderGraphExperience.cpp" />
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Editor\ShaderGraphVisualization.cpp"><Filter>ソース ファイル\Engine\Editor</Filter></ClCompile></ItemGroup>
+  <ItemGroup><None Include="Source\Editor\ShaderGraphExperience.md" /></ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Graphics\MaterialAsset.h" />
+    <ClCompile Include="Source\Graphics\MaterialAsset.cpp" />
+    <ClCompile Include="Source\Graphics\MaterialLayers.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scene\MaterialAssetService.h" />
+    <ClCompile Include="Source\Scene\MaterialAssetService.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\MaterialAPI.h" />
+    <ClCompile Include="Source\Scripting\MaterialAPI.cpp" />
+    <ClCompile Include="Source\Components\ModelRendererMaterials.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\VisualScriptMaterialNodes.h" />
+    <ClCompile Include="Source\Scripting\VisualScriptMaterialNodes.cpp" />
+    <ClCompile Include="Source\Scripting\VisualScriptMaterialRuntime.cpp" />
+  </ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Scripting\VisualScriptMaterialUI.h" /><ClCompile Include="Source\Scripting\VisualScriptMaterialUI.cpp" /></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Editor\EditorMaterialAssets.h" /><ClCompile Include="Source\Editor\EditorMaterialAssets.cpp" /></ItemGroup>
+  <ItemGroup><None Include="Source\Editor\MaterialAssets.md" /><None Include="Tests\MaterialAssetsTests.cpp" /></ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ShaderGraphScreenEffects.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Editor\ScreenEffects.md" />
+    <None Include="Tests\ShaderScreenEffectsTests.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Scene\SceneHierarchy.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Editor\HierarchyLayers.md" />
+    <None Include="Tests\HierarchyLayersTests.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ShaderParameterControls.cpp" />
+    <ClInclude Include="Source\Editor\ShaderParameterControls.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Tests\ShaderPrecisionTests.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Rendering\PostEffectData.cpp" />
+    <ClInclude Include="Source\Rendering\PostEffectData.h" />
+    <ClCompile Include="Source\Rendering\PostEffectService.cpp" />
+    <ClInclude Include="Source\Rendering\PostEffectService.h" />
+    <ClCompile Include="Source\Rendering\PostEffectPlayer.cpp" />
+    <ClInclude Include="Source\Rendering\PostEffectPlayer.h" />
+    <ClCompile Include="Source\Rendering\PostEffectPasses.cpp" />
+    <ClInclude Include="Source\Rendering\PostEffectPasses.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\PostEffectAPI.h" />
+    <ClCompile Include="Source\Scripting\PostEffectAPI.cpp" />
+    <ClInclude Include="Source\Scripting\VisualScriptPostNodes.h" />
+    <ClCompile Include="Source\Scripting\VisualScriptPostNodes.cpp" />
+    <ClCompile Include="Source\Scripting\VisualScriptPostRuntime.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Editor\EditorPostEffects.h" />
+    <ClCompile Include="Source\Editor\EditorPostEffects.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Editor\ShaderGraphGroups.h" />
+    <ClCompile Include="Source\Editor\ShaderGraphGroups.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Shaders\Features\PostBlend.CS.hlsl" />
+    <None Include="Shaders\Features\PostFullscreen.VS.hlsl" />
+    <None Include="Shaders\Features\PostComposite.PS.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Core\InputBinding.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\BehaviorModel.h" />
+    <ClCompile Include="Source\Scripting\BehaviorModel.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\BehaviorRunner.h" />
+    <ClCompile Include="Source\Scripting\BehaviorRunner.cpp" />
+    <ClCompile Include="Source\Scripting\VisualScriptBehaviorRuntime.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Scripting\BehaviorPresets.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\BehaviorResources.h" />
+    <ClCompile Include="Source\Scripting\BehaviorResources.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Scripting\VisualScriptBehaviorEditor.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\BehaviorPreview.h" />
+    <ClCompile Include="Source\Scripting\BehaviorPreview.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Editor\AssetCustomizationService.h" />
+    <ClCompile Include="Source\Editor\AssetCustomizationService.cpp" />
+    <ClCompile Include="Source\Editor\EditorAssetCustomization.cpp" />
+    <ClCompile Include="Source\Scripting\VisualScriptCustomizationEditor.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Scripting\CoauthorData.cpp" />
+    <ClInclude Include="Source\Scripting\CoauthorData.h" />
+    <ClInclude Include="Source\Components\AssetGuideComponent.h" />
+    <ClCompile Include="Source\Editor\SettingBindingService.cpp" />
+    <ClInclude Include="Source\Editor\SettingBindingService.h" />
+    <ClCompile Include="Source\Scene\SceneTypedEvents.cpp" />
+    <ClCompile Include="Source\Scripting\VisualScriptCoauthorRuntime.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Scripting\CoauthorNodeUI.h" />
+    <ClCompile Include="Source\Scripting\CoauthorNodeUI.cpp" />
+    <ClCompile Include="Source\Scripting\VisualScriptExplanationEditor.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Editor\AssetTestSession.h" />
+    <ClCompile Include="Source\Editor\AssetTestSession.cpp" />
+  </ItemGroup>
+<ItemGroup><ClInclude Include="Source\Editor\CoauthorAssetService.h" /><ClCompile Include="Source\Editor\CoauthorAssetService.cpp" /></ItemGroup>
+<ItemGroup><ClInclude Include="Source\Editor\CoauthorEditor.h" /><ClCompile Include="Source\Editor\CoauthorEditor.cpp" /></ItemGroup>
+<ItemGroup><ClInclude Include="Source\Editor\StarterPackageService.h" /><ClCompile Include="Source\Editor\StarterPackageService.cpp" /></ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Graphics\ModelImport.cpp" />
+    <ClInclude Include="Source\Graphics\ModelImport.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Editor\ModelImportEditor.cpp" />
+    <ClInclude Include="Source\Editor\ModelImportEditor.h" />
   </ItemGroup>
 </Project>

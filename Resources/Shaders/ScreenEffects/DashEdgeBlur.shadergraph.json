@@ -1,0 +1,444 @@
+{
+  "graphId": "f2504296-2d61-4b6d-8e0f-15d6913fa286",
+  "name": "CG2_DashEdgeBlur",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "Color": {
+          "node": 8,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "画面効果出力",
+      "propertyId": "411b505a-327e-4c1d-a7cc-1fbd7b476040",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "PostOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ScreenUV2",
+      "name": "画面UV",
+      "propertyId": "8d0c6dfb-1f01-40b8-bbef-c1e0f9081a31",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ScreenUV",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "A": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "SceneColor3",
+      "name": "元の画面",
+      "propertyId": "085d5d21-a5ae-4962-9bc9-61de635a30b1",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "SceneColor",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "id": 4,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float4",
+      "name": "ブラーの強さ",
+      "propertyId": "34f827d8-ffcc-4de0-bae2-d5fe41557edb",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.26,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "ダッシュ中の画面端のブラー幅。0でぼかしを消します。",
+        "displayName": "ブラーの強さ",
+        "exposed": true,
+        "maximum": 0.3499999940395355,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.001
+      },
+      "value": [
+        0.26,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Vector25",
+      "name": "ブラーの中心",
+      "propertyId": "c498aab1-4d9d-4d09-9526-6fc1165f496d",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Vector2",
+      "ui": {
+        "category": "配置",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.5,
+          0.5,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "集中線やダッシュ演出の中心位置。",
+        "displayName": "ブラーの中心",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.009999999776482582
+      },
+      "value": [
+        0.5,
+        0.5,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "function": {
+        "code": "float2 p=(UV-Center)*2;\nfloat edge=max(abs(p.x),abs(p.y));\nfloat mask=smoothstep(saturate(Inner),saturate(Inner)+max(Softness,.001),edge);\nif(mask<=0 || Amount<=0) return Color;\nfloat4 sum=Color;\nfloat2 direction=(UV-Center)*Amount;\n[unroll] for(int i=1;i<16;++i){\n    float2 sampleUV=UV-direction*(i/15.0);\n    sum+=gTexture.SampleLevel(gSampler,GraphSceneUV(sampleUV,gGraphView),0);\n}\nreturn float4(lerp(Color.rgb,sum.rgb/16,mask),Color.a);",
+        "include": "",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面UV",
+            "name": "UV",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "画面の色",
+            "name": "Color",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "強さ",
+            "name": "Amount",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "中心",
+            "name": "Center",
+            "space": 0,
+            "type": 1
+          },
+          {
+            "name": "Inner",
+            "label": "中央を保つ範囲",
+            "type": 0,
+            "space": 0,
+            "default": [
+              0.55,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "Softness",
+            "label": "境界の柔らかさ",
+            "type": 0,
+            "space": 0,
+            "default": [
+              0.4,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 6,
+      "inputs": {
+        "Amount": {
+          "node": 4,
+          "pin": "Value"
+        },
+        "Center": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Color": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "UV": {
+          "node": 2,
+          "pin": "Value"
+        },
+        "Inner": {
+          "node": 9,
+          "pin": "Value"
+        },
+        "Softness": {
+          "node": 10,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL6",
+      "name": "画面端を16回読んで強くぼかす",
+      "propertyId": "7824a3ab-db51-43ab-9caa-2bfea7871811",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float7",
+      "name": "効果の強さ",
+      "propertyId": "7d078434-6cc7-4a3b-ac4d-01a396aaf6a0",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "演出",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "0で元の画面、1で演出を完全に反映します。",
+        "displayName": "効果の強さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.009999999776482582
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 8,
+      "inputs": {
+        "A": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "T": {
+          "node": 7,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Lerp8",
+      "name": "元の画面と混ぜる",
+      "propertyId": "dbc17d1a-3aac-4985-af16-14db2490037e",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Lerp",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    },
+    {
+      "id": 9,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "中央を保つ範囲",
+      "name": "中央を保つ範囲",
+      "propertyId": "f11b18a7-7ded-48f4-81ab-ce1ce2d66dbf",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "画面端",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.4,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "中央付近をぼかさない範囲。大きいほど周辺だけにかかります。",
+        "displayName": "中央を保つ範囲",
+        "exposed": true,
+        "maximum": 0.95,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.01
+      },
+      "value": [
+        0.4,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 10,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "境界の柔らかさ",
+      "name": "境界の柔らかさ",
+      "propertyId": "04f7bcb0-acda-4dbb-b152-e42068ac92a8",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "画面端",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.35,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "ぼかしを徐々に強くする幅です。",
+        "displayName": "境界の柔らかさ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0.01,
+        "range": true,
+        "showWhen": true,
+        "step": 0.01
+      },
+      "value": [
+        0.35,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 816
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": false,
+    "domain": 2,
+    "twoSided": false,
+    "postScope": 1
+  },
+  "version": 6
+}

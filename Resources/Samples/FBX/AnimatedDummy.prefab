@@ -1,0 +1,102 @@
+{
+  "format": "CG2Scene",
+  "gameObjects": [
+    {
+      "active": true,
+      "components": [
+        {
+          "animationLoop": true,
+          "animationName": "Idle",
+          "animationPlayOnStart": true,
+          "animationSettings": "{\"autoPlay\":true,\"blendSeconds\":0.15000000596046448,\"clip\":\"\",\"loop\":true,\"speed\":1}",
+          "animationSpeed": 1,
+          "blendMode": "Normal",
+          "color": [
+            1,
+            0.5,
+            0.4,
+            1
+          ],
+          "enabled": true,
+          "fallbackTextureGuid": "90ee89d6-3df7-4b61-9896-c2bf03ad3fc6",
+          "frustumCulling": true,
+          "lighting": false,
+          "materialNormalTextureOverrides": [],
+          "materialPbrOverrides": [],
+          "materialTextureOverrides": [],
+          "materialUvOverrides": [],
+          "modelGuid": "8595d84d-cca2-4428-9675-1466805a9fa2",
+          "prefabComponentId": "FB9B3391-7E1E-425F-86CB-0F571A261079",
+          "renderOrder": 0,
+          "shaderMaterials": [],
+          "skySphere": false,
+          "type": "ModelRenderer",
+          "uvTransform": {
+            "position": [
+              0,
+              0
+            ],
+            "rotation": 0,
+            "scale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "customizationJson": "",
+          "enabled": true,
+          "objectReferences": [],
+          "parametersJson": "{\"bindingId\":\"AD445551-4553-45F0-98AC-B9830AE91648\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "prefabComponentId": "217458E2-E542-417C-88FC-99E233C1AAD2",
+          "scriptGuid": "341b291d-5323-4322-9613-aac4a3ee021d",
+          "scriptPath": "",
+          "type": "VisualScript"
+        }
+      ],
+      "id": 1,
+      "layer": 0,
+      "name": "Animated Dummy - 1 Idle 2 Walk 3 Attack",
+      "parentId": null,
+      "prefabObjectId": "AD445551-4553-45F0-98AC-B9830AE91648",
+      "siblingOrder": 0,
+      "tag": "Untagged",
+      "transform": {
+        "position": [
+          -0.699999988,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "lighting": {
+    "antiAliasing": "FXAA",
+    "bloomEnabled": true,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "exposure": 0,
+    "mode": "Current",
+    "specularShininess": 32,
+    "specularStrength": 0.5,
+    "ssaoEnabled": true,
+    "ssaoStrength": 0.699999988,
+    "toneMapping": "ACES"
+  },
+  "name": "Prefab",
+  "version": 2
+}
