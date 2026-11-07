@@ -1,6 +1,7 @@
 #pragma once
 class VisualScriptComponent;
 #include "GameObject.h"
+#include "GameSave.h"
 #include "Scene.h"
 #include "InputManager.h"
 #include "ScriptProperties.h"
@@ -28,10 +29,10 @@ public:
     template<class T> T* Component() const { return owner_.GetComponent<T>(); }
     GameObject* Find(const std::string& name) const { return World().FindGameObject(name); }
     GameObject* Resolve(ObjectReference ref) const { return World().FindGameObject(ref.id); }
-    float ActionValue(const std::string& name) const { return input_ != nullptr ? input_->GetActionValue(name) : 0.0f; }
-    bool ActionPressed(const std::string& name) const { return input_ != nullptr && input_->IsActionPressed(name); }
-    bool ActionTriggered(const std::string& name) const { return input_ != nullptr && input_->IsActionTriggered(name); }
-    bool ActionReleased(const std::string& name) const { return input_ != nullptr && input_->IsActionReleased(name); }
+    float ActionValue(const std::string& name, int player = 0) const { return input_ != nullptr ? input_->GetActionValue(name, player) : 0.0f; }
+    bool ActionPressed(const std::string& name, int player = 0) const { return input_ != nullptr && input_->IsActionPressed(name, player); }
+    bool ActionTriggered(const std::string& name, int player = 0) const { return input_ != nullptr && input_->IsActionTriggered(name, player); }
+    bool ActionReleased(const std::string& name, int player = 0) const { return input_ != nullptr && input_->IsActionReleased(name, player); }
     bool Destroy(GameObject& target) const;
     GameObject* SpawnPrefab(const std::string& guid, const Vector3& position, std::string& error, GameObject* parent = nullptr) const;
     bool SendEvent(GameObject& target, const std::string& name, float value, std::string& error) const;
@@ -42,8 +43,8 @@ public:
     SceneNavigator Scenes() const { return SceneNavigator(Session()); }
     GameSession& Session() const { return *World().GetGameSession(); }
     bool ChangeScene(const std::string& path, std::string& error) const { return Session().RequestScene(path, error); }
-    bool Save(const std::string& slot, std::string& error) const { return Session().Save(slot, error); }
-    bool Load(const std::string& slot, std::string& error) const { return Session().Load(slot, error); }
+    bool Save(const std::string& slot, std::string& error) const { return GameSave::Save(World(), slot, error); }
+    bool Load(const std::string& slot, std::string& error) const { return GameSave::Load(World(), slot, error); }
     AudioManager* Audio() const { return World().GetAudioManager(); }
     ShaderManager* Shaders() const { return World().GetShaderManager(); }
     bool SetText(GameObject& target, const std::string& text) const;

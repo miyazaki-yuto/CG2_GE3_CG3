@@ -158,6 +158,16 @@ void TextureManager::Initialize(ID3D12Device* device) {
     imGuiDescriptorUsed_.fill(false);
 }
 
+bool TextureManager::ReportTextureLimit() {
+    lastError_.clear();
+    if (textureCount_ < kMaxTextures) {
+        return false;
+    }
+    lastError_ = "Texture limit reached (" + std::to_string(kMaxTextures) + ").";
+    OutputDebugStringA((lastError_ + "\n").c_str());
+    return true;
+}
+
 bool TextureManager::AllocateImGuiDescriptor(
     D3D12_CPU_DESCRIPTOR_HANDLE& cpu,
     D3D12_GPU_DESCRIPTOR_HANDLE& gpu) {
@@ -204,8 +214,20 @@ int TextureManager::LoadTexture(
         return cacheIt->second;
     }
 
-    if (textureCount_ >= kMaxTextures) {
+    if (ReportTextureLimit()) {
         return -1;
+    }
+
+    {
+        std::scoped_lock lock(preparedMutex_);
+        const auto prepared = preparedTextures_.find(cacheKey);
+        if (prepared != preparedTextures_.end()) {
+            const int handle = CreateTextureFromImage(
+                cacheKey, filePath, *prepared->second, commandList);
+            preparedTextures_.erase(prepared);
+            ++consumedPrepared_;
+            return handle;
+        }
     }
 
     // 1. 画像を読み込み、ミップマップを含むCPU側データを作る。
@@ -217,6 +239,21 @@ int TextureManager::LoadTexture(
     }
     return CreateTextureFromImage(
         cacheKey, filePath, mipImages, commandList);
+}
+
+void TextureManager::PrepareTexture(const std::string& filePath, bool useSrgb) {
+    bool loaded = false;
+    DirectX::ScratchImage image = LoadTextureFile(filePath, useSrgb, loaded);
+    if (loaded) {
+        std::scoped_lock lock(preparedMutex_);
+        preparedTextures_[filePath + (useSrgb ? "|srgb" : "|linear")] =
+            std::make_shared<DirectX::ScratchImage>(std::move(image));
+    }
+}
+
+void TextureManager::ClearPreparedTextures() {
+    std::scoped_lock lock(preparedMutex_);
+    preparedTextures_.clear();
 }
 
 int TextureManager::LoadTextureFromMemory(
@@ -234,7 +271,7 @@ int TextureManager::LoadTextureFromMemory(
     if (cacheIt != textureCache_.end()) {
         return cacheIt->second;
     }
-    if (textureCount_ >= kMaxTextures) {
+    if (ReportTextureLimit()) {
         return -1;
     }
 
@@ -264,7 +301,7 @@ int TextureManager::LoadTextureFromRgbaMemory(
     if (cacheIt != textureCache_.end()) {
         return cacheIt->second;
     }
-    if (textureCount_ >= kMaxTextures) {
+    if (ReportTextureLimit()) {
         return -1;
     }
 
@@ -335,6 +372,16 @@ int TextureManager::CreateTextureFromImage(
     texturePaths_.push_back(sourcePath);
     ++textureCount_;
     return textureIndex;
+}
+
+bool TextureManager::GetTextureSize(int textureIndex, uint32_t& width, uint32_t& height) const {
+    if (textureIndex < 0 || static_cast<size_t>(textureIndex) >= kMaxTextures || !textureResources_[textureIndex]) {
+        return false;
+    }
+    const auto desc = textureResources_[textureIndex]->GetDesc();
+    width = static_cast<uint32_t>(desc.Width);
+    height = desc.Height;
+    return true;
 }
 
 const std::string& TextureManager::GetTexturePath(int textureIndex) const {

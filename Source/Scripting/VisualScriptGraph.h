@@ -256,6 +256,23 @@ enum class VisualScriptNodeType {
     ReadBodyImpulse,
     GetWorldPosition,
     PublishBodyState,
+    SetFullscreen,
+    SetVSync,
+    SetRenderScale,
+    SetSoundPosition,
+    SetSoundBus,
+    SetBusVolume,
+    SetLanguage,
+    SaveExists,
+    DeleteSave,
+    EventUIHoverEnter,
+    EventUIHoverExit,
+    SetUIInteractable,
+    SetUIImage,
+    SetUIColor,
+    SnapUIGauge,
+    SetUITextReveal,
+    GetUITextLength,
 
 };
 
@@ -321,6 +338,7 @@ struct VisualScriptNode {
     int materialEasing = 0;
     std::string stringValue;
     int key = 0x57;
+    int player = 0; // Which player's input an input node reads, 0 to 3.
     bool boolValue = true;
 };
 

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "InputBinding.h"
 #include <utility>
@@ -37,7 +37,7 @@ public:
     using ActionSource = InputActionSource;
     using ActionBinding = InputActionBinding;
     // Current/previous values from one retained simulation frame, without changing project actions.
-    std::pair<float, float> EvaluateBindings(const std::vector<ActionBinding>& bindings) const;
+    std::pair<float, float> EvaluateBindings(const std::vector<ActionBinding>& bindings, int player = 0) const;
     using ActionBindings = std::map<std::string, std::vector<ActionBinding>>;
     InputManager();
     const ActionBindings& GetActionBindings() const { return actions_; }
@@ -46,10 +46,12 @@ public:
     bool SaveActionBindings(const std::string& path, std::string& error) const;
     bool LoadActionBindings(const std::string& path, std::string& error);
     bool HasAction(const std::string& name) const { return actions_.contains(name); }
-    float GetActionValue(const std::string& name) const;
-    bool IsActionPressed(const std::string& name) const;
-    bool IsActionTriggered(const std::string& name) const;
-    bool IsActionReleased(const std::string& name) const;
+    // Player 0 uses the keyboard, the mouse and pad 0. Players 1 to 3 use only their own pad.
+    static constexpr int kMaximumPlayers = 4;
+    float GetActionValue(const std::string& name, int player = 0) const;
+    bool IsActionPressed(const std::string& name, int player = 0) const;
+    bool IsActionTriggered(const std::string& name, int player = 0) const;
+    bool IsActionReleased(const std::string& name, int player = 0) const;
     const std::string& GetActionError() const { return actionError_; }
     ~InputManager();
 
@@ -64,6 +66,12 @@ public:
         XINPUT_STATE gamepad{}, previousGamepad{};
         bool connected = false;
         std::map<std::string, std::pair<float, float>> actions;
+        struct OtherPlayer {
+            XINPUT_STATE gamepad{}, previousGamepad{};
+            bool connected = false;
+            std::map<std::string, std::pair<float, float>> actions;
+        };
+        std::array<OtherPlayer, kMaximumPlayers - 1> others;
     };
     FrameState CaptureFrameState() const;
     void RestoreFrameState(const FrameState& state);
@@ -92,14 +100,17 @@ public:
         return static_cast<int>(currentMouse_.lZ);
     }
 
-    bool IsGamepadConnected() const { return isGamepadConnected_; }
-    bool IsGamepadButtonPressed(WORD button) const;
-    bool IsGamepadButtonTriggered(WORD button) const;
-    bool IsGamepadButtonReleased(WORD button) const;
-    GamepadStick GetLeftStick() const;
-    GamepadStick GetRightStick() const;
-    float GetLeftTrigger() const;
-    float GetRightTrigger() const;
+    bool IsGamepadConnected(int player = 0) const;
+    bool IsGamepadButtonPressed(WORD button, int player = 0) const;
+    bool IsGamepadButtonTriggered(WORD button, int player = 0) const;
+    bool IsGamepadButtonReleased(WORD button, int player = 0) const;
+    GamepadStick GetLeftStick(int player = 0) const;
+    GamepadStick GetRightStick(int player = 0) const;
+    float GetLeftTrigger(int player = 0) const;
+    float GetRightTrigger(int player = 0) const;
+#ifdef _DEBUG
+    void SetPadForTest(int player, const XINPUT_STATE& state, bool connected);
+#endif
 
 private:
     bool PointerScreenRect(RECT& area) const;
@@ -114,7 +125,11 @@ private:
 #endif
     struct ActionState { float current = 0.0f; float previous = 0.0f; };
     void UpdateActions(bool initialize = false);
-    float ReadActionBinding(const ActionBinding& binding, bool previous = false) const;
+    float ReadActionBinding(const ActionBinding& binding, bool previous = false, int player = 0) const;
+    void PollOtherPads();
+    // Null when that player has no pad connected.
+    const XINPUT_STATE* PadState(int player, bool previous = false) const;
+    const std::map<std::string, ActionState>* ActionStates(int player) const;
     ActionBindings actions_;
     std::map<std::string, ActionState> actionStates_;
     std::string actionError_;
@@ -146,4 +161,13 @@ private:
     XINPUT_STATE currentGamepad_{};
     XINPUT_STATE previousGamepad_{};
     bool isGamepadConnected_ = false;
+
+    struct OtherPlayer {
+        XINPUT_STATE current{}, previous{};
+        bool connected = false;
+        std::map<std::string, ActionState> actions;
+    };
+    std::array<OtherPlayer, kMaximumPlayers - 1> others_{};
+    // Asking Windows about an empty pad slot is slow, so empty slots are checked about once a second.
+    uint32_t padPollFrame_ = 0;
 };

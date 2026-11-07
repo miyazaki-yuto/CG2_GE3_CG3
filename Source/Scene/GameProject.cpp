@@ -11,7 +11,38 @@ std::filesystem::path Path(const std::string &text) {
         std::u8string(reinterpret_cast<const char8_t *>(text.data()), text.size()));
 }
 } // namespace
+bool GameInfo::Validate(std::string& error) const {
+    // The name and company become folder names on the player's PC.
+    const auto safeFolder = [](const std::string& text) {
+        if (text.size() > 64 || text == "." || text == ".." || text.ends_with('.') ||
+            text.ends_with(' '))
+            return false;
+        return text.find_first_of("\\/:*?\"<>|") == std::string::npos;
+    };
+    if (!safeFolder(name) || !safeFolder(company)) {
+        error = "ゲーム名と会社名は64バイト以内にし、\\ / : * ? \" < > | は使わないでください。";
+        return false;
+    }
+    if (windowWidth < 320 || windowWidth > 16384 || windowHeight < 240 || windowHeight > 16384) {
+        error = "ウィンドウサイズは320×240以上にしてください。";
+        return false;
+    }
+    if (!iconPath.empty() && !iconPath.ends_with(".ico")) {
+        error = "アイコンには.icoファイルを指定してください。";
+        return false;
+    }
+    error.clear();
+    return true;
+}
+bool GameProject::SetInfo(const GameInfo& info, std::string& error) {
+    auto state = state_;
+    state.info = info;
+    return Commit(std::move(state), error);
+}
 bool GameProject::Validate(const State &state, std::string &error) {
+    if (!state.info.Validate(error)) {
+        return false;
+    }
     if (state.sceneOrder.size() > 1024) {
         error = "構成に追加できるシーンは1024件までです。";
         return false;
@@ -166,6 +197,18 @@ std::string GameProject::ToJson() const {
         transitions.object[guid] = value;
     }
     root.object["transitions"] = transitions;
+    // Written only when set, so projects that do not use it keep their file and version.
+    if (!state_.info.IsDefault()) {
+        root.object["version"] = Number(3);
+        auto game = Object();
+        game.object = {{"name", String(state_.info.name)},
+                       {"company", String(state_.info.company)},
+                       {"iconPath", String(state_.info.iconPath)},
+                       {"windowWidth", Number(state_.info.windowWidth)},
+                       {"windowHeight", Number(state_.info.windowHeight)},
+                       {"startFullscreen", Boolean(state_.info.startFullscreen)}};
+        root.object["game"] = std::move(game);
+    }
     return Dump(root, true) + "\n";
 }
 bool GameProject::LoadJson(const std::string &text, std::string &error) {
@@ -179,10 +222,10 @@ bool GameProject::LoadJson(const std::string &text, std::string &error) {
     const auto *startup = root.Find("startupSceneGuid");
     const auto *scenes = root.Find("sceneOrder");
     if (root.type != JsonValue::Type::Object ||
-        (root.object.size() != 4 && root.object.size() != 5) || format == nullptr ||
+        root.object.size() < 4 || root.object.size() > 6 || format == nullptr ||
         format->type != JsonValue::Type::String || format->string != "CG2GameProject" ||
         version == nullptr || version->type != JsonValue::Type::Number ||
-        (version->number != 1 && version->number != 2) || startup == nullptr ||
+        (version->number != 1 && version->number != 2 && version->number != 3) || startup == nullptr ||
         startup->type != JsonValue::Type::String || scenes == nullptr ||
         scenes->type != JsonValue::Type::Array) {
         error = "ゲーム構成JSONの形式が不正です。";
@@ -198,9 +241,37 @@ bool GameProject::LoadJson(const std::string &text, std::string &error) {
         state.sceneOrder.push_back(item.string);
     }
     const auto* transitions = root.Find("transitions");
-    if (version->number == 2 && (!transitions || root.object.size() != 5)) {
+    const auto* game = root.Find("game");
+    if ((version->number == 2 && (!transitions || root.object.size() != 5)) ||
+        (version->number == 3 && (!transitions || !game || root.object.size() != 6))) {
         error = "構成のトランジション情報がありません。";
         return false;
+    }
+    if (game) {
+        const auto readText = [game](const char* key, std::string& out) {
+            const auto* value = game->Find(key);
+            if (value == nullptr || value->type != JsonValue::Type::String)
+                return false;
+            out = value->string;
+            return true;
+        };
+        const auto number = [game](const char* key, int& out) {
+            const auto* value = game->Find(key);
+            if (value == nullptr || value->type != JsonValue::Type::Number)
+                return false;
+            out = static_cast<int>(value->number);
+            return true;
+        };
+        const auto* fullscreen = game->Find("startFullscreen");
+        if (game->type != JsonValue::Type::Object || !readText("name", state.info.name) ||
+            !readText("company", state.info.company) || !readText("iconPath", state.info.iconPath) ||
+            !number("windowWidth", state.info.windowWidth) ||
+            !number("windowHeight", state.info.windowHeight) || !fullscreen ||
+            fullscreen->type != JsonValue::Type::Boolean) {
+            error = "ゲーム情報の形式が不正です。";
+            return false;
+        }
+        state.info.startFullscreen = fullscreen->boolean;
     }
     if (version->number == 1 && (transitions || root.object.size() != 4)) {
         error = "旧形式の構成JSONが不正です。";

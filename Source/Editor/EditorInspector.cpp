@@ -193,6 +193,9 @@ void Editor::DrawInspector(Scene& scene) {
     int layer = static_cast<int>(selected->GetLayer());
     if (ImGui::SliderInt("レイヤー###Layer", &layer, 0, 31)) { selected->SetLayer(static_cast<uint32_t>(layer)); }
     DrawPrefabPropertyActions(*selected,"","layer");
+    bool saveState = selected->GetSaveState();
+    if (ImGui::Checkbox("セーブする###SaveState", &saveState)) { selected->SetSaveState(saveState); }
+    ImGui::SetItemTooltip("位置・回転・拡大率・表示状態・スクリプト変数を、シーンを移動しても覚え、セーブにも書き込みます。");
     DrawTransformInspector(scene, *selected);
 
     Component* removeTarget = nullptr;
@@ -687,7 +690,7 @@ void Editor::DrawAddComponent(GameObject& gameObject, Scene& scene) {
         "OBBコライダー",
         "リジッドボディ",
         "ビジュアルスクリプト",
-        "UI Text", "UI Button", "UI Gauge", "UI Panel", "C++スクリプト", "共通移動", "プレイヤーカメラ"
+        "UI Text", "UI Button", "UI Gauge", "UI Panel", "C++スクリプト", "共通移動", "プレイヤーカメラ", "UI ScrollView", "UI Image"
     };
     ImGui::Combo(
         "コンポーネント種類###ComponentType", &addComponentType_, componentTypes,
@@ -854,13 +857,24 @@ void Editor::DrawAddComponent(GameObject& gameObject, Scene& scene) {
     case 17: {
         if (gameObject.GetComponent<UIElementComponent>() != nullptr) { lastMessage_ = "UI Elementは1つまでです。"; return; }
         auto* ui = gameObject.AddComponent<UIElementComponent>(static_cast<UIElementComponent::Kind>(addComponentType_-14));
-        if (ui->kind == UIElementComponent::Kind::Button) { ui->text = "Button"; }
+        if (ui->kind == UIElementComponent::Kind::Button) {
+            ui->text = "Button";
+            ui->style.text.h = UITextLayout::HAlign::Center;
+            ui->style.text.v = UITextLayout::VAlign::Middle;
+        }
         break;
     }
     case 18: {
         const auto types = EngineAPI::ScriptRegistry::List();
         if (types.empty()) { lastMessage_ = "C++スクリプトが未登録です。ScriptRegistry::Registerで登録してください。"; return; }
         gameObject.AddComponent<EngineAPI::NativeScriptComponent>(inputManager_, types.front());
+        break;
+    }
+    case 21:
+    case 22: {
+        if (gameObject.GetComponent<UIElementComponent>() != nullptr) { lastMessage_ = "UI Elementは1つまでです。"; return; }
+        auto* ui = gameObject.AddComponent<UIElementComponent>(addComponentType_ == 21 ? UIElementComponent::Kind::ScrollView : UIElementComponent::Kind::Image);
+        if (ui->kind == UIElementComponent::Kind::Image) { ui->color = {1, 1, 1, 1}; }
         break;
     }
     case 19:

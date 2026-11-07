@@ -89,6 +89,8 @@ const char* Storage(A::Field field) {
         return "boolValue";
     case A::Field::Key:
         return "key";
+    case A::Field::Player:
+        return "player";
     case A::Field::InputCode:
         return "inputCode";
     case A::Field::LayerMask:
@@ -354,18 +356,23 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
     };
     case N::ActionValue: return {
         P("Action","入力アクション名（移動はX/Yの接頭辞）","string",Field::String),
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
     };
     case N::ActionPressed: return {
         P("Action","入力アクション名（移動はX/Yの接頭辞）","string",Field::String),
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
     };
     case N::ActionTriggered: return {
         P("Action","入力アクション名（移動はX/Yの接頭辞）","string",Field::String),
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
     };
     case N::ActionReleased: return {
         P("Action","入力アクション名（移動はX/Yの接頭辞）","string",Field::String),
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
     };
     case N::MoveAction: return {
         P("Action","入力アクション名（移動はX/Yの接頭辞）","string",Field::String),
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
     };
     case N::MousePressed: return {
         P("Button","マウスボタン番号（Left=0、Right=1、Middle=2）","integer",Field::InputCode, 0.0, 4.0),
@@ -378,12 +385,22 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
     };
     case N::GamepadPressed: return {
         P("Button","ゲームパッドボタンのビットマスク","integer",Field::InputCode, 1.0, 62463.0),
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
     };
     case N::GamepadTriggered: return {
         P("Button","ゲームパッドボタンのビットマスク","integer",Field::InputCode, 1.0, 62463.0),
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
     };
     case N::GamepadReleased: return {
         P("Button","ゲームパッドボタンのビットマスク","integer",Field::InputCode, 1.0, 62463.0),
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
+    };
+    case N::GamepadConnected:
+    case N::GamepadLeftStick:
+    case N::GamepadRightStick:
+    case N::GamepadLeftTrigger:
+    case N::GamepadRightTrigger: return {
+        P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),
     };
     case N::LayerMatches: return {
         P("LayerMask","対象レイヤーのビットマスク","integer",Field::LayerMask, 0.0, 4294967295.0),
@@ -407,7 +424,7 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
         P("Tag","比較するタグ","string",Field::String),
     };
     case N::PlayAudio: return {
-        P("WaveFile","WAVファイルのパス","string",Field::String),
+        P("WaveFile","音声ファイル（WAV／OGG）のパス","string",Field::String),
         P("Volume","音量","float",Field::Float, 0.0, 1.0),
         P("Loop","ループ再生","bool",Field::Boolean),
     };
@@ -415,10 +432,10 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
     case N::ResumeSound:
     case N::GetSoundState:
     case N::StopSound: return {
-        P("WaveFile","WAVファイルのパス","string",Field::String),
+        P("WaveFile","音声ファイル（WAV／OGG）のパス","string",Field::String),
     };
     case N::SetSoundVolume: return {
-        P("WaveFile","WAVファイルのパス","string",Field::String),
+        P("WaveFile","音声ファイル（WAV／OGG）のパス","string",Field::String),
         P("Volume","音量","float",Field::Float, 0.0, 1.0),
     };
     case N::CrossFadeAnimation:
@@ -486,6 +503,29 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
     case N::SetUIVisible: return {
         P("Visible","表示する","bool",Field::Boolean),
     };
+    case N::SetSoundPosition: return {
+        P("Sound","音声ファイル（WAV／OGG）","string",Field::String),
+        P("MinDistance","最大音量のまま聞こえる距離","float",Field::Float,0,100000),
+        P("MaxDistance","無音になる距離","float",Field::FloatB,0,100000),
+    };
+    case N::SetSoundBus: return {
+        P("Sound","音声ファイル（WAV／OGG）","string",Field::String),
+        P("Bus","分類（0=BGM、1=効果音、2=ボイス）","integer",Field::Key,0,2),
+    };
+    case N::SetBusVolume: return {
+        P("Bus","分類（0=BGM、1=効果音、2=ボイス）","integer",Field::Key,0,2),
+        P("Volume","音量（0〜1）","float",Field::Float,0,1),
+    };
+    case N::SetLanguage: return { P("Language","言語名（Resources/Localization内のCSV名）","string",Field::String) };
+    case N::SaveExists: return { P("Slot","スロット名","string",Field::String) };
+    case N::DeleteSave: return { P("Slot","スロット名","string",Field::String) };
+    case N::SetUIInteractable: return { P("Interactable","押せるようにする","bool",Field::Boolean) };
+    case N::SetUIImage: return { P("Image","画像のGUID（空で画像を外す）","string",Field::String) };
+    case N::SetUIColor: return { P("Color","色のRGB","vector3",Field::Vector),P("Alpha","透明度","float",Field::Float,0,1) };
+    case N::SetUITextReveal: return { P("Value","表示する文字数（負の数ですべて）","float",Field::Float) };
+    case N::SetFullscreen: return { P("Enabled","全画面にする","bool",Field::Boolean) };
+    case N::SetVSync: return { P("Enabled","垂直同期を使う","bool",Field::Boolean) };
+    case N::SetRenderScale: return { P("Scale","描画解像度の倍率（0.25〜1）","float",Field::Float,0.25,1) };
     case N::GoToScene: return { P("SceneGuid","ゲーム構成に登録したシーンのGUID","string",Field::String) };
     case N::ChangeScene: return {
         P("Scene","シーンファイルのパス","string",Field::String),
@@ -649,6 +689,7 @@ std::string VisualScriptAuthoring::GetPinName(N type, D direction, int index) {
         if(index==6)return "Softness";
     }
     if(type==N::SetUIVisible&&direction==D::Input&&index==2)return "Visible";
+    if(type==N::SetUIInteractable&&direction==D::Input&&index==2)return "Interactable";
     const auto found=names.find(pins[index].name);return found!=names.end()?found->second:std::string{};
 }
 
@@ -687,6 +728,7 @@ VisualScriptAuthoring::Json VisualScriptAuthoring::GetParameter(const VisualScri
     case Field::Vector:return Vec(n.vectorValue);case Field::VectorB:return Vec(n.vectorValueB);case Field::VectorX:return Number(n.vectorValue.x);
     case Field::String:return String(n.stringValue);case Field::Boolean:return Boolean(n.boolValue);
     case Field::Key:return p.valueType=="bool"?Boolean(n.key!=0):Number(n.key);
+    case Field::Player:return Number(n.player);
     case Field::MaterialBasis:
         return String(n.materialBasis);
     case Field::MaterialSlot:
@@ -742,6 +784,7 @@ bool VisualScriptAuthoring::SetParameter(VisualScriptNode& node,const std::strin
         case Field::Vector:node.vectorValue=Vector(value);break;case Field::VectorB:node.vectorValueB=Vector(value);break;case Field::VectorX:node.vectorValue.x=FloatValue(value);break;
         case Field::String:node.stringValue=Text(value);break;case Field::Boolean:node.boolValue=Bool(value);break;
         case Field::Key:node.key=p.valueType=="bool"?(Bool(value)?1:0):static_cast<int>(NumberValue(value));break;
+        case Field::Player:node.player=static_cast<int>(NumberValue(value));break;
         case Field::MaterialBasis:
             node.materialBasis = Text(value);
             break;
@@ -807,6 +850,7 @@ J RawNode(const VisualScriptNode& n) {
     if(n.type==N::RunBehavior){J settings=Object(),overrides=Object();overrides.object=n.behaviorOverrides;
         settings.object={{"id",String(n.behaviorId)},{"asset",String(n.behaviorAsset)},{"condition",Number(n.behaviorCondition)},{"repeat",Number(n.behaviorRepeat)},{"overrides",overrides},{"ports",RawPorts(n.functionInputs)}};value.object["behavior"]=settings;}
     if (n.actionBindings) value.object["actionBindings"] = WriteBindings(n.actionBindings);
+    if (n.player != 0) value.object["player"] = Number(n.player);
     if (PostNodes::IsNode(n.type))
         value.object["postEffect"] = PostNodes::Write(n);
     if (MaterialNodes::IsNode(n.type)) {
@@ -951,7 +995,7 @@ bool VisualScriptAuthoring::DeserializeGraph(const std::string& json,VisualScrip
                          "materialImage",
                          "materialDuration",
                          "materialEasing",
-                         "postEffect", "actionBindings", "behavior", "typedEvent"});
+                         "postEffect", "actionBindings", "behavior", "typedEvent", "player"});
             const int id=Id(Need(value,"id"));N type=N::EventUpdate;if(!nodes.insert(id).second||!VisualScriptGraph::TryParseNodeType(Text(Need(value,"type")),type))Fail("Invalid or duplicate node ID/type.");
             auto& n = loaded.AddNode(type);
             n.id = id;
@@ -969,6 +1013,11 @@ bool VisualScriptAuthoring::DeserializeGraph(const std::string& json,VisualScrip
             if (const auto* bindings = value.Find("actionBindings")) {
                 if (version < 11 || !VisualScriptGraph::IsActionInput(type)) Fail("Input overrides require an action node and format 11.");
                 n.actionBindings = ReadBindings(*bindings);
+            }
+            if (const auto* player = value.Find("player")) {
+                const double number = NumberValue(*player);
+                if (number < 0 || number > 3 || std::floor(number) != number) Fail("Invalid player number.");
+                n.player = static_cast<int>(number);
             }
             n.authoringId = "legacy-node-" + std::to_string(id);
             if (const auto* identity = value.Find("authoringId"))
@@ -1212,7 +1261,7 @@ std::vector<std::string> VisualScriptAuthoring::Validate(const VisualScriptGraph
         }
         for(const auto& parameter:GetParameters(node.type))
             if (parameter.field == Field::String && node.stringValue.empty() &&
-                parameter.id != "Material" && parameter.id != "FontGuid" &&
+                parameter.id != "Material" && parameter.id != "FontGuid" && parameter.id != "Image" &&
                 node.type != N::EventAnimationFinished &&
                 node.type != N::EventAnimationTransitionFinished &&
                 node.type != N::EventButtonClick && node.type != N::SetUIText)

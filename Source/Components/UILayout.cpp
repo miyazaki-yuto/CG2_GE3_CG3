@@ -40,8 +40,12 @@ Vector3 UILayout::CanvasSize(const UIElementComponent& ui) {
 UILayout::Rect UILayout::ParentRect(const UIElementComponent& ui, const Vector3& size) {
     if (auto* owner = ui.GetOwner())
         for (auto* parent = owner->GetParent(); parent; parent = parent->GetParent())
-            if (const auto* component = parent->GetComponent<UIElementComponent>())
-                return Resolve(*component, size);
+            if (const auto* component = parent->GetComponent<UIElementComponent>()) {
+                auto rect = Resolve(*component, size);
+                if (component->kind == UIElementComponent::Kind::ScrollView)
+                    rect.y -= component->scrollY;
+                return rect;
+            }
     const auto canvas = size.x > 0 && size.y > 0 ? size : CanvasSize(ui);
     return {0, 0, canvas.x, canvas.y};
 }
@@ -65,6 +69,61 @@ void UILayout::SetRect(UIElementComponent& ui, const Rect& rect, const Vector3& 
         rect.x + rect.w * ui.pivot.x - parent.x - parent.w * (ui.anchorMin.x + spanX * ui.pivot.x);
     ui.position.y =
         rect.y + rect.h * ui.pivot.y - parent.y - parent.h * (ui.anchorMin.y + spanY * ui.pivot.y);
+}
+bool UILayout::ClipRect(const UIElementComponent& ui, Rect& clip, const Vector3& canvas) {
+    bool clipped = false;
+    if (const auto* owner = ui.GetOwner())
+        for (auto* parent = owner->GetParent(); parent; parent = parent->GetParent()) {
+            const auto* view = parent->GetComponent<UIElementComponent>();
+            if (!view || view->kind != UIElementComponent::Kind::ScrollView)
+                continue;
+            const auto rect = Resolve(*view, canvas);
+            if (!clipped) {
+                clip = rect;
+                clipped = true;
+                continue;
+            }
+            const float left = (std::max)(clip.x, rect.x), top = (std::max)(clip.y, rect.y);
+            const float right = (std::min)(clip.x + clip.w, rect.x + rect.w);
+            const float bottom = (std::min)(clip.y + clip.h, rect.y + rect.h);
+            clip = {left, top, (std::max)(0.f, right - left), (std::max)(0.f, bottom - top)};
+        }
+    return clipped;
+}
+float UILayout::ContentHeight(const UIElementComponent& view, const Vector3& canvas) {
+    if (view.contentHeight > 0)
+        return view.contentHeight;
+    float height = 0;
+    if (const auto* owner = view.GetOwner()) {
+        const float top = Resolve(view, canvas).y - view.scrollY;
+        for (const auto* child : owner->GetChildren())
+            if (const auto* ui = child->GetComponent<UIElementComponent>()) {
+                const auto rect = Resolve(*ui, canvas);
+                height = (std::max)(height, rect.y + rect.h - top);
+            }
+    }
+    return height;
+}
+float UILayout::MaximumScroll(const UIElementComponent& view, const Vector3& canvas) {
+    return (std::max)(0.f, ContentHeight(view, canvas) - Resolve(view, canvas).h);
+}
+void UILayout::SetScroll(UIElementComponent& view, float scrollY, const Vector3& canvas) {
+    view.scrollY = std::clamp(scrollY, 0.f, MaximumScroll(view, canvas));
+}
+void UILayout::ScrollIntoView(const UIElementComponent& ui, const Vector3& canvas) {
+    const auto* owner = ui.GetOwner();
+    if (!owner)
+        return;
+    for (auto* parent = owner->GetParent(); parent; parent = parent->GetParent()) {
+        auto* view = parent->GetComponent<UIElementComponent>();
+        if (!view || view->kind != UIElementComponent::Kind::ScrollView)
+            continue;
+        const auto rect = Resolve(ui, canvas), area = Resolve(*view, canvas);
+        if (rect.y < area.y)
+            SetScroll(*view, view->scrollY - (area.y - rect.y), canvas);
+        else if (rect.y + rect.h > area.y + area.h)
+            SetScroll(*view, view->scrollY + (rect.y + rect.h - area.y - area.h), canvas);
+    }
 }
 std::vector<UIElementComponent*> UILayout::Ordered(const Scene& scene, bool visibleOnly) {
     std::vector<UIElementComponent*> result;

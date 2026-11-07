@@ -116,6 +116,14 @@ const std::vector<Pin> kActionFloatInputs{
     { "実行", Type::Execution }, { "値", Type::Float }
 };
 const std::vector<Pin> kActionOutput{ { "次", Type::Execution } };
+const std::vector<Pin> kRenderScaleInputs{
+    { "実行", Type::Execution }, { "値", Type::Float }
+};
+const std::vector<Pin> kExecutionOnlyInputs{ { "実行", Type::Execution } };
+const std::vector<Pin> kExecutionTargetInputs{
+    { "実行", Type::Execution }, { "対象", Type::GameObject }
+};
+const std::vector<Pin> kBooleanValueOutput{ { "値", Type::Boolean } };
 const std::vector<Pin> kSetBooleanInputs{
     { "実行", Type::Execution }, { "値", Type::Boolean }
 };
@@ -228,7 +236,15 @@ VisualScriptNode& VisualScriptGraph::AddNode(
         node.boolValue = false;
     }
     if (type == VisualScriptNodeType::CompareTag) { node.stringValue = "Player"; }
-    if (type == VisualScriptNodeType::PlayAudio || type == VisualScriptNodeType::SetSoundVolume || type == VisualScriptNodeType::SetRendererColor) { node.floatValue = 1.0f; }
+    if (type == VisualScriptNodeType::PlayAudio || type == VisualScriptNodeType::SetSoundVolume || type == VisualScriptNodeType::SetRendererColor || type == VisualScriptNodeType::SetRenderScale) { node.floatValue = 1.0f; }
+    if (type == VisualScriptNodeType::SetFullscreen || type == VisualScriptNodeType::SetVSync) { node.boolValue = true; }
+    if (type == VisualScriptNodeType::SetBusVolume) { node.floatValue = 1.0f; }
+    if (type == VisualScriptNodeType::SetSoundPosition) { node.floatValue = 1.0f; node.floatValueB = 50.0f; }
+    if (type == VisualScriptNodeType::SetSoundBus || type == VisualScriptNodeType::SetBusVolume) { node.key = 1; }
+    if (type == VisualScriptNodeType::SaveExists || type == VisualScriptNodeType::DeleteSave) { node.stringValue = "Slot1"; }
+    if (type == VisualScriptNodeType::SetLanguage) { node.stringValue = "ja"; }
+    if (type == VisualScriptNodeType::SetUIColor) { node.vectorValue = {1, 1, 1}; node.floatValue = 1; }
+    if (type == VisualScriptNodeType::SetUITextReveal) { node.floatValue = -1; }
     if (type == VisualScriptNodeType::SetRendererColor) { node.vectorValue = {1,1,1}; }
     if (type == VisualScriptNodeType::CrossFadeAnimation) {
         node.stringValue = "Walk";
@@ -734,6 +750,23 @@ const char* VisualScriptGraph::GetNodeTypeName(VisualScriptNodeType type) {
     case VisualScriptNodeType::EventButtonClick: return "EventButtonClick";
     case VisualScriptNodeType::SetUIText: return "SetUIText";
     case VisualScriptNodeType::SetUIGauge: return "SetUIGauge";
+    case VisualScriptNodeType::SetFullscreen: return "SetFullscreen";
+    case VisualScriptNodeType::SetVSync: return "SetVSync";
+    case VisualScriptNodeType::SetRenderScale: return "SetRenderScale";
+    case VisualScriptNodeType::SetSoundPosition: return "SetSoundPosition";
+    case VisualScriptNodeType::SetSoundBus: return "SetSoundBus";
+    case VisualScriptNodeType::SetBusVolume: return "SetBusVolume";
+    case VisualScriptNodeType::SetLanguage: return "SetLanguage";
+    case VisualScriptNodeType::SaveExists: return "SaveExists";
+    case VisualScriptNodeType::DeleteSave: return "DeleteSave";
+    case VisualScriptNodeType::EventUIHoverEnter: return "EventUIHoverEnter";
+    case VisualScriptNodeType::EventUIHoverExit: return "EventUIHoverExit";
+    case VisualScriptNodeType::SetUIInteractable: return "SetUIInteractable";
+    case VisualScriptNodeType::SetUIImage: return "SetUIImage";
+    case VisualScriptNodeType::SetUIColor: return "SetUIColor";
+    case VisualScriptNodeType::SnapUIGauge: return "SnapUIGauge";
+    case VisualScriptNodeType::SetUITextReveal: return "SetUITextReveal";
+    case VisualScriptNodeType::GetUITextLength: return "GetUITextLength";
     case VisualScriptNodeType::SetUIVisible: return "SetUIVisible";
     case VisualScriptNodeType::ChangeScene: return "ChangeScene";
     case VisualScriptNodeType::GetSharedFloat: return "GetSharedFloat";
@@ -772,7 +805,7 @@ bool VisualScriptGraph::TryParseNodeType(
     const std::string& text,
     VisualScriptNodeType& type) {
     for (int value = static_cast<int>(VisualScriptNodeType::EventStart);
-         value <= static_cast<int>(VisualScriptNodeType::PublishBodyState); ++value) {
+         value <= static_cast<int>(VisualScriptNodeType::GetUITextLength); ++value) {
         const auto candidate = static_cast<VisualScriptNodeType>(value);
         if (text == GetNodeTypeName(candidate)) {
             type = candidate;
@@ -915,6 +948,23 @@ const std::vector<VisualScriptPinDefinition>& VisualScriptGraph::GetInputPins(
     case VisualScriptNodeType::SetMaterialFloat: return kMaterialFloatInputs;
     case VisualScriptNodeType::SetUIText: return kMaterialFloatInputs;
     case VisualScriptNodeType::SetUIGauge: return kGaugeInputs;
+    case VisualScriptNodeType::SetFullscreen:
+    case VisualScriptNodeType::SetVSync: return kSetBooleanInputs;
+    case VisualScriptNodeType::SetRenderScale:
+    case VisualScriptNodeType::SetBusVolume: return kRenderScaleInputs;
+    case VisualScriptNodeType::SetSoundPosition: return kExecutionTargetInputs;
+    case VisualScriptNodeType::SetSoundBus:
+    case VisualScriptNodeType::SetLanguage:
+    case VisualScriptNodeType::DeleteSave: return kExecutionOnlyInputs;
+    case VisualScriptNodeType::EventUIHoverEnter:
+    case VisualScriptNodeType::EventUIHoverExit: return kNoPins;
+    case VisualScriptNodeType::SetUIInteractable: return kSetActiveInputs;
+    case VisualScriptNodeType::SetUIImage:
+    case VisualScriptNodeType::SnapUIGauge: return kDestroyInputs;
+    case VisualScriptNodeType::SetUIColor: return kColorInputs;
+    case VisualScriptNodeType::SetUITextReveal: return kMaterialFloatInputs;
+    case VisualScriptNodeType::GetUITextLength: return kTargetInput;
+    case VisualScriptNodeType::SaveExists: return kNoPins;
     case VisualScriptNodeType::SetUIVisible: return kSetActiveInputs;
     case VisualScriptNodeType::NextScene:
     case VisualScriptNodeType::GoToScene:
@@ -1057,6 +1107,23 @@ const std::vector<VisualScriptPinDefinition>& VisualScriptGraph::GetOutputPins(
     case VisualScriptNodeType::EventButtonClick: return kGameButtonOutputs;
     case VisualScriptNodeType::SetUIText: return kActionOutput;
     case VisualScriptNodeType::SetUIGauge: return kActionOutput;
+    case VisualScriptNodeType::SetFullscreen:
+    case VisualScriptNodeType::SetVSync:
+    case VisualScriptNodeType::SetRenderScale:
+    case VisualScriptNodeType::SetSoundPosition:
+    case VisualScriptNodeType::SetSoundBus:
+    case VisualScriptNodeType::SetBusVolume:
+    case VisualScriptNodeType::SetLanguage:
+    case VisualScriptNodeType::DeleteSave:
+    case VisualScriptNodeType::SetUIInteractable:
+    case VisualScriptNodeType::SetUIImage:
+    case VisualScriptNodeType::SetUIColor:
+    case VisualScriptNodeType::SnapUIGauge:
+    case VisualScriptNodeType::SetUITextReveal: return kActionOutput;
+    case VisualScriptNodeType::EventUIHoverEnter:
+    case VisualScriptNodeType::EventUIHoverExit: return kGameButtonOutputs;
+    case VisualScriptNodeType::GetUITextLength: return kFloatOutput;
+    case VisualScriptNodeType::SaveExists: return kBooleanValueOutput;
     case VisualScriptNodeType::SetUIVisible: return kActionOutput;
     case VisualScriptNodeType::NextScene:
     case VisualScriptNodeType::GoToScene:
@@ -1635,10 +1702,10 @@ const std::vector<VisualScriptGraph::NodeCatalogEntry>& VisualScriptGraph::GetNo
          "このグラフの音声の再生中・一時停止中・停止中と音量を取得します。"},
         {VisualScriptNodeType::PlayAudio, "音声を再生", "演出",
          "音声 音楽 効果音 再生 BGM SE sound audio music",
-         "指定したWAVファイルを、このスクリプトの音声として再生します。ループ再生も設定できます。"},
+         "指定した音声ファイル（WAV／OGG）を、このスクリプトの音声として再生します。ループ再生も設定できます。"},
         {VisualScriptNodeType::StopSound, "音声を停止", "演出",
          "音声 音楽 効果音 停止 BGM SE sound audio music",
-         "このスクリプトが再生した、指定WAVファイルの音声を停止します。"},
+         "このスクリプトが再生した、指定した音声を停止します。"},
         {VisualScriptNodeType::SetSoundVolume, "音声の音量を設定", "演出",
          "音声 音量 volume audio sound",
          "このスクリプトの指定音声の音量を、0から1の範囲で設定します。"},
@@ -1703,6 +1770,57 @@ const std::vector<VisualScriptGraph::NodeCatalogEntry>& VisualScriptGraph::GetNo
         {VisualScriptNodeType::SetUIGauge, "UIゲージを更新", "UI / ゲーム進行",
          "ゲージ HP 体力 バー gauge health bar",
          "対象のUIゲージの現在値と最大値を更新します。HPなどの表示に使えます。"},
+        {VisualScriptNodeType::SetSoundPosition, "音声の位置を設定", "演出",
+         "3D 音響 音声 位置 距離 パン sound position spatial",
+         "音声を対象の位置から鳴らします。近い距離までは最大音量で、遠い距離で無音になります。動く対象には毎フレーム実行してください。"},
+        {VisualScriptNodeType::SetSoundBus, "音声の分類を設定", "演出",
+         "BGM 効果音 ボイス 分類 bus music effects voice",
+         "音声をBGM、効果音、ボイスのどれとして鳴らすかを設定します。"},
+        {VisualScriptNodeType::SetBusVolume, "分類ごとの音量を設定", "演出",
+         "BGM 効果音 ボイス 音量 volume bus オプション",
+         "BGM、効果音、ボイスの音量をまとめて設定します。オプション画面に使えます。"},
+        {VisualScriptNodeType::SetLanguage, "言語を設定", "UI / ゲーム進行",
+         "言語 翻訳 language localization ローカライズ",
+         "Resources/Localization の表を切り替えます。選択はプレイヤーのPCに保存します。"},
+        {VisualScriptNodeType::SaveExists, "セーブがあるか", "UI / ゲーム進行",
+         "セーブ スロット 存在 確認 save exists",
+         "指定したスロットにセーブがあるかを調べます。"},
+        {VisualScriptNodeType::DeleteSave, "セーブを削除", "UI / ゲーム進行",
+         "セーブ 削除 スロット delete save",
+         "指定したスロットのセーブを削除します。"},
+        {VisualScriptNodeType::EventUIHoverEnter, "ボタンが選ばれた", "UI / ゲーム進行",
+         "ボタン ホバー カーソル 選択 フォーカス hover focus",
+         "マウスカーソルが乗った時や、パッドで選ばれた時に実行します。"},
+        {VisualScriptNodeType::EventUIHoverExit, "ボタンの選択が外れた", "UI / ゲーム進行",
+         "ボタン ホバー カーソル 選択 離れた hover exit",
+         "マウスカーソルが離れた時や、パッドの選択が外れた時に実行します。"},
+        {VisualScriptNodeType::SetUIInteractable, "ボタンの有効無効を設定", "UI / ゲーム進行",
+         "ボタン 有効 無効 押せない interactable disable",
+         "ボタンを押せる状態と押せない状態を切り替えます。"},
+        {VisualScriptNodeType::SetUIImage, "UI画像を設定", "UI / ゲーム進行",
+         "UI 画像 差し替え アイコン image sprite",
+         "UIの画像を差し替えます。空にすると画像を外します。"},
+        {VisualScriptNodeType::SetUIColor, "UIの色を設定", "UI / ゲーム進行",
+         "UI 色 背景 不透明度 color tint",
+         "UIの背景や画像に掛ける色を設定します。"},
+        {VisualScriptNodeType::SnapUIGauge, "ゲージの表示をすぐ合わせる", "UI / ゲーム進行",
+         "ゲージ HP 瞬時 アニメーション スキップ gauge snap",
+         "なめらかな変化や遅れて減るバーを飛ばして、今の値を表示します。回復やリトライの直後に使えます。"},
+        {VisualScriptNodeType::SetUITextReveal, "文字送りを設定", "UI / テキスト",
+         "文字送り 会話 タイプライター reveal typewriter",
+         "表示する文字数を設定します。負の数ですべて表示します。"},
+        {VisualScriptNodeType::GetUITextLength, "UIの文字数", "UI / テキスト",
+         "文字数 文字送り 会話 長さ length",
+         "表示される文字数を返します。タグは数えません。文字送りの終わりを調べられます。"},
+        {VisualScriptNodeType::SetFullscreen, "全画面を設定", "UI / ゲーム進行",
+         "全画面 フルスクリーン fullscreen 画面設定 オプション",
+         "全画面表示とウィンドウ表示を切り替えます。選択はプレイヤーのPCに保存します。"},
+        {VisualScriptNodeType::SetVSync, "垂直同期を設定", "UI / ゲーム進行",
+         "垂直同期 VSync 画面設定 オプション",
+         "垂直同期の有効と無効を切り替えます。選択はプレイヤーのPCに保存します。"},
+        {VisualScriptNodeType::SetRenderScale, "描画解像度を設定", "UI / ゲーム進行",
+         "解像度 倍率 render scale 画面設定 オプション 軽量化",
+         "描画解像度の倍率を0.25〜1で設定します。下げると軽くなり、画面はぼやけます。選択はプレイヤーのPCに保存します。"},
         {VisualScriptNodeType::SetUIVisible, "UI表示を変更", "UI / ゲーム進行",
          "表示 非表示 UI visible hide show", "対象のゲームUIの表示・非表示を切り替えます。"},
         {VisualScriptNodeType::NextScene, "次のシーンへ", "UI / ゲーム進行",

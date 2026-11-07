@@ -615,6 +615,19 @@ void WriteComponent(
         output << "\"modelGuid\": ";
         WriteString(output, modelRenderer->GetModelGuid());
         output << ",\n";
+        // Written only when used, so scenes without LODs keep their file unchanged.
+        if (!modelRenderer->GetLodLevels().empty()) {
+            WriteIndent(output, indent + 2);
+            output << "\"lods\": [";
+            bool firstLod = true;
+            for (const auto& level : modelRenderer->GetLodLevels()) {
+                output << (firstLod ? "" : ", ") << "{\"modelGuid\": ";
+                WriteString(output, level.modelGuid);
+                output << ", \"distance\": " << level.distance << "}";
+                firstLod = false;
+            }
+            output << "],\n";
+        }
         WriteIndent(output, indent + 2);
         output << "\"animationSettings\": ";
         WriteString(output, modelRenderer->GetAnimationInitialSettings().ToJson());
@@ -1008,6 +1021,8 @@ void WriteComponent(
         output << R"(,"shadowOffset":)";WriteVector3(output,{appearance.shadowOffsetX,appearance.shadowOffsetY,0});
         output << R"(,"shadowSoftness":)" << appearance.shadowSoftness;
 
+        if (ui->contentHeight != 0) { output << R"(,"contentHeight":)" << ui->contentHeight; }
+        if (const auto style = WriteUIStyle(ui->style); !style.object.empty()) { output << R"(,"uiStyle":)" << VisualScriptJson::Dump(style); }
         output << R"(,"fontSize":)" << ui->fontSize << R"(,"value":)" << ui->value << R"(,"maximum":)" << ui->maximum
             << R"(,"order":)" << ui->order << R"(,"visible":)" << (ui->visible ? "true" : "false") << R"(,"interactable":)" << (ui->interactable ? "true" : "false") << '\n';
     } else if (const auto* native = dynamic_cast<const EngineAPI::NativeScriptComponent*>(&component)) {
@@ -1925,8 +1940,13 @@ bool ValidateComponent(const JsonValue& component, std::string& error) {
         UIElementComponent layout;
         if (!ReadUILayout(component, layout, error))
             return false;
+        if (const auto* style = component.Find("uiStyle")) {
+            UIStyle parsed;
+            if (!ReadUIStyle(SharedMaterialJson(*style), parsed, error))
+                return false;
+        }
         return ReadTextAppearance(component, appearance, error) &&
-               ReadFloat(component, "kind", kind, error) && kind >= 0 && kind <= 3 &&
+               ReadFloat(component, "kind", kind, error) && kind >= 0 && kind <= 5 &&
                std::floor(kind) == kind && p != nullptr && z != nullptr && c != nullptr &&
                t != nullptr && ReadVector3Value(*p, position, error, "position") &&
                ReadVector3Value(*z, size, error, "size") && size.x >= -10000 && size.y >= -10000 &&
@@ -2844,6 +2864,27 @@ bool AddComponentFromJson(
         component->SetUVTransform(uv);
         component->SetLightingEnabled(lighting);
         component->SetFrustumCullingEnabled(frustumCulling);
+        if (const JsonValue* lods = source.Find("lods");
+            lods != nullptr && lods->type == JsonValue::Type::Array && assetManager != nullptr) {
+            std::vector<ModelRendererComponent::LodLevel> levels;
+            for (const JsonValue& value : lods->array) {
+                const JsonValue* guid = value.Find("modelGuid");
+                const JsonValue* distance = value.Find("distance");
+                if (guid == nullptr || guid->type != JsonValue::Type::String ||
+                    distance == nullptr || distance->type != JsonValue::Type::Number ||
+                    !std::isfinite(distance->number) || distance->number < 0) {
+                    AppendWarning(warnings, "A LOD entry is invalid and was skipped.");
+                    continue;
+                }
+                auto lodModel = assetManager->LoadModel(guid->string);
+                if (lodModel == nullptr) {
+                    AppendWarning(warnings, "LOD model could not be loaded: " + guid->string);
+                    continue;
+                }
+                levels.push_back({guid->string, std::move(lodModel), static_cast<float>(distance->number)});
+            }
+            component->SetLodLevels(std::move(levels));
+        }
         AnimationInitialSettings animationSettings;
         if (source.Find("animationSettings")) {
             std::string text;
@@ -3059,6 +3100,8 @@ bool AddComponentFromJson(
         if(!ReadTextAppearance(source,ui->textAppearance,error)) { return false; }
         ReadFloat(source,"fontSize",ui->fontSize,error); ReadFloat(source,"value",ui->value,error); ReadFloat(source,"maximum",ui->maximum,error);
         ReadFloat(source,"order",order,error); ui->order = static_cast<int>(order);
+        if (const auto* style = source.Find("uiStyle"); style != nullptr && !ReadUIStyle(SharedMaterialJson(*style), ui->style, error)) { return false; }
+        if (source.Find("contentHeight") != nullptr) { ReadFloat(source,"contentHeight",ui->contentHeight,error); ui->contentHeight = std::isfinite(ui->contentHeight) ? (std::max)(0.0f, ui->contentHeight) : 0.0f; }
         ReadBool(source,"visible",ui->visible,error); ReadBool(source,"interactable",ui->interactable,error); ui->SetEnabled(enabled);
         return true;
     }
@@ -3467,6 +3510,7 @@ bool SceneSerializer::SerializeToStringInternal(
         output << ",\n      \"tag\": ";
         WriteString(output, gameObject.GetTag());
         output << ",\n      \"layer\": " << gameObject.GetLayer();
+        if (gameObject.GetSaveState()) { output << ",\n      \"saveState\": true"; }
         output << ",\n      \"active\": "
             << (gameObject.IsActive() ? "true" : "false") << ",\n";
         output << "      \"parentId\": ";
@@ -3597,6 +3641,9 @@ bool SceneSerializer::DeserializeFromString(
         if (sourceObject.Find("layer") != nullptr) { ReadFloat(sourceObject, "layer", layer, error); }
         gameObject->SetTag(tag);
         gameObject->SetLayer(static_cast<uint32_t>(layer));
+        if (const auto* saved = sourceObject.Find("saveState"); saved && saved->type == JsonValue::Type::Boolean) {
+            gameObject->SetSaveState(saved->boolean);
+        }
         objectsById[id] = gameObject;
     }
 

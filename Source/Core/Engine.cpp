@@ -5,9 +5,13 @@
 #include "Graphics.h"
 #include "InputManager.h"
 #include "PrefabManager.h"
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <chrono>
 #include <format>
+#include <string>
+#include <utility>
 
 // クラッシュダンプはDebug/Releaseの両方で利用するため、ImGuiとは独立して読み込む。
 #include <DbgHelp.h>
@@ -78,6 +82,19 @@ LRESULT CALLBACK Engine::WindowProc(HWND hWnd, UINT message, WPARAM wParam, LPAR
 				SWP_NOZORDER | SWP_NOACTIVATE);
 		}
 		return 0;
+	case WM_SYSKEYDOWN:
+		// Alt+Enter. Bit 30 is set while the key repeats, so holding it toggles only once.
+		if (engine != nullptr && wParam == VK_RETURN && (lParam & (1 << 29)) && !(lParam & (1 << 30))) {
+			engine->SetFullscreen(!engine->IsFullscreen());
+			engine->SaveDisplaySettings();
+			return 0;
+		}
+		break;
+	case WM_SYSCHAR:
+		if (wParam == VK_RETURN) {
+			return 0; // Without this Windows plays an error sound for Alt+Enter.
+		}
+		break;
 	case WM_DESTROY:
 		PostQuitMessage(0);
 		return 0;
@@ -131,19 +148,39 @@ void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 	std::string dateString = std::format("{:%Y%m%d_%H%M%S}", localTime);
 	logStream_.open(std::format("logs/{}.log", dateString));
 
+	LoadGameConfiguration();
+	// The editor keeps its own window: project settings describe the shipped game.
+#ifdef USE_IMGUI
+	const int32_t windowWidth = kWindowWidth;
+	const int32_t windowHeight = kWindowHeight;
+	const std::wstring windowTitle = L"CG2";
+#else
+	const int32_t windowWidth = display_.windowWidth > 0 ? display_.windowWidth : gameInfo_.windowWidth;
+	const int32_t windowHeight = display_.windowHeight > 0 ? display_.windowHeight : gameInfo_.windowHeight;
+	const std::filesystem::path titlePath{
+		std::u8string(reinterpret_cast<const char8_t*>(gameInfo_.WindowTitle()))};
+	const std::wstring windowTitle = titlePath.wstring();
+#endif
+
 	// ウィンドウクラスの登録: OSがメッセージをWindowProcへ送るための設定
 	WNDCLASS wc{};
 	wc.lpfnWndProc = WindowProc;
 	wc.lpszClassName = L"CG2WindowClass";
 	wc.hInstance = hInstance;
 	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+	if (!gameInfo_.iconPath.empty()) {
+		const std::filesystem::path iconPath{std::u8string(
+			reinterpret_cast<const char8_t*>(gameInfo_.iconPath.data()), gameInfo_.iconPath.size())};
+		wc.hIcon = static_cast<HICON>(LoadImageW(
+			nullptr, iconPath.c_str(), IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE));
+	}
 	RegisterClass(&wc);
 
-	RECT wrc = { 0, 0, kWindowWidth, kWindowHeight };
+	RECT wrc = { 0, 0, windowWidth, windowHeight };
 	AdjustWindowRect(&wrc, WS_OVERLAPPEDWINDOW, FALSE);
 
 	hWnd_ = CreateWindow(
-		wc.lpszClassName, L"CG2", WS_OVERLAPPEDWINDOW,
+		wc.lpszClassName, windowTitle.c_str(), WS_OVERLAPPEDWINDOW,
 		CW_USEDEFAULT, CW_USEDEFAULT,
 		wrc.right - wrc.left, wrc.bottom - wrc.top,
 		nullptr, nullptr, hInstance, this);
@@ -173,12 +210,15 @@ void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 
 	// DirectXCommonを先に作り、Graphicsが必要とするDevice/CommandListを用意する
 	dxCommon_ = std::make_unique<DirectXCommon>();
-	dxCommon_->Initialize(hWnd_, kWindowWidth, kWindowHeight);
+	const int32_t renderWidth = static_cast<int32_t>(ScaledSize(static_cast<uint32_t>(windowWidth)));
+	const int32_t renderHeight = static_cast<int32_t>(ScaledSize(static_cast<uint32_t>(windowHeight)));
+	dxCommon_->Initialize(hWnd_, renderWidth, renderHeight);
+	dxCommon_->SetVSync(display_.vsync);
 
 	// GraphicsはDirectXCommonを借りて、PSO・テクスチャ・描画クラスを初期化する
 	graphics_ = std::make_unique<Graphics>();
 	graphics_->Initialize(
-		dxCommon_.get(), hWnd_, kWindowWidth, kWindowHeight, logStream_);
+		dxCommon_.get(), hWnd_, renderWidth, renderHeight, logStream_);
 
 	// モデル・テクスチャは以降、ファイルパスではなくAssetManagerのGUIDで参照する
 	assetManager_ = std::make_unique<AssetManager>();
@@ -196,7 +236,12 @@ void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 		audioManager_.reset();
 	}
 
-#ifdef USE_IMGUI
+#ifndef USE_IMGUI
+	if (display_.fullscreen) {
+		display_.fullscreen = false;
+		SetFullscreen(true);
+	}
+#else
 	// The editor's UI grows with the monitor scale, so its window should too.
 	if (const UINT dpi = GetDpiForWindow(hWnd_); dpi > USER_DEFAULT_SCREEN_DPI) {
 		RECT area{};
@@ -242,6 +287,9 @@ bool Engine::ProcessMessage()
 	if (inputManager_ != nullptr) {
 		inputManager_->Update();
 	}
+	if (audioManager_ != nullptr) {
+		audioManager_->Update();
+	}
 	// メッセージ処理を含め、前フレームから実際に経過した時間を確定する
 	gameTimer_.Tick();
 	// 終了メッセージが来ていなければ true を返すゲーム続行
@@ -255,9 +303,112 @@ void Engine::ApplyPendingResize()
 	}
 
 	// SwapChainと深度バッファを先に作り直し、その後で投影行列の画面比率を更新する
-	dxCommon_->Resize(pendingResizeWidth_, pendingResizeHeight_);
-	graphics_->Resize(pendingResizeWidth_, pendingResizeHeight_);
+	const uint32_t width = ScaledSize(pendingResizeWidth_);
+	const uint32_t height = ScaledSize(pendingResizeHeight_);
+	dxCommon_->Resize(width, height);
+	graphics_->Resize(width, height);
 	hasPendingResize_ = false;
+}
+
+uint32_t Engine::ScaledSize(uint32_t windowSize) const {
+	return (std::max)(1u, static_cast<uint32_t>(std::lround(windowSize * display_.renderScale)));
+}
+
+void Engine::LoadGameConfiguration() {
+	std::error_code ec;
+	if (std::filesystem::exists("Resources/GameProject.json", ec)) {
+		GameProject project;
+		std::string error;
+		if (project.Load("Resources/GameProject.json", error)) {
+			gameInfo_ = project.GetState().info;
+		} else {
+			OutputDebugStringA(("Game project settings: " + error + "\n").c_str());
+		}
+	}
+#ifndef USE_IMGUI
+	display_.fullscreen = gameInfo_.startFullscreen;
+	const auto file = GameDataDirectory(gameInfo_.company, gameInfo_.DataFolder()) / "Display.json";
+	if (std::filesystem::exists(file, ec)) {
+		std::string error;
+		// A damaged settings file must not stop the game from starting.
+		if (!display_.Load(file, error)) {
+			OutputDebugStringA(("Display settings: " + error + "\n").c_str());
+		}
+	}
+#endif
+}
+
+void Engine::SaveDisplaySettings() {
+#ifndef USE_IMGUI
+	if (!display_.fullscreen && hWnd_ != nullptr) {
+		RECT client{};
+		if (GetClientRect(hWnd_, &client) && client.right > 0 && client.bottom > 0) {
+			display_.windowWidth = client.right;
+			display_.windowHeight = client.bottom;
+		}
+	}
+	std::string error;
+	if (!display_.Save(GameDataDirectory(gameInfo_.company, gameInfo_.DataFolder()) / "Display.json", error)) {
+		OutputDebugStringA(("Display settings: " + error + "\n").c_str());
+	}
+#endif
+}
+
+void Engine::SetFullscreen(bool enabled) {
+	display_.fullscreen = enabled;
+	if (hWnd_ == nullptr || enabled == windowIsFullscreen_) {
+		return;
+	}
+	windowIsFullscreen_ = enabled;
+	if (enabled) {
+		// Borderless: the desktop keeps its mode, so Alt+Tab and overlays stay instant.
+		windowedStyle_ = static_cast<DWORD>(GetWindowLongPtr(hWnd_, GWL_STYLE));
+		GetWindowRect(hWnd_, &windowedRect_);
+		MONITORINFO monitor{ sizeof(MONITORINFO) };
+		GetMonitorInfo(MonitorFromWindow(hWnd_, MONITOR_DEFAULTTONEAREST), &monitor);
+		SetWindowLongPtr(hWnd_, GWL_STYLE, (windowedStyle_ & ~WS_OVERLAPPEDWINDOW) | WS_POPUP);
+		SetWindowPos(hWnd_, HWND_TOP, monitor.rcMonitor.left, monitor.rcMonitor.top,
+			monitor.rcMonitor.right - monitor.rcMonitor.left,
+			monitor.rcMonitor.bottom - monitor.rcMonitor.top,
+			SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+	} else {
+		SetWindowLongPtr(hWnd_, GWL_STYLE, windowedStyle_);
+		SetWindowPos(hWnd_, HWND_NOTOPMOST, windowedRect_.left, windowedRect_.top,
+			windowedRect_.right - windowedRect_.left, windowedRect_.bottom - windowedRect_.top,
+			SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+	}
+}
+
+void Engine::ApplyDisplayRequest(DisplayRequest& request) {
+	const DisplayRequest pending = std::exchange(request, {});
+#ifndef USE_IMGUI
+	if (!pending.fullscreen && !pending.vsync && !pending.renderScale && !pending.language) {
+		return;
+	}
+	if (pending.language) {
+		display_.language = *pending.language;
+	}
+	if (pending.vsync) {
+		display_.vsync = *pending.vsync;
+		dxCommon_->SetVSync(display_.vsync);
+	}
+	if (pending.fullscreen) {
+		SetFullscreen(*pending.fullscreen);
+	}
+	if (pending.renderScale) {
+		display_.renderScale = std::clamp(*pending.renderScale,
+			DisplaySettings::kMinimumRenderScale, DisplaySettings::kMaximumRenderScale);
+		RECT client{};
+		if (GetClientRect(hWnd_, &client) && client.right > 0 && client.bottom > 0) {
+			pendingResizeWidth_ = static_cast<uint32_t>(client.right);
+			pendingResizeHeight_ = static_cast<uint32_t>(client.bottom);
+			hasPendingResize_ = true;
+		}
+	}
+	SaveDisplaySettings();
+#else
+	(void)pending;
+#endif
 }
 
 LONG WINAPI Engine::ExportDump(EXCEPTION_POINTERS* exception)

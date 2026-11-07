@@ -1,6 +1,7 @@
 #pragma once
 #include "CommonTypes.h"
 #include "UILayout.h"
+#include "UIStyle.h"
 #include "SdfFontManager.h"
 #include "TextBatchRenderer.h"
 #include <map>
@@ -19,6 +20,7 @@ public:
     };
     void SetAssets(AssetManager* assets) {
         fonts_.SetAssets(assets);
+        assets_ = assets;
     }
     void Draw(const Scene& scene, Sprite& sprite, TextureManager& textures,
               ID3D12GraphicsCommandList* commands, uint32_t width, uint32_t height,
@@ -40,7 +42,10 @@ private:
                      ID3D12GraphicsCommandList* commands);
     struct Placement {
         SdfFontManager::Glyph glyph;
-        float x = 0, y = 0;
+        float x = 0, y = 0, scale = 1;
+        bool hasColor = false;
+        Vector4 color{1, 1, 1, 1};
+        int index = 0;
     };
     struct Layout {
         std::string text, guid;
@@ -49,9 +54,19 @@ private:
         float size = 0, width = 0, height = 0;
         uintptr_t face = 0;
         uint64_t lastUse = 0;
+        UITextLayout settings;
         std::vector<Placement> placements;
     };
-    const Layout& GetLayout(const UIElementComponent& ui, float width, float height);
+    struct LoadedImage {
+        int handle = -1;
+        float width = 0, height = 0;
+        uint64_t retryFrame = 0;
+    };
+    const Layout& GetLayout(const UIElementComponent& ui, const std::string& shown, float width, float height);
+    const LoadedImage& GetImage(const std::string& guid, TextureManager& textures, ID3D12GraphicsCommandList* commands);
+    std::string DisplayText(const UIElementComponent& ui) const;
+    AssetManager* assets_ = nullptr;
+    std::map<std::string, LoadedImage> images_;
     SdfFontManager fonts_;
     TextBatchRenderer batch_;
     std::map<std::pair<const Scene*, uint64_t>, Layout> layouts_;

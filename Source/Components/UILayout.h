@@ -35,4 +35,11 @@ Rect ParentRect(const UIElementComponent& ui, const Vector3& canvas = {});
 Rect Resolve(const UIElementComponent& ui, const Vector3& canvas = {});
 void SetRect(UIElementComponent& ui, const Rect& rect, const Vector3& canvas = {});
 std::vector<UIElementComponent*> Ordered(const Scene& scene, bool visibleOnly = true);
+// The area scroll views above this element leave visible. False when no scroll view encloses it.
+bool ClipRect(const UIElementComponent& ui, Rect& clip, const Vector3& canvas = {});
+float ContentHeight(const UIElementComponent& scrollView, const Vector3& canvas = {});
+float MaximumScroll(const UIElementComponent& scrollView, const Vector3& canvas = {});
+void SetScroll(UIElementComponent& scrollView, float scrollY, const Vector3& canvas = {});
+// Scrolls every enclosing scroll view just enough to show this element.
+void ScrollIntoView(const UIElementComponent& ui, const Vector3& canvas = {});
 } // namespace UILayout

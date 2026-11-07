@@ -6,6 +6,8 @@
 #include <string>
 
 class AssetManager;
+class GameSession;
+class ScenePreloader;
 class Graphics;
 class InputManager;
 class Scene;
@@ -48,7 +50,10 @@ public:
 
 private:
     SceneSerializer sceneSerializer_;
+    void BeginPreload(const std::string& path, const std::string& guid, GameSession& session);
     Graphics* graphics_ = nullptr;
+    AssetManager* assetManager_ = nullptr;
+    std::shared_ptr<ScenePreloader> preloader_;
     std::unique_ptr<Scene> playScene_;
     std::string editSceneSnapshot_;
     Mode mode_ = Mode::Edit;

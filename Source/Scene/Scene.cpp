@@ -1,5 +1,7 @@
 ﻿#include "Source/Rendering/PostEffectPlayer.h"
 #include "ModelRendererComponent.h"
+#include "Model.h"
+#include "Source/Rendering/RenderDevice.h"
 #include "Scene.h"
 #include "TeamWorkspace.h"
 #include "CharacterMotorComponent.h"
@@ -275,7 +277,8 @@ void Scene::DispatchScriptEvents() {
         // Defer the entire broadcast so one recipient cannot receive it twice.
         if (waiting) { deferred.push_back(std::move(event)); continue; }
         if (visual) {
-            if (event.buttonClick) { script->ReceiveButtonClick(event.name);
+            if (event.uiHover) { script->ReceiveUIHover(event.value > 0.5f);
+            } else if (event.buttonClick) { script->ReceiveButtonClick(event.name);
             } else if (event.animationFinished) {
                 script->ReceiveAnimationFinished(event.name, event.animationRequestId,
                                                  event.animationTransition);
@@ -285,7 +288,8 @@ void Scene::DispatchScriptEvents() {
         }
         for (auto* native : natives) {
             if (!NativeReceiver(native) || object->IsPendingDestroy()) { continue; }
-            if (event.buttonClick) { native->ReceiveButtonClick(event.name);
+            if (event.uiHover) { native->ReceiveCustomEvent(event.value > 0.5f ? "UI.HoverEnter" : "UI.HoverExit", 0.0f, object);
+            } else if (event.buttonClick) { native->ReceiveButtonClick(event.name);
             } else if (event.animationFinished) {
                 auto* renderer = object->GetComponent<ModelRendererComponent>();
                 if (event.animationRequestId &&
@@ -870,9 +874,74 @@ void Scene::RenderRange(int minimumOrder, int maximumOrder) {
                          return stage(left->GetRenderOrder()) < stage(right->GetRenderOrder());
                      });
 
-    for (RendererComponent* renderer : renderers) {
-        renderer->Render();
+    RenderSorted(renderers);
+}
+
+void Scene::RenderSorted(const std::vector<RendererComponent*>& renderers) {
+    // The opaque pass is the only one that provides instanced pipelines.
+    const auto& pipelines = Rendering::CurrentDrawPipelines().instancedObjects;
+    if (!instancingEnabled_ || pipelines[0] == nullptr) {
+        for (RendererComponent* renderer : renderers) {
+            renderer->Render();
+        }
+        return;
     }
+    struct Batch {
+        ModelRendererComponent::InstanceBatch key;
+        ModelRendererComponent* first = nullptr;
+        std::vector<Matrix4x4> worlds;
+    };
+    std::vector<Batch> batches;
+    const auto flush = [&batches, this] {
+        for (Batch& batch : batches) {
+            if (batch.worlds.size() == 1) {
+                batch.first->Render();
+                continue;
+            }
+            batch.key.model->DrawInstanced(batch.worlds, batch.key.color, batch.key.textureHandle,
+                                           batch.key.uvTransform, batch.key.lighting,
+                                           batch.key.blendMode);
+            lastInstancedDraws_ += batch.worlds.size();
+        }
+        batches.clear();
+    };
+    lastInstancedDraws_ = 0;
+    int currentOrder = 0;
+    bool hasOrder = false;
+    for (RendererComponent* renderer : renderers) {
+        // Draw order inside one render order is free here: this pass writes depth, and anything
+        // see-through is refused a batch. Across render orders it stays as the author set it.
+        const int order = renderer->GetRenderOrder();
+        if (hasOrder && order != currentOrder) {
+            flush();
+        }
+        currentOrder = order;
+        hasOrder = true;
+        auto* model = dynamic_cast<ModelRendererComponent*>(renderer);
+        if (model == nullptr) {
+            renderer->Render();
+            continue;
+        }
+        const Matrix4x4 world = model->GetOwner()->GetTransform().GetWorldMatrix();
+        bool visible = true;
+        const auto key = model->DescribeBatch(world, visible);
+        if (!visible) {
+            continue;
+        }
+        if (key.model == nullptr) {
+            renderer->Render();
+            continue;
+        }
+        const auto found = std::find_if(batches.begin(), batches.end(), [&key](const Batch& batch) {
+            return batch.key.SameAs(key);
+        });
+        if (found == batches.end()) {
+            batches.push_back({key, model, {world}});
+        } else {
+            found->worlds.push_back(world);
+        }
+    }
+    flush();
 }
 
 void Scene::RenderShadow(const Matrix4x4& lightViewProjection) {
@@ -898,6 +967,7 @@ void Scene::Clear() {
     hierarchyDrawOrder_ = true;
     CancelDebugFrame();
     pressedUI_ = 0;
+    focusedUI_ = hoveredUI_ = highlightedUI_ = 0;
     scriptEvents_.clear();typedSchemas_.clear();typedListeners_.clear();typedDeliveries_.clear();typedDispatchDepth_=0;
     // unique_ptrの破棄順に依存して親子ポインタが残らないよう、全関係を先に外す。
     for (const std::unique_ptr<GameObject>& gameObject : gameObjects_) {
@@ -995,43 +1065,171 @@ bool Scene::Raycast(const Vector3& origin, const Vector3& direction, float maxDi
     return hit.object != nullptr;
 }
 
+void Scene::PlayUISound(const std::string& path) {
+    auto* audio = GetAudioManager();
+    if (audio == nullptr || path.empty()) { return; }
+    const int sound = audio->LoadWave(path);
+    if (sound >= 0) { audio->Play(sound); }
+}
+
+void Scene::QueueUIHover(GameObject& button, bool entered) {
+    auto* script = button.GetComponent<VisualScriptComponent>();
+    if (((script == nullptr || !script->IsEnabled()) && !HasNativeReceiver(&button)) || scriptEvents_.size() >= 128) { return; }
+    ScriptEvent event;
+    event.target = event.sender = button.GetId();
+    event.name = entered ? "UI.HoverEnter" : "UI.HoverExit";
+    event.value = entered ? 1.0f : 0.0f;
+    event.uiHover = true;
+    scriptEvents_.push_back(std::move(event));
+}
+
+void Scene::UpdateUI(float deltaTime) {
+    if (!runtimeUpdateEnabled_) { return; }
+    // Pad focus and the mouse point at a button the same way.
+    const GameObject::Id wanted = focusedUI_ != 0 ? focusedUI_ : hoveredUI_;
+    if (wanted != highlightedUI_) {
+        if (auto* previous = FindGameObject(highlightedUI_)) { QueueUIHover(*previous, false); }
+        if (auto* next = FindGameObject(wanted)) {
+            QueueUIHover(*next, true);
+            if (const auto* ui = next->GetComponent<UIElementComponent>()) { PlayUISound(ui->style.button.hoverSoundPath); }
+        }
+        highlightedUI_ = wanted;
+    }
+    for (auto* ui : UILayout::Ordered(*this, false)) {
+        const auto id = ui->GetOwner()->GetId();
+        int state = UIButtonStyle::Normal;
+        if (ui->kind == UIElementComponent::Kind::Button) {
+            if (!ui->interactable) { state = UIButtonStyle::Disabled; }
+            else if (id == pressedUI_ && (id == hoveredUI_ || id == focusedUI_)) { state = UIButtonStyle::Pressed; }
+            else if (id == focusedUI_) { state = UIButtonStyle::Focused; }
+            else if (id == hoveredUI_) { state = UIButtonStyle::Hover; }
+        }
+        ui->AdvanceShown(state, deltaTime);
+    }
+}
+
+void Scene::QueueUIClick(GameObject& button) {
+    const auto* ui = button.GetComponent<UIElementComponent>();
+    PlayUISound(ui->style.button.clickSoundPath);
+    auto* script = button.GetComponent<VisualScriptComponent>();
+    if ((script == nullptr || !script->IsEnabled()) && !HasNativeReceiver(&button)) { return; }
+    if (scriptEvents_.size() < 128) { scriptEvents_.push_back({button.GetId(),button.GetId(),ui->clickEvent,0.0f,false,true}); return; }
+    if (script != nullptr) { script->SetRuntimeError("UIイベントの待機上限に達しました。", VisualScriptNodeType::EventButtonClick, ui->clickEvent); }
+    for (auto* native : NativeScripts(&button)) { native->SetRuntimeError("UI event queue limit exceeded."); }
+}
+
 void Scene::ProcessUIInput(float x, float y, bool pressed, bool released, bool allowed,
-                           const Vector3& canvasSize) {
+                           const Vector3& canvasSize, float wheelNotches) {
     if (!runtimeUpdateEnabled_ || (gameSession_ && gameSession_->Transition().Active())) {
-        pressedUI_ = 0;
+        pressedUI_ = hoveredUI_ = 0;
         return;
     }
     GameObject* top = nullptr;
     if (allowed) {
         const auto elements = UILayout::Ordered(*this);
+        bool scrolled = wheelNotches == 0;
         for (auto it = elements.rbegin(); it != elements.rend(); ++it) {
             auto* ui = *it;
-            if ((ui->kind == UIElementComponent::Kind::Button ||
-                 ui->kind == UIElementComponent::Kind::Panel) &&
-                ui->Contains(x, y, canvasSize)) {
-                top = ui->GetOwner();
-                break;
+            if (ui->kind == UIElementComponent::Kind::Text || ui->kind == UIElementComponent::Kind::Gauge ||
+                ui->kind == UIElementComponent::Kind::Image || !ui->Contains(x, y, canvasSize)) {
+                continue;
             }
+            if (top == nullptr) { top = ui->GetOwner(); }
+            // The nearest view that can still move takes the wheel, as a browser does.
+            if (!scrolled && ui->kind == UIElementComponent::Kind::ScrollView &&
+                UILayout::MaximumScroll(*ui, canvasSize) > 0) {
+                constexpr float kPixelsPerNotch = 48.0f;
+                UILayout::SetScroll(*ui, ui->scrollY - wheelNotches * kPixelsPerNotch, canvasSize);
+                scrolled = true;
+            }
+            if (scrolled) { break; }
         }
     }
     if (top != nullptr) {
         const auto* ui = top->GetComponent<UIElementComponent>();
         if (ui->kind != UIElementComponent::Kind::Button || !ui->interactable) { top = nullptr; }
     }
-    if (pressed) { pressedUI_ = top != nullptr ? top->GetId() : 0; }
+    hoveredUI_ = top != nullptr ? top->GetId() : 0;
+    if (pressed) {
+        pressedUI_ = top != nullptr ? top->GetId() : 0;
+        focusedUI_ = 0;
+    }
     if (released) {
-        if (top != nullptr && top->GetId() == pressedUI_) {
-            const auto* ui = top->GetComponent<UIElementComponent>();
-            auto* script = top->GetComponent<VisualScriptComponent>();
-            if ((script != nullptr && script->IsEnabled()) || HasNativeReceiver(top)) {
-                if (scriptEvents_.size() < 128) { scriptEvents_.push_back({top->GetId(),top->GetId(),ui->clickEvent,0.0f,false,true}); }
-                else {
-                    if (script != nullptr) { script->SetRuntimeError("UIイベントの待機上限に達しました。", VisualScriptNodeType::EventButtonClick, ui->clickEvent); }
-                    for (auto* native : NativeScripts(top)) { native->SetRuntimeError("UI event queue limit exceeded."); }
-                }
+        if (top != nullptr && top->GetId() == pressedUI_) { QueueUIClick(*top); }
+        pressedUI_ = 0;
+    }
+}
+
+void Scene::NavigateUI(int dx, int dy, bool submit, const Vector3& canvasSize) {
+    if ((dx == 0 && dy == 0 && !submit) || !runtimeUpdateEnabled_ ||
+        (gameSession_ && gameSession_->Transition().Active())) {
+        return;
+    }
+    // x and y are where the button is. shownY is where a scrolled-away button would appear.
+    struct Candidate { UIElementComponent* ui; float x, y, shownY; };
+    std::vector<Candidate> candidates;
+    const auto elements = UILayout::Ordered(*this);
+    const auto isAncestor = [](const GameObject* ancestor, const GameObject* object) {
+        for (const auto* parent = object->GetParent(); parent != nullptr; parent = parent->GetParent()) {
+            if (parent == ancestor) { return true; }
+        }
+        return false;
+    };
+    for (size_t i = 0; i < elements.size(); ++i) {
+        auto* ui = elements[i];
+        if (ui->kind != UIElementComponent::Kind::Button || !ui->interactable) { continue; }
+        const auto rect = UILayout::Resolve(*ui, canvasSize);
+        const float x = rect.x + rect.w * .5f, y = rect.y + rect.h * .5f;
+        float shownX = x, shownY = y;
+        if (UILayout::Rect clip; UILayout::ClipRect(*ui, clip, canvasSize)) {
+            shownX = std::clamp(x, clip.x, (std::max)(clip.x, clip.x + clip.w - 1));
+            shownY = std::clamp(y, clip.y, (std::max)(clip.y, clip.y + clip.h - 1));
+        }
+        // A dialog opened on top hides the buttons behind it from the pad as well as the mouse.
+        bool covered = false;
+        for (size_t j = i + 1; j < elements.size() && !covered; ++j) {
+            const auto* cover = elements[j];
+            covered = (cover->kind == UIElementComponent::Kind::Panel || cover->kind == UIElementComponent::Kind::ScrollView) &&
+                !isAncestor(cover->GetOwner(), ui->GetOwner()) && cover->Contains(shownX, shownY, canvasSize);
+        }
+        if (!covered) { candidates.push_back({ui, x, y, shownY}); }
+    }
+    const auto current = std::find_if(candidates.begin(), candidates.end(), [&](const Candidate& c) {
+        return c.ui->GetOwner()->GetId() == focusedUI_;
+    });
+    if (current == candidates.end()) {
+        focusedUI_ = 0;
+        if (dx == 0 && dy == 0) { return; }
+        const auto first = std::min_element(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
+            return a.shownY != b.shownY ? a.shownY < b.shownY : a.x < b.x;
+        });
+        if (first != candidates.end()) {
+            focusedUI_ = first->ui->GetOwner()->GetId();
+            UILayout::ScrollIntoView(*first->ui, canvasSize);
+        }
+        return;
+    }
+    if (dx != 0 || dy != 0) {
+        const Candidate* best = nullptr;
+        float bestScore = 0;
+        for (const auto& candidate : candidates) {
+            const float along = (candidate.x - current->x) * dx + (candidate.y - current->y) * dy;
+            if (candidate.ui == current->ui || along <= 0.5f) { continue; }
+            const float across = dx != 0 ? std::abs(candidate.y - current->y) : std::abs(candidate.x - current->x);
+            // Prefer the button straight ahead over a nearer one off to the side.
+            const float score = along + across * 2.0f;
+            if (best == nullptr || score < bestScore) {
+                best = &candidate;
+                bestScore = score;
             }
         }
-        pressedUI_ = 0;
+        if (best != nullptr) {
+            focusedUI_ = best->ui->GetOwner()->GetId();
+            UILayout::ScrollIntoView(*best->ui, canvasSize);
+        }
+    }
+    if (submit) {
+        if (auto* focused = FindGameObject(focusedUI_)) { QueueUIClick(*focused); }
     }
 }
 

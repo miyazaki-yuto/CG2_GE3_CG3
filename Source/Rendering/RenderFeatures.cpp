@@ -58,7 +58,8 @@ void StandardRasterFeature::Build(RenderDevice& device, RenderGraph& graph, Rend
         return;
     auto bindings = bindings_;
     auto vs = device.shaders.Load("Shaders/Object3d.VS.hlsl", L"vs_6_0"),
-         ps = device.shaders.Load("Shaders/Object3d.PS.hlsl", L"ps_6_0");
+         ps = device.shaders.Load("Shaders/Object3d.PS.hlsl", L"ps_6_0"),
+         instanced = device.shaders.Load("Shaders/Object3dInstanced.VS.hlsl", L"vs_6_0");
     if (vs.code && ps.code && (vs.generation != vsGeneration_ || ps.generation != psGeneration_)) {
         auto desc = device.legacyShaders->GetMaterialPipelineTemplate();
         desc.VS = {vs.code->GetBufferPointer(), vs.code->GetBufferSize()};
@@ -68,8 +69,18 @@ void StandardRasterFeature::Build(RenderDevice& device, RenderGraph& graph, Rend
             bindings.objects[i] =
                 device.pipelines.Graphics("Engine.Raster." + std::to_string(i), desc);
         }
-        bindings_ = bindings;
         auto transparent = bindings;
+        transparent.instancedObjects = {};
+        if (instanced.code) {
+            auto instancedDesc = desc;
+            instancedDesc.VS = {instanced.code->GetBufferPointer(), instanced.code->GetBufferSize()};
+            for (size_t i = 0; i < kBlendModeCount; ++i) {
+                instancedDesc.BlendState = DX12Utility::CreateBlendDesc(static_cast<BlendMode>(i));
+                bindings.instancedObjects[i] = device.pipelines.Graphics(
+                    "Engine.Raster.Instanced." + std::to_string(i), instancedDesc);
+            }
+        }
+        bindings_ = bindings;
         desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
         for (size_t i = 0; i < kBlendModeCount; ++i) {
             desc.BlendState = DX12Utility::CreateBlendDesc(static_cast<BlendMode>(i));
@@ -141,6 +152,8 @@ void StandardRasterFeature::Build(RenderDevice& device, RenderGraph& graph, Rend
     }
     if (view.scene.source && view.scene.source->UsesHierarchyDrawOrder())
         bindings.objects = transparentBindings_.objects;
+    // See-through objects must draw back to front, one by one.
+    bindings.instancedObjects = {};
     graph.AddPass({"Engine.TransparentAndSprites",
                    Stage::Transparent,
                    transparentUses,

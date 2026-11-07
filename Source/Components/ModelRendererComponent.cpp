@@ -387,11 +387,89 @@ void ModelRendererComponent::Render() {
 
     // 描画座標はComponent内に重複保持せず、OwnerのTransformを唯一の情報源にする。
     // Materialごとの配列もModelへ渡し、各SubMeshを描く直前に対応Slotの値を選ばせる。
-    model_->Draw(worldMatrix, color_, fallbackTextureHandle_, uvTransform_, enableLighting_,
-                 materialTextureHandles_, materialNormalTextureHandles_, materialMetallicValues_,
-                 materialRoughnessValues_, materialPbrOverrideEnabled_, materialUVTransforms_,
-                 materialUVTransformEnabled_, EffectiveMaterials(), GetBlendMode(),
-                 hasAnimationPose_ ? &animationPose_ : nullptr);
+    Model* model = ModelForDistance(worldMatrix);
+    if (model != model_.get() && model->GetMaterialCount() != model_->GetMaterialCount()) {
+        // Slots of a differently built LOD mean something else, so it uses its own materials.
+        model->Draw(worldMatrix, color_, fallbackTextureHandle_, uvTransform_, enableLighting_,
+                    {}, {}, {}, {}, {}, {}, {}, {}, GetBlendMode(), nullptr);
+        return;
+    }
+    model->Draw(worldMatrix, color_, fallbackTextureHandle_, uvTransform_, enableLighting_,
+                materialTextureHandles_, materialNormalTextureHandles_, materialMetallicValues_,
+                materialRoughnessValues_, materialPbrOverrideEnabled_, materialUVTransforms_,
+                materialUVTransformEnabled_, EffectiveMaterials(), GetBlendMode(),
+                hasAnimationPose_ ? &animationPose_ : nullptr);
+}
+
+void ModelRendererComponent::SetLodLevels(std::vector<LodLevel> levels) {
+    std::stable_sort(levels.begin(), levels.end(), [](const LodLevel& a, const LodLevel& b) {
+        return a.distance < b.distance;
+    });
+    lodLevels_ = std::move(levels);
+}
+
+Model* ModelRendererComponent::ModelForDistance(const Matrix4x4& worldMatrix) const {
+    // A LOD has no bones to pose, so an animated model always draws at full detail.
+    if (lodLevels_.empty() || hasAnimationPose_) {
+        return model_.get();
+    }
+    const float distance = model_->DistanceToCamera(worldMatrix);
+    Model* selected = model_.get();
+    for (const LodLevel& level : lodLevels_) {
+        if (level.model == nullptr || distance < level.distance) {
+            break;
+        }
+        selected = level.model.get();
+    }
+    return selected;
+}
+
+bool ModelRendererComponent::HasMaterialOverrides() const {
+    const auto isSet = [](int handle) { return handle >= 0; };
+    const auto isOn = [](uint8_t flag) { return flag != 0; };
+    return std::any_of(materialTextureHandles_.begin(), materialTextureHandles_.end(), isSet) ||
+           std::any_of(materialNormalTextureHandles_.begin(), materialNormalTextureHandles_.end(), isSet) ||
+           std::any_of(materialPbrOverrideEnabled_.begin(), materialPbrOverrideEnabled_.end(), isOn) ||
+           std::any_of(materialUVTransformEnabled_.begin(), materialUVTransformEnabled_.end(), isOn) ||
+           std::any_of(EffectiveMaterials().begin(), EffectiveMaterials().end(),
+                       [](const auto& material) { return material != nullptr; });
+}
+
+ModelRendererComponent::InstanceBatch ModelRendererComponent::DescribeBatch(
+    const Matrix4x4& worldMatrix, bool& visible) {
+    InstanceBatch batch;
+    visible = true;
+    SynchronizeModelImport();
+    if (model_ == nullptr || fallbackTextureHandle_ < 0 || hasAnimationPose_ ||
+        model_->IsSkySphere() || color_.w < 1.0f || HasMaterialOverrides()) {
+        return batch;
+    }
+    if (frustumCullingEnabled_ && !model_->IsVisible(worldMatrix)) {
+        visible = false;
+        return batch;
+    }
+    Model* model = ModelForDistance(worldMatrix);
+    if (!model->IsOpaque()) {
+        return batch;
+    }
+    batch.model = model;
+    batch.color = color_;
+    batch.textureHandle = fallbackTextureHandle_;
+    batch.uvTransform = uvTransform_;
+    batch.lighting = enableLighting_;
+    batch.blendMode = GetBlendMode();
+    return batch;
+}
+
+bool ModelRendererComponent::InstanceBatch::SameAs(const InstanceBatch& other) const {
+    return model == other.model && color.x == other.color.x && color.y == other.color.y &&
+           color.z == other.color.z && color.w == other.color.w &&
+           textureHandle == other.textureHandle && lighting == other.lighting &&
+           blendMode == other.blendMode && uvTransform.scale.x == other.uvTransform.scale.x &&
+           uvTransform.scale.y == other.uvTransform.scale.y &&
+           uvTransform.rotate == other.uvTransform.rotate &&
+           uvTransform.translate.x == other.uvTransform.translate.x &&
+           uvTransform.translate.y == other.uvTransform.translate.y;
 }
 
 void ModelRendererComponent::RenderOutline() {

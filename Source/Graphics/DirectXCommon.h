@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <vector>
 
 // 1フレームだけ使用する頂点・定数データを、Uploadヒープから切り出した結果。
 // cpuAddressへ値を書き、gpuAddressをVBVやルートCBVへ設定する。
@@ -43,6 +44,10 @@ public:
     // Blocks until the swap chain can take another frame. Call this before reading input, so
     // the frame is built from the newest input instead of waiting inside Present afterwards.
     void WaitForPresentReady();
+
+    // Off presents without waiting for the display. Tearing is allowed where the driver supports it.
+    void SetVSync(bool enabled) { vsync_ = enabled; }
+    bool IsVSyncEnabled() const { return vsync_; }
 
     // GPUの完了待ち
     void WaitForGpu();
@@ -91,15 +96,25 @@ private:
     // 毎フレーム全GPUを待つのではなく、同じ領域を再利用するときだけ待機する。
     void WaitForFrame(uint32_t frameIndex);
 
-    static constexpr size_t kDynamicBufferSizePerFrame = 16u * 1024u * 1024u;
+    static constexpr size_t kDynamicBufferPageSize = 16u * 1024u * 1024u;
+
+    struct DynamicBufferPage {
+        Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
+        uint8_t* mapped = nullptr;
+        size_t size = 0;
+    };
 
     struct FrameResource {
         Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator;
-        Microsoft::WRL::ComPtr<ID3D12Resource> dynamicBuffer;
-        uint8_t* mappedDynamicBuffer = nullptr;
+        // Grows when a frame needs more than one page. Earlier pages stay valid because
+        // allocations already recorded in the command list keep pointing at them.
+        std::vector<DynamicBufferPage> dynamicPages;
+        size_t dynamicPageIndex = 0;
         size_t dynamicBufferOffset = 0;
         uint64_t fenceValue = 0;
     };
+
+    void AddDynamicBufferPage(FrameResource& frame, size_t minimumSize);
 
     // DirectX 12の中心となるデバイス。リソースやビューの作成に使う。
     Microsoft::WRL::ComPtr<ID3D12Device> device_;
@@ -126,4 +141,6 @@ private:
     uint32_t width_ = 0;
     uint32_t height_ = 0;
     bool isDrawing_ = false;
+    bool vsync_ = true;
+    bool tearingSupported_ = false;
 };

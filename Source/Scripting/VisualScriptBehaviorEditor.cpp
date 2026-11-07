@@ -115,8 +115,8 @@ bool Field(const BehaviorParameter &p, J &value, AssetManager *assets, GameObjec
                 caption.assign(reinterpret_cast<const char *>(name.data()), name.size());
             }
         if (p.role == "audio") {
-            if (ImGui::Button((caption.empty() ? "WAVを選ぶ" : caption).c_str())) {
-                auto path = File(false, L"Wave Audio\0*.wav\0\0");
+            if (ImGui::Button((caption.empty() ? "音声を選ぶ" : caption).c_str())) {
+                auto path = File(false, L"Audio\0*.wav;*.ogg\0\0");
                 if (!path.empty() && (!assets || assets->IsAssetPathAllowed(path))) {
                     std::error_code ec;
                     const auto relative = std::filesystem::relative(

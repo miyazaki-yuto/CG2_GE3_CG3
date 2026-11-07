@@ -44,9 +44,9 @@ void Editor::DrawUIInspector(UIElementComponent& ui) {
     ImGui::BeginDisabled(isPlaying_ || (scene && scene->HasPendingDebugFrame()));
     const auto before = ui.CaptureState();
     const auto record = [&](bool changed) { RecordUIEdit(ui, before, changed); };
-    const char* kinds[] = {"Text", "Button", "Gauge", "Panel"};
+    const char* kinds[] = {"Text", "Button", "Gauge", "Panel", "ScrollView", "Image"};
     int kind = static_cast<int>(ui.kind);
-    const bool changedKind = ImGui::Combo("UI種類###Kind", &kind, kinds, 4);
+    const bool changedKind = ImGui::Combo("UI種類###Kind", &kind, kinds, 6);
     if (changedKind) {
         ui.kind = static_cast<UIElementComponent::Kind>(kind);
     }
@@ -112,6 +112,10 @@ void Editor::DrawUIInspector(UIElementComponent& ui) {
     record(changedOrder);
     if (ui.kind != UIElementComponent::Kind::Text) {
         record(ImGui::ColorEdit4("背景色###UIColor", &ui.color.x));
+    }
+    if (ui.kind == UIElementComponent::Kind::ScrollView) {
+        record(ImGui::DragFloat("中身の高さ###UIContentHeight", &ui.contentHeight, 1, 0, 100000));
+        ImGui::TextDisabled("0で子の配置から自動計算します。子はこの枠で切り取られます。");
     }
     record(ImGui::ColorEdit4("文字 / ゲージ色###UITextColor", &ui.textColor.x));
     if (ui.kind == UIElementComponent::Kind::Text || ui.kind == UIElementComponent::Kind::Button) {
@@ -249,6 +253,7 @@ void Editor::DrawUIInspector(UIElementComponent& ui) {
         record(ImGui::DragFloat("値###UIGaugeValue", &ui.value, 1));
         record(ImGui::DragFloat("最大値###UIGaugeMax", &ui.maximum, 1, .001f, 1000000));
     }
+    DrawUIStyleInspector(ui, record);
     ImGui::EndDisabled();
 }
 
@@ -262,6 +267,31 @@ void Editor::DrawGameSettings(Scene& scene) {
         ImGui::End();
         return;
     }
+    if (compositionEnabled_ && ImGui::CollapsingHeader("ゲームの情報（配布用）###GameInfo")) {
+        ImGui::BeginDisabled(isPlaying_);
+        GameInfo info = gameProject_.GetState().info;
+        bool changed = false;
+        const auto text = [&changed](const char* label, std::string& value) {
+            std::array<char, 260> buffer{};
+            std::copy_n(value.data(), (std::min)(value.size(), buffer.size() - 1), buffer.data());
+            if (ImGui::InputText(label, buffer.data(), buffer.size())) {
+                value = buffer.data();
+                changed = true;
+            }
+        };
+        text("ゲーム名###GameName", info.name);
+        text("会社・サークル名###GameCompany", info.company);
+        text("アイコン (.ico)###GameIcon", info.iconPath);
+        changed |= ImGui::InputInt("ウィンドウの幅###GameWidth", &info.windowWidth);
+        changed |= ImGui::InputInt("ウィンドウの高さ###GameHeight", &info.windowHeight);
+        changed |= ImGui::Checkbox("全画面で起動###GameFullscreen", &info.startFullscreen);
+        ImGui::TextDisabled("Release版のタイトルと、セーブ・設定の保存先に使います。");
+        std::string infoError;
+        if (changed && !gameProject_.SetInfo(info, infoError))
+            lastMessage_ = infoError;
+        ImGui::EndDisabled();
+        ImGui::Separator();
+    }
     ImGui::TextWrapped("共有変数はシーン変更で保持されます。初期値はEditで設定し、プロジェクト初期"
                        "値を保存してください。");
     ImGui::BeginDisabled(isPlaying_);
@@ -273,6 +303,7 @@ void Editor::DrawGameSettings(Scene& scene) {
     if (ImGui::Button("初期値を再読み込み")) {
         auto loaded = std::make_shared<GameSession>();
         loaded->SetSaveDirectory(session->GetSaveDirectory());
+        loaded->GetLocalization() = session->GetLocalization();
         if (loaded->LoadFile("Resources/ProjectGlobals.cfg", lastMessage_)) {
             scene.SetGameSession(loaded);
             session = loaded;

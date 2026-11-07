@@ -265,6 +265,10 @@ private:
     void DrawUIInspector(UIElementComponent& ui);
     void RecordUIEdit(UIElementComponent& ui,const UIElementComponent::State& before,bool changed);
     void CommitUIHistory(Scene& scene);
+    void DrawUIStyleInspector(UIElementComponent& ui,const std::function<void(bool)>& record);
+    void DrawUIImageEditor(UIElementComponent& ui,const std::function<void(bool)>& record);
+    bool uiImageEditorOpen_=false;
+    int uiImageEditorTarget_=0,uiImageEditorMode_=0,uiImageEditorEdge_=-1;
     void RecordScriptParameterEdit(VisualScriptComponent& script,const VisualScriptParameterState& before,bool changed);
     void CommitParameterHistory(Scene& scene);
     std::string parameterBeforeSnapshot_;

@@ -25,7 +25,12 @@
 #include "Scene.h"
 #include "SceneSerializer.h"
 #include "CommonTypes.h"
+#include "GamePackage.h"
+#include "ShaderManager.h"
 #include <cassert>
+#include <cmath>
+#include <string_view>
+#include <vector>
 #include <utility>
 #include <filesystem>
 
@@ -34,6 +39,26 @@
 #include <dxgidebug.h>
 #pragma comment(lib, "dxguid.lib")
 #endif
+
+namespace {
+// Any player's pad or the keyboard can operate a menu.
+void ProcessUINavigation(Scene& scene, const InputManager& input, const Vector3& canvas) {
+    const auto direction = [&](const char* action) {
+        for (int player = 0; player < InputManager::kMaximumPlayers; ++player) {
+            if (input.IsActionTriggered(action, player)) {
+                return input.GetActionValue(action, player) > 0 ? 1 : -1;
+            }
+        }
+        return 0;
+    };
+    bool submit = false;
+    for (int player = 0; player < InputManager::kMaximumPlayers && !submit; ++player) {
+        submit = input.IsActionTriggered("UISubmit", player);
+    }
+    // The action's up is positive, while the canvas y grows downward.
+    scene.NavigateUI(direction("UINavigateX"), -direction("UINavigateY"), submit, canvas);
+}
+} // namespace
 
 int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*/, _In_ LPSTR /*lpCmdLine*/, _In_ int nCmdShow)
 {
@@ -76,8 +101,51 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
         LocalFree(arguments);
         return report.Ok() && written ? 0 : 2;
     }
+    if (arguments && argumentCount >= 4 && std::wstring_view(arguments[1]) == L"--pack-resources") {
+        // CG2.exe --pack-resources <root> <output.pak> [folder...]. Defaults to the game's data folders.
+        std::vector<std::string> folders;
+        for (int i = 4; i < argumentCount; ++i)
+            folders.push_back(TeamWorkspace::Text(std::filesystem::path(arguments[i])));
+        if (folders.empty())
+            folders = {"Resources", "Shaders"};
+        std::string error;
+        const bool packed = GamePackage::Pack(arguments[2], folders, arguments[3], error);
+        if (!packed)
+            OutputDebugStringA((error + "\n").c_str());
+        LocalFree(arguments);
+        return packed ? 0 : 2;
+    }
+    // --smoke-test [frames]: run hidden, exit normally after that many frames. Any failure
+    // becomes a nonzero exit code instead of a dialog, so build machines can use it.
+    // --build-shader-cache: also load every scene and write compiled shaders to Shaders/Cache.
+    int smokeFrames = 0;
+    bool buildShaderCache = false;
+    for (int i = 1; arguments && i < argumentCount; ++i) {
+        if (std::wstring_view(arguments[i]) == L"--smoke-test") {
+            smokeFrames = i + 1 < argumentCount ? _wtoi(arguments[i + 1]) : 0;
+            if (smokeFrames <= 0)
+                smokeFrames = 60;
+        } else if (std::wstring_view(arguments[i]) == L"--build-shader-cache") {
+            buildShaderCache = true;
+            if (smokeFrames == 0)
+                smokeFrames = 10;
+        }
+    }
     if (arguments)
         LocalFree(arguments);
+    if (smokeFrames > 0)
+        nCmdShow = SW_HIDE;
+    ShaderManager::SetCacheRecording(buildShaderCache);
+#ifndef USE_IMGUI
+    {
+        std::string runtimeError;
+        if (!GamePackage::PrepareRuntime(runtimeError)) {
+            if (smokeFrames == 0)
+                MessageBoxA(nullptr, runtimeError.c_str(), "Game data error", MB_OK | MB_ICONERROR);
+            return -1;
+        }
+    }
+#endif
     // クラッシュダンプの登録
     SetUnhandledExceptionFilter(Engine::ExportDump);
 
@@ -110,13 +178,23 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
         mainScene.SetAssetManager(assetManager);
         mainScene.SetPrefabManager(prefabManager);
         mainScene.SetMediaServices(audioManager, graphics->GetShaderManager());
-        wchar_t localData[MAX_PATH]{};
-        const DWORD localDataLength = GetEnvironmentVariableW(L"LOCALAPPDATA",localData,MAX_PATH);
-        if (localDataLength > 0 && localDataLength < MAX_PATH) {
-            mainScene.GetGameSession()->SetSaveDirectory(std::filesystem::path(localData)/L"CG2Engine"/L"Saves");
-        }
+        // Named by the game's project settings, so two games never share saves.
+        mainScene.GetGameSession()->SetSaveDirectory(
+            GameDataDirectory(engine.GetGameInfo().company, engine.GetGameInfo().DataFolder()) / L"Saves");
         if (std::filesystem::exists("Resources/ProjectGlobals.cfg")) {
             mainScene.GetGameSession()->LoadFile("Resources/ProjectGlobals.cfg",mainScene.GetGameSession()->lastError);
+        }
+        {
+            std::string localizationError;
+            auto& localization = mainScene.GetGameSession()->GetLocalization();
+            if (!localization.LoadDirectory("Resources/Localization", localizationError)) {
+                OutputDebugStringA(("Localization: " + localizationError + "\n").c_str());
+            }
+            const std::string& language = engine.GetDisplaySettings().language;
+            // A language file removed by an update falls back to the default.
+            if (!language.empty() && !localization.SetLanguage(language, localizationError)) {
+                OutputDebugStringA(("Localization: " + localizationError + "\n").c_str());
+            }
         }
 
 
@@ -409,13 +487,38 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			const std::string errorMessage =
 				"Release Scene load failed.\n\n" + startupSceneMessage;
 			OutputDebugStringA((errorMessage + "\n").c_str());
-			MessageBoxA(
-				nullptr,
-				errorMessage.c_str(),
-				"CG2 Scene Load Error",
-				MB_OK | MB_ICONERROR);
+			if (smokeFrames == 0) {
+				MessageBoxA(
+					nullptr,
+					errorMessage.c_str(),
+					"Scene Load Error",
+					MB_OK | MB_ICONERROR);
+			}
 			return -1;
 #endif
+		}
+
+		if (buildShaderCache) {
+			// Materials compile when a scene loads, so loading every scene fills the cache with
+			// what the game can use. Effects started later from scripts may still be missing.
+			SceneSerializer cacheLoader;
+			cacheLoader.Initialize(assetManager, graphics, inputManager, whiteTextureHandle, whiteTextureGuid);
+			GameProject project;
+			std::string cacheMessage;
+			if (project.Load("Resources/GameProject.json", cacheMessage)) {
+				for (const auto& guid : project.GetState().sceneOrder) {
+					Scene cacheScene;
+					cacheScene.SetAssetManager(assetManager);
+					cacheScene.SetPrefabManager(prefabManager);
+					const auto path = assetManager->GetAssetPath(guid);
+					if (!path.empty() && !cacheLoader.Load(cacheScene, path, cacheMessage)) {
+						OutputDebugStringA((cacheMessage + "\n").c_str());
+					}
+				}
+			}
+			for (const auto& asset : assetManager->GetAssets(AssetType::Material)) {
+				assetManager->LoadMaterial(asset.guid);
+			}
 		}
 
 		if (startupSceneLoaded) {
@@ -573,11 +676,19 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
                 activeScene.ProcessUIInput(
                     pointer.x, pointer.y, inputManager->IsMouseTriggered(MouseButton::Left),
                     inputManager->IsMouseReleased(MouseButton::Left), editor.IsViewportHovered(),
-                    editor.GetUICanvasLogicalSize());
+                    editor.GetUICanvasLogicalSize(),
+                    static_cast<float>(inputManager->GetMouseWheelDelta()) / WHEEL_DELTA);
+                if (editor.IsViewportHovered()) {
+                    ProcessUINavigation(activeScene, *inputManager, editor.GetUICanvasLogicalSize());
+                }
+                activeScene.UpdateUI(deltaTime);
             }
 #else
             if (isPlaying && !activeScene.GetGameSession()->IsPaused() && inputManager != nullptr) {
-                const POINT pointer = inputManager->GetMousePosition();
+                // The mouse moves in window pixels; UI is laid out in render pixels.
+                POINT pointer = inputManager->GetMousePosition();
+                pointer.x = std::lround(pointer.x * engine.GetDisplaySettings().renderScale);
+                pointer.y = std::lround(pointer.y * engine.GetDisplaySettings().renderScale);
                 const auto mapping =
                     UILayout::Map(activeScene, static_cast<float>(graphics->GetWindowWidth()),
                                   static_cast<float>(graphics->GetWindowHeight()));
@@ -588,7 +699,10 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
                                            inputManager->IsMouseReleased(MouseButton::Left),
                                            mapping.content.Contains(static_cast<float>(pointer.x),
                                                                     static_cast<float>(pointer.y)),
-                                           mapping.logical);
+                                           mapping.logical,
+                                           static_cast<float>(inputManager->GetMouseWheelDelta()) / WHEEL_DELTA);
+                ProcessUINavigation(activeScene, *inputManager, mapping.logical);
+                activeScene.UpdateUI(deltaTime);
             }
 #endif
 
@@ -634,6 +748,16 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 				}
 			}
 
+			// Positioned sounds are heard from where the camera is looking.
+			if (audioManager != nullptr && debugCamera != nullptr) {
+				const Vector3 ears = debugCamera->GetPosition();
+				Vector3 forward = debugCamera->GetTarget() - ears;
+				if (forward.Length() > 0.0001f) {
+					forward.Normalize();
+					audioManager->SetListener(ears, forward, {0.0f, 1.0f, 0.0f});
+				}
+			}
+
 			// DebugではScene/Game View用Textureへ描画し、ImGui::Imageで表示する。
 #ifdef USE_IMGUI
             if (editor.IsViewportVisible())
@@ -654,6 +778,11 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			// 3. コマンドをGPUへ実行させ、描画済みバックバッファを画面へ表示する。
 			graphics->EndDraw();
             playModeManager.NotifyFramePresented();
+            engine.ApplyDisplayRequest(
+                playModeManager.GetActiveScene(mainScene).GetGameSession()->displayRequest);
+            if (smokeFrames > 0 && --smokeFrames == 0) {
+                break;
+            }
 
 #ifdef USE_IMGUI
 			// 現在のSceneをこのフレームで使い終えてから切り替える。

@@ -1,5 +1,6 @@
 #include "DirectXCommon.h"
 #include "DX12Utility.h"
+#include <algorithm>
 #include <cassert>
 #include"externals/DirectXTex/d3dx12.h"
 #include <cstring>
@@ -84,6 +85,13 @@ void DirectXCommon::Initialize(HWND hWnd, int32_t width, int32_t height) {
     swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     // Resize keeps this flag: ResizeBuffers passes the flags read back from GetDesc.
     swapChainDesc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+    BOOL allowTearing = FALSE;
+    if (SUCCEEDED(dxgiFactory_->CheckFeatureSupport(
+            DXGI_FEATURE_PRESENT_ALLOW_TEARING, &allowTearing, sizeof(allowTearing))) &&
+        allowTearing) {
+        tearingSupported_ = true;
+        swapChainDesc.Flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+    }
 
     Microsoft::WRL::ComPtr<IDXGISwapChain1> baseSwapChain;
     hr = dxgiFactory_->CreateSwapChainForHwnd(
@@ -101,6 +109,8 @@ void DirectXCommon::Initialize(HWND hWnd, int32_t width, int32_t height) {
         throw std::runtime_error("Failed to set the SwapChain frame latency.");
     }
     frameLatencyWaitable_ = swapChain_->GetFrameLatencyWaitableObject();
+    // Engine handles Alt+Enter as borderless full screen, so DXGI must not switch modes itself.
+    dxgiFactory_->MakeWindowAssociation(hWnd, DXGI_MWA_NO_ALT_ENTER);
 
     // バックバッファごとに、コマンド記録領域と動的な頂点・定数データ領域を持つ。
     // GPUがframe[0]を使用中でも、CPUはframe[1]へ安全に書き込める。
@@ -114,13 +124,7 @@ void DirectXCommon::Initialize(HWND hWnd, int32_t width, int32_t height) {
             throw std::runtime_error("Failed to create a frame command allocator.");
         }
 
-        frame.dynamicBuffer = DX12Utility::CreateBufferResource(
-            device_.Get(), kDynamicBufferSizePerFrame);
-        hr = frame.dynamicBuffer->Map(
-            0, nullptr, reinterpret_cast<void**>(&frame.mappedDynamicBuffer));
-        if (FAILED(hr)) {
-            throw std::runtime_error("Failed to map a frame dynamic buffer.");
-        }
+        AddDynamicBufferPage(frame, kDynamicBufferPageSize);
     }
 
     // 初期化直後もコマンドリストを開いておき、ゲームループ前のテクスチャ転送を記録できるようにする。
@@ -356,7 +360,8 @@ void DirectXCommon::EndDraw() {
     commandQueue_->ExecuteCommandLists(1, commandLists);
 
     // 画面をフリップした後、このフレームの最後にフェンス値を書き込む。
-    hr = swapChain_->Present(1, 0);
+    hr = swapChain_->Present(
+        vsync_ ? 1 : 0, !vsync_ && tearingSupported_ ? DXGI_PRESENT_ALLOW_TEARING : 0);
     if (FAILED(hr)) {
         throw std::runtime_error("SwapChain Present failed.");
     }
@@ -384,6 +389,11 @@ void DirectXCommon::EndDraw() {
         throw std::runtime_error("Failed to reset the graphics command list.");
     }
     // GPU完了を確認した領域なので、先頭から再利用しても安全。
+    // A one-off oversized page is freed so a single huge upload does not keep its memory forever.
+    std::erase_if(nextFrame.dynamicPages, [](const DynamicBufferPage& page) {
+        return page.size > kDynamicBufferPageSize;
+    });
+    nextFrame.dynamicPageIndex = 0;
     nextFrame.dynamicBufferOffset = 0;
     isDrawing_ = false;
 }
@@ -436,6 +446,18 @@ void DirectXCommon::WaitForFrame(uint32_t frameIndex) {
     WaitForSingleObject(fenceEvent_, INFINITE);
 }
 
+void DirectXCommon::AddDynamicBufferPage(FrameResource& frame, size_t minimumSize) {
+    DynamicBufferPage page;
+    page.size = (std::max)(minimumSize, kDynamicBufferPageSize);
+    page.buffer = DX12Utility::CreateBufferResource(device_.Get(), page.size);
+    const HRESULT hr =
+        page.buffer->Map(0, nullptr, reinterpret_cast<void**>(&page.mapped));
+    if (FAILED(hr)) {
+        throw std::runtime_error("Failed to map a frame dynamic buffer.");
+    }
+    frame.dynamicPages.push_back(std::move(page));
+}
+
 DynamicBufferAllocation DirectXCommon::AllocateDynamicBuffer(
     size_t sizeInBytes,
     size_t alignment) {
@@ -446,19 +468,28 @@ DynamicBufferAllocation DirectXCommon::AllocateDynamicBuffer(
     }
 
     FrameResource& frame = frameResources_[currentFrameIndex_];
-    const size_t alignedOffset =
+    size_t alignedOffset =
         (frame.dynamicBufferOffset + alignment - 1) & ~(alignment - 1);
-    if (alignedOffset > kDynamicBufferSizePerFrame ||
-        sizeInBytes > kDynamicBufferSizePerFrame - alignedOffset) {
-        throw std::overflow_error(
-            "Per-frame dynamic buffer capacity was exceeded.");
+    const auto fits = [&] {
+        const size_t size = frame.dynamicPages[frame.dynamicPageIndex].size;
+        return alignedOffset <= size && sizeInBytes <= size - alignedOffset;
+    };
+    // Move to the next page that can hold this allocation, creating one when none can.
+    // A page start is aligned for every use because resources are 64 KiB aligned.
+    while (!fits()) {
+        ++frame.dynamicPageIndex;
+        if (frame.dynamicPageIndex == frame.dynamicPages.size()) {
+            AddDynamicBufferPage(frame, sizeInBytes);
+        }
+        alignedOffset = 0;
     }
 
+    const DynamicBufferPage& page = frame.dynamicPages[frame.dynamicPageIndex];
     DynamicBufferAllocation allocation{};
-    allocation.cpuAddress = frame.mappedDynamicBuffer + alignedOffset;
+    allocation.cpuAddress = page.mapped + alignedOffset;
     allocation.gpuAddress =
-        frame.dynamicBuffer->GetGPUVirtualAddress() + alignedOffset;
-    allocation.resource = frame.dynamicBuffer.Get();
+        page.buffer->GetGPUVirtualAddress() + alignedOffset;
+    allocation.resource = page.buffer.Get();
     allocation.offset = alignedOffset;
     allocation.sizeInBytes = sizeInBytes;
     frame.dynamicBufferOffset = alignedOffset + sizeInBytes;

@@ -721,6 +721,7 @@ void Editor::CopyComponentsForDuplicate(
                 sourceRenderer->IsLightingEnabled());
             duplicate->SetFrustumCullingEnabled(
                 sourceRenderer->IsFrustumCullingEnabled());
+            duplicate->SetLodLevels(sourceRenderer->GetLodLevels());
             std::string animationError;
             duplicate->SetAnimationInitialSettings(sourceRenderer->GetAnimationInitialSettings(),
                                                    animationError);

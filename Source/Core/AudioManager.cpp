@@ -1,9 +1,12 @@
 #include "AudioManager.h"
+#include "Vector3.h"
+#include "VorbisDecoder.h"
 
 #include <Windows.h>
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -58,6 +61,27 @@ bool AudioManager::Initialize() {
         return false;
     }
     masteringVoice_.reset(masteringVoice);
+
+    XAUDIO2_VOICE_DETAILS details{};
+    masteringVoice->GetVoiceDetails(&details);
+    outputChannels_ = static_cast<int>(details.InputChannels);
+    for (auto& bus : busVoices_) {
+        IXAudio2SubmixVoice* voice = nullptr;
+        hr = xaudio2_->CreateSubmixVoice(&voice, details.InputChannels, details.InputSampleRate);
+        if (FAILED(hr)) {
+            SetError("CreateSubmixVoice failed.");
+            return false;
+        }
+        bus.reset(voice);
+    }
+    DWORD channelMask = 0;
+    if (FAILED(masteringVoice->GetChannelMask(&channelMask)) ||
+        FAILED(X3DAudioInitialize(channelMask, X3DAUDIO_SPEED_OF_SOUND, x3dAudio_))) {
+        SetError("X3DAudio could not start.");
+        return false;
+    }
+    listener_.OrientFront = {0, 0, 1};
+    listener_.OrientTop = {0, 1, 0};
     if (playbackPaused_) { xaudio2_->StopEngine(); }
     lastError_.clear();
     return true;
@@ -75,20 +99,19 @@ int AudioManager::LoadWave(const std::string& filePath) {
     }
 
     auto sound = std::make_unique<Sound>();
-    if (!LoadWaveFile(filePath, *sound)) {
+    sound->path = filePath;
+    std::string extension = MakePathFromUtf8(filePath).extension().string();
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (!(extension == ".ogg" ? LoadOggFile(filePath, *sound) : LoadWaveFile(filePath, *sound))) {
         return -1;
     }
 
     // WAVのフォーマットと同じSourceVoiceを作り、再生時に音声バッファを送る。
-    IXAudio2SourceVoice* sourceVoice = nullptr;
-    const HRESULT hr = xaudio2_->CreateSourceVoice(
-        &sourceVoice,
-        &sound->waveFormat.Format);
-    if (FAILED(hr)) {
+    if (!CreateVoice(*sound)) {
         SetError("CreateSourceVoice failed: " + filePath);
         return -1;
     }
-    sound->sourceVoice.reset(sourceVoice);
 
     if (sounds_.size() >=
         static_cast<size_t>((std::numeric_limits<int>::max)())) {
@@ -110,9 +133,11 @@ int AudioManager::CreateInstance(int sourceHandle) {
     sound->waveFormat = source->waveFormat;
     sound->audioData = source->audioData;
     sound->isInstance = true;
-    IXAudio2SourceVoice* voice = nullptr;
-    if (FAILED(xaudio2_->CreateSourceVoice(&voice, &sound->waveFormat.Format))) { SetError("CreateSourceVoice failed for audio instance."); return -1; }
-    sound->sourceVoice.reset(voice);
+    sound->path = source->path;
+    sound->bus = source->bus;
+    // A stream holds a read position, so each playing copy needs its own.
+    if (source->stream != nullptr && !OpenStream(*sound)) { return -1; }
+    if (!CreateVoice(*sound)) { SetError("CreateSourceVoice failed for audio instance."); return -1; }
     for (size_t i = 0; i < sounds_.size(); ++i) {
         if (sounds_[i] == nullptr) { sounds_[i] = std::move(sound); lastError_.clear(); return static_cast<int>(i); }
     }
@@ -233,6 +258,26 @@ bool AudioManager::Play(int soundHandle, bool loop) {
         return false;
     }
 
+    if (sound->stream != nullptr) {
+        if (!sound->stream->decoder->SeekToStart()) {
+            SetError("OGG stream could not restart: " + sound->path);
+            return false;
+        }
+        sound->stream->finished = false;
+        sound->loop = loop;
+        FillStream(*sound);
+        hr = sound->sourceVoice->Start();
+        if (FAILED(hr)) {
+            sound->sourceVoice->FlushSourceBuffers();
+            SetError("SourceVoice Start failed.");
+            return false;
+        }
+        sound->isPaused = false;
+        sound->isStopped = false;
+        lastError_.clear();
+        return true;
+    }
+
     XAUDIO2_BUFFER buffer{};
     buffer.AudioBytes = static_cast<UINT32>(sound->audioData->size());
     buffer.pAudioData = sound->audioData->data();
@@ -313,7 +358,7 @@ bool AudioManager::IsPlaying(int soundHandle) const {
 
     XAUDIO2_VOICE_STATE state{};
     sound->sourceVoice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-    return state.BuffersQueued > 0;
+    return state.BuffersQueued > 0 || (sound->stream != nullptr && !sound->stream->finished);
 }
 
 float AudioManager::GetVolume(int soundHandle) const {
@@ -360,4 +405,239 @@ void AudioManager::SetPlaybackPaused(bool paused) {
         else if (FAILED(xaudio2_->StartEngine())) { SetError("XAudio2 engine resume failed."); return; }
     }
     playbackPaused_ = paused;
+}
+
+namespace {
+// Files at least this big stream from disk. A small effect plays many times and decoding it once
+// is cheaper; a song is long and only one plays at a time.
+constexpr std::uintmax_t kStreamThreshold = 1024 * 1024;
+constexpr size_t kStreamBufferFramesDivisor = 4; // A quarter second in each buffer.
+}
+
+bool AudioManager::LoadOggFile(const std::string& filePath, Sound& sound) {
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(MakePathFromUtf8(filePath), ec);
+    if (!ec && size >= kStreamThreshold) {
+        return OpenStream(sound);
+    }
+    VorbisDecoder decoder;
+    std::string error;
+    if (!decoder.Open(filePath, error)) {
+        SetError(error);
+        return false;
+    }
+    auto& format = sound.waveFormat.Format;
+    format = {};
+    format.wFormatTag = WAVE_FORMAT_PCM;
+    format.nChannels = static_cast<WORD>(decoder.Channels());
+    format.nSamplesPerSec = static_cast<DWORD>(decoder.SampleRate());
+    format.wBitsPerSample = 16;
+    format.nBlockAlign = static_cast<WORD>(format.nChannels * 2);
+    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+    std::vector<short> samples(decoder.FrameCount() * format.nChannels);
+    const size_t frames = decoder.Read(samples.data(), decoder.FrameCount());
+    if (frames == 0) {
+        SetError("OGG file has no audio: " + filePath);
+        return false;
+    }
+    sound.audioData->resize(frames * format.nBlockAlign);
+    std::memcpy(sound.audioData->data(), samples.data(), sound.audioData->size());
+    return true;
+}
+
+bool AudioManager::OpenStream(Sound& sound) {
+    auto decoder = std::make_shared<VorbisDecoder>();
+    std::string error;
+    if (!decoder->Open(sound.path, error)) {
+        SetError(error);
+        return false;
+    }
+    auto& format = sound.waveFormat.Format;
+    format = {};
+    format.wFormatTag = WAVE_FORMAT_PCM;
+    format.nChannels = static_cast<WORD>(decoder->Channels());
+    format.nSamplesPerSec = static_cast<DWORD>(decoder->SampleRate());
+    format.wBitsPerSample = 16;
+    format.nBlockAlign = static_cast<WORD>(format.nChannels * 2);
+    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+    sound.stream = std::make_unique<Stream>();
+    sound.stream->decoder = std::move(decoder);
+    for (auto& buffer : sound.stream->buffers) {
+        buffer.resize(format.nSamplesPerSec / kStreamBufferFramesDivisor * format.nChannels);
+    }
+    return true;
+}
+
+bool AudioManager::CreateVoice(Sound& sound) {
+    XAUDIO2_SEND_DESCRIPTOR send{0, BusVoice(sound.bus)};
+    const XAUDIO2_VOICE_SENDS sends{1, &send};
+    IXAudio2SourceVoice* voice = nullptr;
+    if (FAILED(xaudio2_->CreateSourceVoice(&voice, &sound.waveFormat.Format, 0,
+                                           XAUDIO2_DEFAULT_FREQ_RATIO, nullptr, &sends))) {
+        return false;
+    }
+    sound.sourceVoice.reset(voice);
+    return true;
+}
+
+IXAudio2Voice* AudioManager::BusVoice(AudioBus bus) const {
+    return busVoices_[static_cast<size_t>(bus)].get();
+}
+
+void AudioManager::FillStream(Sound& sound) {
+    Stream& stream = *sound.stream;
+    const int channels = sound.waveFormat.Format.nChannels;
+    XAUDIO2_VOICE_STATE state{};
+    sound.sourceVoice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+    while (state.BuffersQueued < Stream::kBuffers && !stream.finished) {
+        auto& samples = stream.buffers[stream.next];
+        const size_t capacity = samples.size() / channels;
+        size_t frames = stream.decoder->Read(samples.data(), capacity);
+        if (frames < capacity && sound.loop) {
+            // Fill the rest from the start so the loop point has no gap.
+            if (!stream.decoder->SeekToStart()) {
+                stream.finished = true;
+            } else {
+                frames += stream.decoder->Read(samples.data() + frames * channels, capacity - frames);
+            }
+        } else if (frames < capacity) {
+            stream.finished = true;
+        }
+        if (frames == 0) {
+            sound.sourceVoice->Discontinuity();
+            stream.finished = true;
+            break;
+        }
+        XAUDIO2_BUFFER buffer{};
+        buffer.AudioBytes = static_cast<UINT32>(frames * channels * sizeof(short));
+        buffer.pAudioData = reinterpret_cast<const BYTE*>(samples.data());
+        buffer.Flags = stream.finished ? XAUDIO2_END_OF_STREAM : 0;
+        if (FAILED(sound.sourceVoice->SubmitSourceBuffer(&buffer))) {
+            SetError("SubmitSourceBuffer failed: " + sound.path);
+            stream.finished = true;
+            break;
+        }
+        stream.next = (stream.next + 1) % Stream::kBuffers;
+        ++state.BuffersQueued;
+    }
+}
+
+void AudioManager::UpdateSpatial(Sound& sound) {
+    Spatial& spatial = sound.spatial;
+    const UINT32 source = sound.waveFormat.Format.nChannels;
+    const UINT32 output = static_cast<UINT32>(outputChannels_);
+    // Linear fade: this curve is relative to CurveDistanceScaler, which is the maximum distance.
+    const float inner = spatial.maxDistance > 0 ? spatial.minDistance / spatial.maxDistance : 0;
+    X3DAUDIO_DISTANCE_CURVE_POINT points[3] = {{0, 1}, {inner, 1}, {1, 0}};
+    X3DAUDIO_DISTANCE_CURVE curve{points, inner > 0 ? 3u : 2u};
+    if (inner <= 0) {
+        points[1] = points[2];
+    }
+    X3DAUDIO_EMITTER emitter{};
+    emitter.OrientFront = {0, 0, 1};
+    emitter.OrientTop = {0, 1, 0};
+    emitter.Position = {spatial.x, spatial.y, spatial.z};
+    emitter.ChannelCount = source;
+    emitter.ChannelRadius = 1.0f;
+    std::array<float, 8> azimuths{};
+    if (source > 1) {
+        for (UINT32 i = 0; i < source && i < azimuths.size(); ++i) {
+            azimuths[i] = X3DAUDIO_PI * (static_cast<float>(i) / static_cast<float>(source - 1) - 0.5f) * 0.5f;
+        }
+        emitter.pChannelAzimuths = azimuths.data();
+    }
+    emitter.pVolumeCurve = &curve;
+    emitter.CurveDistanceScaler = spatial.maxDistance;
+    spatial.levels.resize(static_cast<size_t>(source) * output);
+    X3DAUDIO_DSP_SETTINGS dsp{};
+    dsp.SrcChannelCount = source;
+    dsp.DstChannelCount = output;
+    dsp.pMatrixCoefficients = spatial.levels.data();
+    X3DAudioCalculate(x3dAudio_, &listener_, &emitter, X3DAUDIO_CALCULATE_MATRIX, &dsp);
+    sound.sourceVoice->SetOutputMatrix(BusVoice(sound.bus), source, output, spatial.levels.data());
+}
+
+void AudioManager::Update() {
+    for (const auto& sound : sounds_) {
+        if (sound == nullptr || sound->sourceVoice == nullptr) {
+            continue;
+        }
+        if (sound->stream != nullptr && !sound->isStopped) {
+            FillStream(*sound);
+        }
+        if (sound->spatial.enabled) {
+            UpdateSpatial(*sound);
+        }
+    }
+}
+
+void AudioManager::SetBusVolume(AudioBus bus, float volume) {
+    if (auto* voice = BusVoice(bus)) {
+        voice->SetVolume(std::clamp(volume, 0.0f, 1.0f));
+    }
+}
+
+float AudioManager::GetBusVolume(AudioBus bus) const {
+    float volume = 0;
+    if (const auto* voice = busVoices_[static_cast<size_t>(bus)].get()) {
+        const_cast<IXAudio2SubmixVoice*>(voice)->GetVolume(&volume);
+    }
+    return volume;
+}
+
+bool AudioManager::SetSoundBus(int soundHandle, AudioBus bus) {
+    Sound* sound = GetSound(soundHandle);
+    if (sound == nullptr || sound->sourceVoice == nullptr) {
+        return false;
+    }
+    XAUDIO2_SEND_DESCRIPTOR send{0, BusVoice(bus)};
+    const XAUDIO2_VOICE_SENDS sends{1, &send};
+    if (FAILED(sound->sourceVoice->SetOutputVoices(&sends))) {
+        SetError("The sound could not change its volume group.");
+        return false;
+    }
+    sound->bus = bus;
+    return true;
+}
+
+void AudioManager::SetListener(const Vector3& position, const Vector3& forward, const Vector3& up) {
+    listener_.Position = {position.x, position.y, position.z};
+    listener_.OrientFront = {forward.x, forward.y, forward.z};
+    listener_.OrientTop = {up.x, up.y, up.z};
+}
+
+bool AudioManager::SetSoundPosition(int soundHandle, const Vector3& position, float minDistance, float maxDistance) {
+    Sound* sound = GetSound(soundHandle);
+    if (sound == nullptr || sound->sourceVoice == nullptr || minDistance < 0 || maxDistance <= minDistance) {
+        SetError("The sound position is invalid: the far distance must exceed the near distance.");
+        return false;
+    }
+    sound->spatial.enabled = true;
+    sound->spatial.x = position.x;
+    sound->spatial.y = position.y;
+    sound->spatial.z = position.z;
+    sound->spatial.minDistance = minDistance;
+    sound->spatial.maxDistance = maxDistance;
+    UpdateSpatial(*sound);
+    return true;
+}
+
+void AudioManager::ClearSoundPosition(int soundHandle) {
+    Sound* sound = GetSound(soundHandle);
+    if (sound == nullptr || !sound->spatial.enabled) {
+        return;
+    }
+    sound->spatial = {};
+    // Setting the send again restores the default channel mapping.
+    SetSoundBus(soundHandle, sound->bus);
+}
+
+std::vector<float> AudioManager::GetPositionedLevels(int soundHandle) const {
+    const Sound* sound = GetSound(soundHandle);
+    return sound != nullptr ? sound->spatial.levels : std::vector<float>{};
+}
+
+bool AudioManager::IsStreaming(int soundHandle) const {
+    const Sound* sound = GetSound(soundHandle);
+    return sound != nullptr && sound->stream != nullptr;
 }

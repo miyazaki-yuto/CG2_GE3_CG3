@@ -84,7 +84,7 @@ if (GameObject* target = game.Resolve(reference)) {
 |---|---|
 | `Self()`, `World()`, `Transform()` | 自分、シーン、ローカル/ワールド座標 |
 | `Component<T>()`, `Self().AddComponent<T>()` | 既存のコンポーネントAPIを利用 |
-| `Input()`, `ActionValue/Pressed/Triggered/Released()` | 入力アクション、マウス、ゲームパッド |
+| `Input()`, `ActionValue/Pressed/Triggered/Released(name, player = 0)` | 入力アクション、マウス、ゲームパッド。プレイヤーは0〜3 |
 | `Find(name)`, `Resolve(ObjectReference)` | オブジェクト検索 |
 | `SpawnPrefab(guid, worldPosition, error, parent)` | Prefab生成 |
 | `Destroy(object)` | フレーム終端で削除 |
@@ -92,7 +92,7 @@ if (GameObject* target = game.Resolve(reference)) {
 | `SendEvent(target, name, value, error)` | C++/Visual Scriptへイベント送信 |
 | `SetText`, `SetGauge`, `SetUIVisible` | ゲームUI表示を更新 |
 | `Session()` | シーンをまたぐ共有値 |
-| `Save(slot, error)`, `Load(slot, error)`, `ChangeScene(path, error)` | 共有値の保存・読み込み・シーン切り替え予約 |
+| `Save(slot, error)`, `Load(slot, error)`, `ChangeScene(path, error)` | 共有値と「セーブする」オブジェクトの保存・読み込み、シーン切り替え予約 |
 | `Audio()`, `Shaders()` | シーンが使っている音声・シェーダーサービス |
 
 ```cpp

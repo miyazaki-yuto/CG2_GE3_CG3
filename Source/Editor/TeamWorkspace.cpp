@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "MaterialAsset.h"
 #include "ModelImport.h"
 #include "Source/Rendering/PostEffectData.h"
@@ -383,6 +384,9 @@ TeamWorkspace::Report TeamWorkspace::ValidateProject(const std::string& rootText
                     if ((type == "AssignMaterialAsset" || type == "PreloadMaterialTextures") &&
                         (!types.contains(f.string) || types[f.string] != AssetType::Material))
                         add("error", file, where + ": missing Material GUID " + f.string);
+                    if (type == "SetUIImage" &&
+                        (!types.contains(f.string) || types[f.string] != AssetType::Texture))
+                        add("error", file, where + ": missing image GUID " + f.string);
                     if (type == "SpawnPrefab" &&
                         (!types.contains(f.string) || types[f.string] != AssetType::Prefab))
                         add("error", file, where + ": missing Prefab GUID " + f.string);
@@ -495,5 +499,7 @@ TeamWorkspace::Report TeamWorkspace::ValidateProject(const std::string& rootText
         }
         references(value, file, "");
     }
+    for (const auto& problem : Localization::Validate(resources / "Localization"))
+        add("error", resources / "Localization", problem);
     return report;
 }

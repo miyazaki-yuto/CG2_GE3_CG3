@@ -20,7 +20,7 @@
 | 分類 | 状態 | 現在の内容 | 資料 |
 | --- | --- | --- | --- |
 | DirectX 12描画基盤 | ✅ | SwapChain、Depth、Fence、動的／静的GPU Buffer、低遅延の待機 | [RenderFeatures](Source/Rendering/RenderFeatures.md) |
-| 3D描画 | ✅ | OBJ／glTF／FBX、材質、PBR、Normal Map、視錐台カリング | [FbxImport](Source/Editor/FbxImport.md)、[MaterialAssets](Source/Editor/MaterialAssets.md) |
+| 3D描画 | ✅ | OBJ／glTF／FBX、材質、PBR、Normal Map、視錐台カリング、LOD、自動インスタンシング | [FbxImport](Source/Editor/FbxImport.md)、[MaterialAssets](Source/Editor/MaterialAssets.md) |
 | 2D描画 | ⚠️ | Sprite、Color、UV Transform。コマ送りとタイルマップはなし | |
 | GameObject／Component／Scene | ✅ | ID、親子階層、Lifecycle、JSON保存、シーン遷移 | [GameComposition](Source/Editor/GameComposition.md)、[SceneTransitions](Source/Editor/SceneTransitions.md) |
 | Lighting／影 | ✅ | Directional／Point／Spot、CSM、Point／Spot Shadow、IBL | [RenderFeatures](Source/Rendering/RenderFeatures.md) |
@@ -32,16 +32,16 @@
 | Physics | ⚠️ | Collider、Rigidbody、Raycast、カプセル移動、地形判定。ジョイントはなし | [CharacterCollision](Source/Components/CharacterCollision.md)、[VisualScriptInputPhysics](Source/Scripting/VisualScriptInputPhysics.md) |
 | Animation | ✅ | Bone、Skinning、クリップ、クロスフェード、速度ブレンド | [AnimationBlending](Source/Components/AnimationBlending.md) |
 | Particle | ✅ | Particle Emitter（1万個まで） | |
-| ゲームUI | ⚠️ | Text、Button、Gauge、Panel、アンカー、UI編集画面。スクロールとパッド操作はなし | [UIEditor](Source/Editor/UIEditor.md)、[VisualScriptGameUI](Source/Scripting/VisualScriptGameUI.md) |
-| Input | ⚠️ | キーボード、マウス、アクション割り当て。XInputは1台のみ | [VisualScriptInputPhysics](Source/Scripting/VisualScriptInputPhysics.md) |
-| Audio | ⚠️ | WAV再生と音量制御。圧縮形式と3D音響はなし | [VisualScriptPresentation](Source/Scripting/VisualScriptPresentation.md) |
-| セーブ | ⚠️ | 共有変数の保存とロード | [VisualScriptGameUI](Source/Scripting/VisualScriptGameUI.md) |
+| ゲームUI | ✅ | Text、Button、Gauge、Panel、ScrollView、Image、9スライス、角丸、ボタンの状態表示、円形ゲージ、文字揃えとリッチテキスト、アンカー、UI編集画面、パッド／キーボード操作、多言語表示 | [UIEditor](Source/Editor/UIEditor.md)、[VisualScriptGameUI](Source/Scripting/VisualScriptGameUI.md) |
+| Input | ✅ | キーボード、マウス、アクション割り当て、XInput 4台（プレイヤーごと） | [VisualScriptInputPhysics](Source/Scripting/VisualScriptInputPhysics.md) |
+| Audio | ✅ | WAV／OGG再生、大きいOGGのストリーミング、BGM・効果音・ボイス別の音量、3D音響 | [VisualScriptPresentation](Source/Scripting/VisualScriptPresentation.md) |
+| セーブ | ✅ | 共有変数と指定オブジェクトの状態、スロット管理、セーブした場面への移動 | [VisualScriptGameUI](Source/Scripting/VisualScriptGameUI.md) |
 | Asset管理 | ✅ | GUID、`.meta`、アセットブラウザー、取り込み | [AssetBrowser](Source/Editor/AssetBrowser.md) |
 | Prefab | ⚠️ | 保存、生成、Override、適用、復帰。入れ子とVariantはなし | [PrefabEditing](Source/Editor/PrefabEditing.md) |
 | ImGui Editor | ✅ | Docking、Undo／Redo、コマンドパレット、キー設定、DPI追従 | [Tools/Team/README](Tools/Team/README.md) |
 | Scene View Gizmo | ✅ | 移動、回転、拡縮、Light／Camera表示 | |
 | 共同制作 | ✅ | 外部変更の検出、競合比較、一括検証、設定ガイド | [Coauthoring](Source/Editor/Coauthoring.md)、[Tools/Team/README](Tools/Team/README.md) |
-| ゲームの配布 | ❌ | Release版のビルドのみ。書き出しや全画面の仕組みはなし | |
+| ゲームの配布 | ✅ | `BuildGame.ps1` での書き出し、パック化、シェーダー事前変換、全画面、画面設定 | [Tools/Team/README](Tools/Team/README.md) |
 
 ## 1. 現在のエンジン概要
 
@@ -1008,18 +1008,13 @@ Unityのようなプロパティ単位のOverrideやNested Prefabはまだ実装
 - 経路探索（NavMesh）
 - タイムライン、カットシーン、動画再生
 - ジョイント、ラグドール、異なる骨格へのリターゲット、Morph Target
-- WAV以外の音声形式、3D音響、Audio Mixer
-- ローカライズ
+- MP3など、WAVとOGG以外の音声形式。音声エフェクト（リバーブなど）
 - ネットワーク、マルチプレイ
-- UIのスクロール、ゲームパッドでのUI操作
-- 複数のゲームパッド
+- UIの自動レイアウト、スティックによるUI操作
 
 ### 配布
 
-- ゲームの書き出し工程、インストーラー
-- 素材のパック化
-- 全画面表示、解像度の設定
-- ゲームごとのウィンドウ名、アイコン、セーブ先の設定
+- インストーラー
 
 ### 描画
 
@@ -1027,7 +1022,7 @@ Unityのようなプロパティ単位のOverrideやNested Prefabはまだ実装
 - Screen Space Reflection
 - Color Grading LUT
 - Motion Vectorを使うTAA、GTAO／HBAO
-- LOD、モデルの自動インスタンシング
+- 影のインスタンシング、オクルージョンカリング
 
 ### Editor／チーム
 
@@ -1043,19 +1038,20 @@ Unityのようなプロパティ単位のOverrideやNested Prefabはまだ実装
 
 | 項目 | 上限 |
 | --- | --- |
-| テクスチャ | 128枚（色用とNormal Map用は別枠） |
-| フレームごとの動的バッファ | 16MB（超えると例外） |
+| テクスチャ | 4096枚（色用とNormal Map用は別枠。解放の仕組みはなし） |
+| フレームごとの動的バッファ | 16MB単位で自動追加 |
 | ライト | Directional 8、Point 64、Spot 32 |
 | パーティクル | 10000個 |
 | Sprite | 1フレーム8192個 |
 | ボーン | 1モデル128本、1頂点4ウェイト |
-| ゲームUIの文字 | 1023種類 |
+| ゲームUIの文字 | 1024×1024のアトラス32ページ分（必要な文字だけ生成） |
+| プレイヤー | 4人（パッドは1人1台。キーボードとマウスはプレイヤー1） |
 | Visual Script | 1イベント1000ノード、1グラフ4096ノード |
 | イベント | 待機128件、1フレーム128件、連鎖32段 |
 
 - Windows x64とDirectX 12のみで動作します。
 - 1つのオブジェクトで使うColliderは1つです。
-- シーンの読み込みは同期処理です。
+- シーンの読み込みの最後（モデルの構築とシーンの生成）は同期処理です。トランジションがない切り替えは全体が同期です。
 
 ## 24. 確認方法
 

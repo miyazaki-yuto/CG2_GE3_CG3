@@ -1,4 +1,4 @@
-#include "InputManager.h"
+﻿#include "InputManager.h"
 
 #include <algorithm>
 #include <cassert>
@@ -18,6 +18,23 @@ namespace {
 void ThrowIfFailed(HRESULT result, const char* message) {
     if (FAILED(result)) {
         throw std::runtime_error(message);
+    }
+}
+
+// Menus work with arrows, Enter and the pad out of the box. The stick is left out because a
+// menu shown during play would otherwise also react to movement.
+void AddMissingUIActions(InputManager::ActionBindings& actions) {
+    using S = InputActionSource;
+    if (!actions.contains("UINavigateX")) {
+        actions["UINavigateX"] = {{S::Key, VK_RIGHT, 1}, {S::Key, VK_LEFT, -1},
+                                  {S::GamepadButton, XINPUT_GAMEPAD_DPAD_RIGHT, 1}, {S::GamepadButton, XINPUT_GAMEPAD_DPAD_LEFT, -1}};
+    }
+    if (!actions.contains("UINavigateY")) {
+        actions["UINavigateY"] = {{S::Key, VK_UP, 1}, {S::Key, VK_DOWN, -1},
+                                  {S::GamepadButton, XINPUT_GAMEPAD_DPAD_UP, 1}, {S::GamepadButton, XINPUT_GAMEPAD_DPAD_DOWN, -1}};
+    }
+    if (!actions.contains("UISubmit")) {
+        actions["UISubmit"] = {{S::Key, VK_RETURN, 1}, {S::GamepadButton, XINPUT_GAMEPAD_A, 1}};
     }
 }
 
@@ -113,6 +130,11 @@ void InputManager::Initialize(HWND hWnd) {
     isGamepadConnected_ =
         XInputGetState(0, &currentGamepad_) == ERROR_SUCCESS;
     previousGamepad_ = currentGamepad_;
+    for (DWORD slot = 1; slot < kMaximumPlayers; ++slot) {
+        auto& other = others_[slot - 1];
+        other.connected = XInputGetState(slot, &other.current) == ERROR_SUCCESS;
+        other.previous = other.current;
+    }
     if (std::filesystem::exists("Resources/InputActions.cfg")) {
         LoadActionBindings("Resources/InputActions.cfg", actionError_);
     }
@@ -143,6 +165,7 @@ void InputManager::Update() {
     currentGamepad_ = {};
     isGamepadConnected_ =
         XInputGetState(0, &currentGamepad_) == ERROR_SUCCESS;
+    PollOtherPads();
     UpdateActions();
     UpdatePointerCapture();
 }
@@ -207,61 +230,68 @@ POINT InputManager::GetMouseDelta() const {
     return { currentMouse_.lX, currentMouse_.lY };
 }
 
-bool InputManager::IsGamepadButtonPressed(WORD button) const {
-    return isGamepadConnected_ &&
-        (currentGamepad_.Gamepad.wButtons & button) != 0;
+const XINPUT_STATE* InputManager::PadState(int player, bool previous) const {
+    if (player == 0) {
+        return !isGamepadConnected_ ? nullptr : previous ? &previousGamepad_ : &currentGamepad_;
+    }
+    if (player < 0 || player >= kMaximumPlayers) {
+        return nullptr;
+    }
+    const auto& other = others_[static_cast<size_t>(player) - 1];
+    return !other.connected ? nullptr : previous ? &other.previous : &other.current;
 }
 
-bool InputManager::IsGamepadButtonTriggered(WORD button) const {
-    return isGamepadConnected_ &&
-        (currentGamepad_.Gamepad.wButtons & button) != 0 &&
-        (previousGamepad_.Gamepad.wButtons & button) == 0;
+bool InputManager::IsGamepadConnected(int player) const {
+    return PadState(player) != nullptr;
 }
 
-bool InputManager::IsGamepadButtonReleased(WORD button) const {
-    return isGamepadConnected_ &&
-        (currentGamepad_.Gamepad.wButtons & button) == 0 &&
-        (previousGamepad_.Gamepad.wButtons & button) != 0;
+bool InputManager::IsGamepadButtonPressed(WORD button, int player) const {
+    const auto* pad = PadState(player);
+    return pad != nullptr && (pad->Gamepad.wButtons & button) != 0;
 }
 
-GamepadStick InputManager::GetLeftStick() const {
-    if (!isGamepadConnected_) {
+bool InputManager::IsGamepadButtonTriggered(WORD button, int player) const {
+    const auto* pad = PadState(player);
+    return pad != nullptr && (pad->Gamepad.wButtons & button) != 0 &&
+        (PadState(player, true)->Gamepad.wButtons & button) == 0;
+}
+
+bool InputManager::IsGamepadButtonReleased(WORD button, int player) const {
+    const auto* pad = PadState(player);
+    return pad != nullptr && (pad->Gamepad.wButtons & button) == 0 &&
+        (PadState(player, true)->Gamepad.wButtons & button) != 0;
+}
+
+GamepadStick InputManager::GetLeftStick(int player) const {
+    const auto* pad = PadState(player);
+    if (pad == nullptr) {
         return {};
     }
     return {
-        NormalizeThumbStick(
-            currentGamepad_.Gamepad.sThumbLX,
-            XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE),
-        NormalizeThumbStick(
-            currentGamepad_.Gamepad.sThumbLY,
-            XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)
+        NormalizeThumbStick(pad->Gamepad.sThumbLX, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE),
+        NormalizeThumbStick(pad->Gamepad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)
     };
 }
 
-GamepadStick InputManager::GetRightStick() const {
-    if (!isGamepadConnected_) {
+GamepadStick InputManager::GetRightStick(int player) const {
+    const auto* pad = PadState(player);
+    if (pad == nullptr) {
         return {};
     }
     return {
-        NormalizeThumbStick(
-            currentGamepad_.Gamepad.sThumbRX,
-            XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE),
-        NormalizeThumbStick(
-            currentGamepad_.Gamepad.sThumbRY,
-            XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE)
+        NormalizeThumbStick(pad->Gamepad.sThumbRX, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE),
+        NormalizeThumbStick(pad->Gamepad.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE)
     };
 }
 
-float InputManager::GetLeftTrigger() const {
-    return isGamepadConnected_
-        ? NormalizeTrigger(currentGamepad_.Gamepad.bLeftTrigger)
-        : 0.0f;
+float InputManager::GetLeftTrigger(int player) const {
+    const auto* pad = PadState(player);
+    return pad != nullptr ? NormalizeTrigger(pad->Gamepad.bLeftTrigger) : 0.0f;
 }
 
-float InputManager::GetRightTrigger() const {
-    return isGamepadConnected_
-        ? NormalizeTrigger(currentGamepad_.Gamepad.bRightTrigger)
-        : 0.0f;
+float InputManager::GetRightTrigger(int player) const {
+    const auto* pad = PadState(player);
+    return pad != nullptr ? NormalizeTrigger(pad->Gamepad.bRightTrigger) : 0.0f;
 }
 
 bool InputManager::IsDirectInputStateDown(BYTE state) {
@@ -351,6 +381,7 @@ void InputManager::ResetActionBindings() {
         {"Dash",{{S::Key,'Q',1},{S::GamepadButton,XINPUT_GAMEPAD_B,1}}},
         {"Fire", {{S::MouseButton, 0, 1}, {S::RightTrigger, 0, 1}}}
     };
+    AddMissingUIActions(actions_);
     UpdateActions(true);
 }
 
@@ -409,61 +440,119 @@ bool InputManager::LoadActionBindings(const std::string& path, std::string& erro
     if (!in.eof()) { error = "入力設定の末尾に不正なデータがあります。"; return false; }
     if(!loaded.contains("Sprint"))loaded["Sprint"]={{ActionSource::Key,VK_SHIFT,1},{ActionSource::GamepadButton,XINPUT_GAMEPAD_LEFT_THUMB,1}};
     if(!loaded.contains("Dash"))loaded["Dash"]={{ActionSource::Key,'Q',1},{ActionSource::GamepadButton,XINPUT_GAMEPAD_B,1}};
+    AddMissingUIActions(loaded);
     return SetActionBindings(loaded, error);
 }
 
-float InputManager::ReadActionBinding(const ActionBinding& item, bool previous) const {
+float InputManager::ReadActionBinding(const ActionBinding& item, bool previous, int player) const {
+    const auto* padState = PadState(player, previous);
+    switch (item.source) {
+    case ActionSource::GamepadButton: return padState && (padState->Gamepad.wButtons & item.code) ? 1.f : 0.f;
+    case ActionSource::LeftStickX: return padState ? NormalizeThumbStick(padState->Gamepad.sThumbLX, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE) : 0.f;
+    case ActionSource::LeftStickY: return padState ? NormalizeThumbStick(padState->Gamepad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE) : 0.f;
+    case ActionSource::RightStickX: return padState ? NormalizeThumbStick(padState->Gamepad.sThumbRX, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE) : 0.f;
+    case ActionSource::RightStickY: return padState ? NormalizeThumbStick(padState->Gamepad.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE) : 0.f;
+    case ActionSource::LeftTrigger: return padState ? NormalizeTrigger(padState->Gamepad.bLeftTrigger) : 0.f;
+    case ActionSource::RightTrigger: return padState ? NormalizeTrigger(padState->Gamepad.bRightTrigger) : 0.f;
+    default: break;
+    }
+    // The keyboard and mouse belong to the first player.
+    if (player != 0) {
+        return 0.f;
+    }
     const auto& keys = previous ? previousKeyboard_ : currentKeyboard_;
     const auto& mouse = previous ? previousMouse_ : currentMouse_;
-    const auto& pad = (previous ? previousGamepad_ : currentGamepad_).Gamepad;
     switch (item.source) {
     case ActionSource::Key: return IsVirtualKeyDown(keys, item.code) ? 1.f : 0.f;
     case ActionSource::MouseButton:
         return item.code >= 0 && item.code < 5 && IsDirectInputStateDown(mouse.rgbButtons[item.code]) ? 1.f : 0.f;
-    case ActionSource::GamepadButton: return isGamepadConnected_ && (pad.wButtons & item.code) ? 1.f : 0.f;
-    case ActionSource::LeftStickX: return isGamepadConnected_ ? NormalizeThumbStick(pad.sThumbLX, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE) : 0.f;
-    case ActionSource::LeftStickY: return isGamepadConnected_ ? NormalizeThumbStick(pad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE) : 0.f;
-    case ActionSource::RightStickX: return isGamepadConnected_ ? NormalizeThumbStick(pad.sThumbRX, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE) : 0.f;
-    case ActionSource::RightStickY: return isGamepadConnected_ ? NormalizeThumbStick(pad.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE) : 0.f;
-    case ActionSource::LeftTrigger: return isGamepadConnected_ ? NormalizeTrigger(pad.bLeftTrigger) : 0.f;
-    case ActionSource::RightTrigger: return isGamepadConnected_ ? NormalizeTrigger(pad.bRightTrigger) : 0.f;
     case ActionSource::MouseDeltaX: return static_cast<float>(mouse.lX);
     case ActionSource::MouseDeltaY: return static_cast<float>(mouse.lY);
     case ActionSource::MouseWheel: return static_cast<float>(mouse.lZ) / WHEEL_DELTA;
+    default: break;
     }
     return 0.f;
 }
-std::pair<float, float> InputManager::EvaluateBindings(const std::vector<ActionBinding>& bindings) const {
+std::pair<float, float> InputManager::EvaluateBindings(const std::vector<ActionBinding>& bindings, int player) const {
     float current = 0, previous = 0;
     for (const auto& binding : bindings) {
-        current += ReadActionBinding(binding) * binding.scale;
-        previous += ReadActionBinding(binding, true) * binding.scale;
+        current += ReadActionBinding(binding, false, player) * binding.scale;
+        previous += ReadActionBinding(binding, true, player) * binding.scale;
     }
     return {std::clamp(current, -1.f, 1.f), std::clamp(previous, -1.f, 1.f)};
 }
 
 void InputManager::UpdateActions(bool initialize) {
-    if (initialize) { actionStates_.clear(); }
-    for (const auto& [name, bindings] : actions_) {
-        auto& state = actionStates_[name];
-        state.previous = state.current;
-        float value = 0.0f;
-        for (const auto& item : bindings) { value += ReadActionBinding(item) * item.scale; }
-        state.current = std::clamp(value, -1.0f, 1.0f);
-        if (initialize) { state.previous = state.current; }
+    const auto update = [&](std::map<std::string, ActionState>& states, int player) {
+        if (initialize) { states.clear(); }
+        for (const auto& [name, bindings] : actions_) {
+            auto& state = states[name];
+            state.previous = state.current;
+            float value = 0.0f;
+            for (const auto& item : bindings) { value += ReadActionBinding(item, false, player) * item.scale; }
+            state.current = std::clamp(value, -1.0f, 1.0f);
+            if (initialize) { state.previous = state.current; }
+        }
+    };
+    update(actionStates_, 0);
+    for (int player = 1; player < kMaximumPlayers; ++player) {
+        auto& other = others_[static_cast<size_t>(player) - 1];
+        // Stay empty until a pad appears, so most games never pay for extra players.
+        if (other.connected || !other.actions.empty()) {
+            update(other.actions, player);
+        }
     }
 }
-float InputManager::GetActionValue(const std::string& name) const {
-    const auto it = actionStates_.find(name); return it != actionStates_.end() ? it->second.current : 0.0f;
+const std::map<std::string, InputManager::ActionState>* InputManager::ActionStates(int player) const {
+    if (player == 0) { return &actionStates_; }
+    return player > 0 && player < kMaximumPlayers ? &others_[static_cast<size_t>(player) - 1].actions : nullptr;
 }
-bool InputManager::IsActionPressed(const std::string& name) const { return std::abs(GetActionValue(name)) > 0.5f; }
-bool InputManager::IsActionTriggered(const std::string& name) const {
-    const auto it = actionStates_.find(name);
-    return it != actionStates_.end() && std::abs(it->second.current) > 0.5f && std::abs(it->second.previous) <= 0.5f;
+float InputManager::GetActionValue(const std::string& name, int player) const {
+    const auto* states = ActionStates(player);
+    if (states == nullptr) { return 0.0f; }
+    const auto it = states->find(name); return it != states->end() ? it->second.current : 0.0f;
 }
-bool InputManager::IsActionReleased(const std::string& name) const {
-    const auto it = actionStates_.find(name);
-    return it != actionStates_.end() && std::abs(it->second.current) <= 0.5f && std::abs(it->second.previous) > 0.5f;
+bool InputManager::IsActionPressed(const std::string& name, int player) const { return std::abs(GetActionValue(name, player)) > 0.5f; }
+bool InputManager::IsActionTriggered(const std::string& name, int player) const {
+    const auto* states = ActionStates(player);
+    if (states == nullptr) { return false; }
+    const auto it = states->find(name);
+    return it != states->end() && std::abs(it->second.current) > 0.5f && std::abs(it->second.previous) <= 0.5f;
+}
+bool InputManager::IsActionReleased(const std::string& name, int player) const {
+    const auto* states = ActionStates(player);
+    if (states == nullptr) { return false; }
+    const auto it = states->find(name);
+    return it != states->end() && std::abs(it->second.current) <= 0.5f && std::abs(it->second.previous) > 0.5f;
+}
+
+#ifdef _DEBUG
+void InputManager::SetPadForTest(int player, const XINPUT_STATE& state, bool connected) {
+    if (player == 0) {
+        previousGamepad_ = currentGamepad_;
+        currentGamepad_ = state;
+        isGamepadConnected_ = connected;
+    } else {
+        auto& other = others_.at(static_cast<size_t>(player) - 1);
+        other.previous = other.current;
+        other.current = state;
+        other.connected = connected;
+    }
+    UpdateActions();
+}
+#endif
+
+void InputManager::PollOtherPads() {
+    const bool pollEmptySlots = ++padPollFrame_ % 60 == 0;
+    for (DWORD slot = 1; slot < kMaximumPlayers; ++slot) {
+        auto& other = others_[slot - 1];
+        other.previous = other.current;
+        if (other.connected || pollEmptySlots) {
+            XINPUT_STATE state{};
+            other.connected = XInputGetState(slot, &state) == ERROR_SUCCESS;
+            other.current = other.connected ? state : XINPUT_STATE{};
+        }
+    }
 }
 
 InputManager::FrameState InputManager::CaptureFrameState() const {
@@ -473,6 +562,11 @@ InputManager::FrameState InputManager::CaptureFrameState() const {
     state.mousePosition = currentMousePosition_; state.gamepad = currentGamepad_;
     state.previousGamepad = previousGamepad_; state.connected = isGamepadConnected_;
     for (const auto& [name, action] : actionStates_) { state.actions[name] = {action.current, action.previous}; }
+    for (size_t i = 0; i < others_.size(); ++i) {
+        auto& saved = state.others[i];
+        saved.gamepad = others_[i].current; saved.previousGamepad = others_[i].previous; saved.connected = others_[i].connected;
+        for (const auto& [name, action] : others_[i].actions) { saved.actions[name] = {action.current, action.previous}; }
+    }
     return state;
 }
 void InputManager::RestoreFrameState(const FrameState& state) {
@@ -482,4 +576,10 @@ void InputManager::RestoreFrameState(const FrameState& state) {
     previousGamepad_ = state.previousGamepad; isGamepadConnected_ = state.connected;
     actionStates_.clear();
     for (const auto& [name, action] : state.actions) { actionStates_[name] = {action.first, action.second}; }
+    for (size_t i = 0; i < others_.size(); ++i) {
+        const auto& saved = state.others[i];
+        others_[i].current = saved.gamepad; others_[i].previous = saved.previousGamepad; others_[i].connected = saved.connected;
+        others_[i].actions.clear();
+        for (const auto& [name, action] : saved.actions) { others_[i].actions[name] = {action.first, action.second}; }
+    }
 }

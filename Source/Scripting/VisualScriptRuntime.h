@@ -119,6 +119,7 @@ public:
     const PinValues& GetPinValues() const { return pinValues_; }
     const PinSnapshot* FindPinSnapshot(int nodeId, PinDirection direction, int pinIndex, const std::string& graphId = "main", uint64_t callId = 0) const;
     std::map<std::string, DebugValue> GetRuntimeVariables(const GameObject* owner) const;
+    void RestoreVariable(const std::string& name, const DebugValue& saved);
 
     enum class ErrorPhase { Event, DelayResume, TimerResume, TimerUpdate };
     struct RuntimeError {

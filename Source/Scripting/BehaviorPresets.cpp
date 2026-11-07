@@ -129,7 +129,7 @@ bool AddPreset(VisualScriptGraph &document, int preset, int &call, std::string &
                 wire(branch, 0, action, 0);
                 if (i == 0) {
                     g.FindNode(action)->boolValue = false;
-                    param("sound", "効果音WAV", K::Asset, String("Resources/Audio/attack.wav"), 0,
+                    param("sound", "効果音（WAV／OGG）", K::Asset, String("Resources/Audio/attack.wav"), 0,
                           1, "", "audio")
                         .bindings = {{action, "WaveFile"}};
                     d.parameters.back().visibleWhen = flags[i];

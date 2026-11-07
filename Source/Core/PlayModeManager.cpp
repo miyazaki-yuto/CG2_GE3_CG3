@@ -6,7 +6,13 @@
 #include "AudioManager.h"
 #include "VisualScriptComponent.h"
 #include "SceneNavigator.h"
+#include "AssetManager.h"
+#include "ScenePreloader.h"
+#include "TextureManager.h"
+#include "VisualScriptAuthoring.h"
+#include "GameSave.h"
 
+#include <unordered_map>
 #include <utility>
 
 namespace {
@@ -18,6 +24,35 @@ void CaptureBreakpoints(const Scene& scene,const std::shared_ptr<SceneNavigation
 }
 PlayModeManager::~PlayModeManager() = default;
 
+void PlayModeManager::BeginPreload(const std::string& path, const std::string& guid,
+                                   GameSession& session) {
+    if (assetManager_ == nullptr || graphics_ == nullptr) {
+        return;
+    }
+    std::string text;
+    const auto navigation = session.GetSceneNavigation();
+    if (navigation != nullptr && navigation->snapshots.contains(guid)) {
+        text = navigation->snapshots.at(guid);
+    } else {
+        std::string ignored;
+        if (!VisualScriptAuthoring::ReadText(path, text, ignored)) {
+            return; // The normal load reports the problem.
+        }
+    }
+    std::unordered_map<AssetGuid, AssetInfo> assets;
+    for (int type = static_cast<int>(AssetType::Model);
+         type <= static_cast<int>(AssetType::TuningPreset); ++type) {
+        for (auto& asset : assetManager_->GetAssets(static_cast<AssetType>(type))) {
+            assets.emplace(asset.guid, std::move(asset));
+        }
+    }
+    if (!preloader_) {
+        preloader_ = std::make_shared<ScenePreloader>();
+    }
+    preloader_->Start(std::move(text), std::move(assets), graphics_->GetTextureManager());
+    session.loadingProgress = 0;
+}
+
 void PlayModeManager::Initialize(
     AssetManager* assetManager,
     Graphics* graphics,
@@ -25,6 +60,7 @@ void PlayModeManager::Initialize(
     int defaultTextureHandle,
     std::string defaultTextureGuid) {
     graphics_ = graphics;
+    assetManager_ = assetManager;
     sceneSerializer_.Initialize(
         assetManager,
         graphics,
@@ -73,6 +109,13 @@ bool PlayModeManager::StartPlay(
     newPlayScene->SetMediaServices(editScene.GetAudioManager(), editScene.GetShaderManager());
     newPlayScene->SetGameSession(std::make_shared<GameSession>(*editScene.GetGameSession()));
     newPlayScene->GetGameSession()->SetSceneNavigation(std::move(frozen));
+    // Pressing Play picks up translations edited since the last run.
+    {
+        std::string localizationError;
+        if (!newPlayScene->GetGameSession()->GetLocalization().LoadDirectory("Resources/Localization", localizationError)) {
+            newPlayScene->GetGameSession()->lastError = localizationError;
+        }
+    }
     newPlayScene->GetGameSession()->ClearSceneRequest();
     newPlayScene->GetGameSession()->Transition().Reset();
     transitionPath_.clear();
@@ -99,7 +142,13 @@ bool PlayModeManager::ApplyPendingSceneChange(std::string& resultMessage, float 
             transition.Reveal();
             return false;
         }
+        if (preloader_ && preloader_->Active()) {
+            session->loadingProgress = preloader_->Progress();
+        }
         if (!transition.ReadyToLoad())
+            return false;
+        // The cover is fully up. Keep drawing it until the files are ready.
+        if (preloader_ && preloader_->Active() && !preloader_->Finished())
             return false;
         path = transitionPath_;
         guid = transitionGuid_;
@@ -127,6 +176,7 @@ bool PlayModeManager::ApplyPendingSceneChange(std::string& resultMessage, float 
         if (settings.kind != SceneTransitionSettings::Kind::None) {
             transitionPath_ = path;
             transitionGuid_ = guid;
+            BeginPreload(path, guid, *session);
             transition.Begin(settings);
             transition.Advance(unscaledDelta);
             if (transition.ReadyToReveal() || (transition.Initializing() && session->IsPaused())) {
@@ -136,6 +186,10 @@ bool PlayModeManager::ApplyPendingSceneChange(std::string& resultMessage, float 
             return false;
         }
     }
+    if (preloader_) {
+        preloader_->Reset();
+    }
+    session->loadingProgress = -1;
     if (graphics_)
         graphics_->FlushGpu();
     transitionPath_.clear();
@@ -163,14 +217,22 @@ bool PlayModeManager::ApplyPendingSceneChange(std::string& resultMessage, float 
     }
     next->SetPrefabManager(playScene_->GetPrefabManager());
     next->SetMediaServices(playScene_->GetAudioManager(),playScene_->GetShaderManager());
+    GameSave::RememberScene(*playScene_);
     next->SetGameSession(session); next->SetRuntimeUpdateEnabled(true);
     playScene_ = std::move(next);
+    if (graphics_ != nullptr && graphics_->GetTextureManager() != nullptr) {
+        graphics_->GetTextureManager()->ClearPreparedTextures();
+    }
     if (navigation != nullptr) { navigation->currentGuid = guid; }
     if (session->IsPaused())
         transition.Reveal();
     else
         transition.Prepare();
     session->lastError.clear();
+    {
+        std::string restoreError;
+        if (!GameSave::RestoreScene(*playScene_, restoreError)) { session->lastError = restoreError; }
+    }
     resultMessage = "Scene changed: " + path;
     return true;
 }

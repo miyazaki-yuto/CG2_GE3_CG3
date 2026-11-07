@@ -1,6 +1,7 @@
 #include "GameSession.h"
 #include "SceneNavigator.h"
 #include <Windows.h>
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -82,6 +83,30 @@ bool GameSession::Save(const std::string& slot, std::string& error) const {
 bool GameSession::Load(const std::string& slot, std::string& error) {
     if (!ValidSlot(slot)) { error = "セーブSlot名が不正です。"; return false; }
     return LoadFile(saveDirectory_/(slot+".sav"),error);
+}
+bool GameSession::HasSave(const std::string& slot) const {
+    std::error_code ec;
+    return ValidSlot(slot) && std::filesystem::is_regular_file(saveDirectory_/(slot+".sav"),ec);
+}
+bool GameSession::DeleteSave(const std::string& slot, std::string& error) {
+    if (!ValidSlot(slot)) { error = "セーブSlot名が不正です。"; return false; }
+    std::error_code ec;
+    std::filesystem::remove(saveDirectory_/(slot+".sav"),ec);
+    if (ec) { error = "セーブを削除できません: " + slot; return false; }
+    std::filesystem::remove(SceneStateFile(slot),ec);
+    if (ec) { error = "セーブを削除できません: " + slot; return false; }
+    error.clear(); return true;
+}
+std::vector<GameSession::SaveSlot> GameSession::ListSaves() const {
+    std::vector<SaveSlot> slots;
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it(saveDirectory_,ec),end; it != end && !ec; it.increment(ec)) {
+        if (it->path().extension() != ".sav" || !it->is_regular_file(ec)) { continue; }
+        const auto name = it->path().stem().u8string();
+        slots.push_back({std::string(reinterpret_cast<const char*>(name.data()),name.size()),it->last_write_time(ec)});
+    }
+    std::sort(slots.begin(),slots.end(),[](const SaveSlot& a,const SaveSlot& b) { return a.savedAt > b.savedAt; });
+    return slots;
 }
 bool GameSession::RequestScene(const std::string& path, std::string& error) {
     if (transition_.Active() && !transition_.Initializing()) {

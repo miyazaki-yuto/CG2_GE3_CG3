@@ -30,6 +30,43 @@ void Editor::DrawModelRendererInspector(ModelRendererComponent& modelRenderer) {
             "視錐台カリング###FrustumCulling", &frustumCulling)) {
         modelRenderer.SetFrustumCullingEnabled(frustumCulling);
     }
+    if (assetManager_ != nullptr && ImGui::TreeNode("LOD（遠くで軽いモデルに切り替え）###ModelLods")) {
+        auto levels = modelRenderer.GetLodLevels();
+        bool changed = false;
+        int removed = -1;
+        for (size_t i = 0; i < levels.size(); ++i) {
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::TextWrapped("%s", assetManager_->GetAssetPath(levels[i].modelGuid).c_str());
+            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+            if (ImGui::DragFloat("距離###LodDistance", &levels[i].distance, 0.5f, 0.0f, 100000.0f, "%.1f"))
+                changed = true;
+            ImGui::SameLine();
+            if (ImGui::SmallButton("削除###RemoveLod"))
+                removed = static_cast<int>(i);
+            ImGui::PopID();
+        }
+        if (removed >= 0) {
+            levels.erase(levels.begin() + removed);
+            changed = true;
+        }
+        if (ImGui::BeginCombo("モデルを追加###AddLod", "選択してください")) {
+            for (const auto& asset : assetManager_->GetAssets(AssetType::Model)) {
+                if (asset.guid != modelRenderer.GetModelGuid() &&
+                    ImGui::Selectable(asset.filePath.c_str())) {
+                    if (auto model = assetManager_->LoadModel(asset.guid)) {
+                        const float next = levels.empty() ? 20.0f : levels.back().distance * 2.0f;
+                        levels.push_back({asset.guid, std::move(model), next});
+                        changed = true;
+                    }
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::TextDisabled("カメラからの距離がこの値を超えると切り替えます。アニメーション中は元のモデルを使います。");
+        if (changed)
+            modelRenderer.SetLodLevels(std::move(levels));
+        ImGui::TreePop();
+    }
     if (Model* model = modelRenderer.GetModel()) {
         const std::string modelPath = assetManager_ != nullptr
             ? assetManager_->GetAssetPath(modelRenderer.GetModelGuid())

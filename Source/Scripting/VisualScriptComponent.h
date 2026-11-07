@@ -49,6 +49,7 @@ public:
         runtime_.StopAudio();
     }
     void ReceiveButtonClick(const std::string& name);
+    void ReceiveUIHover(bool entered);
     void ReceiveAnimationFinished(const std::string& clip, uint64_t requestId = 0,
                                   bool transition = false);
     bool ReceiveTypedEvent(const std::string&,const Coauthor::Values&,GameObject*,std::string&,int chainDepth=1);
@@ -121,6 +122,8 @@ public:
         return runtime_.FindPinSnapshot(nodeId, direction, pinIndex,graphId,callId);
     }
     std::map<std::string, VisualScriptRuntime::DebugValue> GetRuntimeVariables() const { return runtime_.GetRuntimeVariables(GetOwner()); }
+    // Before Start the values wait, because Start resets every variable to its initial value.
+    void RestoreSavedVariables(const std::map<std::string, VisualScriptRuntime::DebugValue>& values);
 
     const VisualScriptRuntime::RuntimeError* GetLastRuntimeError() const { return runtime_.GetLastRuntimeError(); }
     const std::deque<VisualScriptRuntime::RuntimeError>& GetRuntimeErrors() const { return runtime_.GetRuntimeErrors(); }
@@ -216,6 +219,8 @@ private:
     std::string customizationJson_;
     std::string savedGraphJson_;
     std::string baselineFileText_;
+    std::map<std::string, VisualScriptRuntime::DebugValue> pendingSavedVariables_;
+    bool startedRuntime_ = false;
     bool baselineFileKnown_ = false;
     bool baselineFileExists_ = false;
     bool CanEditGraph();

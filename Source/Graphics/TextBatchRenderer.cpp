@@ -34,11 +34,15 @@ bool TextBatchRenderer::Initialize(DirectXCommon* graphics, std::string& error) 
     sampler.MaxAnisotropy = 1;
     sampler.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
     sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    // Pictures marked as dot art read through this one, so they stay sharp when enlarged.
+    D3D12_STATIC_SAMPLER_DESC samplers[2] = {sampler, sampler};
+    samplers[1].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
+    samplers[1].ShaderRegister = 1;
     D3D12_ROOT_SIGNATURE_DESC rootDesc{};
     rootDesc.NumParameters = 2;
     rootDesc.pParameters = parameters;
-    rootDesc.NumStaticSamplers = 1;
-    rootDesc.pStaticSamplers = &sampler;
+    rootDesc.NumStaticSamplers = 2;
+    rootDesc.pStaticSamplers = samplers;
     rootDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
     Microsoft::WRL::ComPtr<ID3DBlob> rootBlob, problem, vertex, pixel;
     if (FAILED(D3D12SerializeRootSignature(&rootDesc, D3D_ROOT_SIGNATURE_VERSION_1, &rootBlob,

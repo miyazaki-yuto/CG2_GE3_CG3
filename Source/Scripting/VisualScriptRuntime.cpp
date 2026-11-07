@@ -6,6 +6,8 @@
 #include "Source/Rendering/PostEffectPlayer.h"
 #include "MaterialAPI.h"
 #include "VisualScriptRuntime.h"
+#include "GameSave.h"
+#include "UITextShaper.h"
 #include "CharacterMotorComponent.h"
 #include "VisualScriptComponent.h"
 #include "PlayerCameraRig.h"
@@ -111,6 +113,15 @@ const VisualScriptRuntime::PinSnapshot* VisualScriptRuntime::FindPinSnapshot(
         if(!latest||address.callId>=latestId){latest=&value;latestId=address.callId;}
     }
     return latest;
+}
+
+void VisualScriptRuntime::RestoreVariable(const std::string& name, const DebugValue& saved) {
+    // A variable removed or retyped since the save keeps its current value.
+    const auto it = variables_.find(name);
+    if (it == variables_.end() || it->second.type != saved.type) { return; }
+    it->second.boolean = saved.boolean;
+    it->second.number = saved.number;
+    it->second.vector = saved.vector;
 }
 
 std::map<std::string, VisualScriptRuntime::DebugValue> VisualScriptRuntime::GetRuntimeVariables(const GameObject* owner) const {
@@ -819,6 +830,77 @@ bool VisualScriptRuntime::ExecuteNodeImpl(
         }
         if(!ok) { return false; }return ExecuteOutput(graph,node.id,0,owner,inputManager,deltaTime,budget,error);
     }
+    case VisualScriptNodeType::SetBusVolume: {
+        AudioManager* manager = owner.GetScene() != nullptr ? owner.GetScene()->GetAudioManager() : nullptr;
+        if (manager == nullptr) { error = "AudioManagerが未設定です。"; return false; }
+        if (node.key < 0 || node.key >= static_cast<int>(AudioManager::kBusCount)) { error = "音声の分類が不正です。"; return false; }
+        Value volume;
+        if (!ReadInput(graph,node,1,MakeFloat(node.floatValue),owner,inputManager,deltaTime,budget,0,volume,error)) { return false; }
+        if (!std::isfinite(volume.number) || volume.number < 0 || volume.number > 1) { error = "音量は0〜1で指定してください。"; return false; }
+        manager->SetBusVolume(static_cast<AudioBus>(node.key), volume.number);
+        return ExecuteOutput(graph,node.id,0,owner,inputManager,deltaTime,budget,error);
+    }
+    case VisualScriptNodeType::SetUIInteractable:
+    case VisualScriptNodeType::SetUIImage:
+    case VisualScriptNodeType::SetUIColor:
+    case VisualScriptNodeType::SnapUIGauge:
+    case VisualScriptNodeType::SetUITextReveal: {
+        Value target;
+        if (!ReadInput(graph,node,1,MakeGameObject(&owner),owner,inputManager,deltaTime,budget,0,target,error)) { return false; }
+        auto* ui = target.gameObject != nullptr ? target.gameObject->GetComponent<UIElementComponent>() : nullptr;
+        if (ui == nullptr) { error = "対象にUI Elementがありません。"; return false; }
+        if (node.type == VisualScriptNodeType::SetUIInteractable) {
+            Value enabled;
+            if (!ReadInput(graph,node,2,MakeBoolean(node.boolValue),owner,inputManager,deltaTime,budget,0,enabled,error)) { return false; }
+            ui->interactable = enabled.boolean;
+        } else if (node.type == VisualScriptNodeType::SetUIImage) {
+            ui->style.image.guid = node.stringValue;
+        } else if (node.type == VisualScriptNodeType::SetUIColor) {
+            Value rgb, alpha;
+            if (!ReadInput(graph,node,2,MakeVector(node.vectorValue),owner,inputManager,deltaTime,budget,0,rgb,error) ||
+                !ReadInput(graph,node,3,MakeFloat(node.floatValue),owner,inputManager,deltaTime,budget,0,alpha,error)) { return false; }
+            if (!std::isfinite(rgb.vector.x) || !std::isfinite(rgb.vector.y) || !std::isfinite(rgb.vector.z) || !std::isfinite(alpha.number)) { error = "UIの色が不正です。"; return false; }
+            ui->color = {rgb.vector.x, rgb.vector.y, rgb.vector.z, alpha.number};
+        } else if (node.type == VisualScriptNodeType::SnapUIGauge) {
+            if (ui->kind != UIElementComponent::Kind::Gauge) { error = "対象はGaugeである必要があります。"; return false; }
+            ui->SnapGauge();
+        } else {
+            Value count;
+            if (!ReadInput(graph,node,2,MakeFloat(node.floatValue),owner,inputManager,deltaTime,budget,0,count,error)) { return false; }
+            if (!std::isfinite(count.number)) { error = "文字数が不正です。"; return false; }
+            ui->visibleCharacters = count.number < 0 ? -1 : static_cast<int>((std::min)(count.number, 100000.0f));
+        }
+        return ExecuteOutput(graph,node.id,0,owner,inputManager,deltaTime,budget,error);
+    }
+    case VisualScriptNodeType::SetLanguage: {
+        auto session = owner.GetScene() != nullptr ? owner.GetScene()->GetGameSession() : nullptr;
+        if (session == nullptr) { error = "GameSessionが未設定です。"; return false; }
+        if (!session->SetLanguage(node.stringValue, error)) { session->lastError = error; return false; }
+        session->displayRequest.language = node.stringValue;
+        return ExecuteOutput(graph,node.id,0,owner,inputManager,deltaTime,budget,error);
+    }
+    case VisualScriptNodeType::DeleteSave: {
+        auto session = owner.GetScene() != nullptr ? owner.GetScene()->GetGameSession() : nullptr;
+        if (session == nullptr) { error = "GameSessionが未設定です。"; return false; }
+        if (!session->DeleteSave(node.stringValue, error)) { session->lastError = error; return false; }
+        return ExecuteOutput(graph,node.id,0,owner,inputManager,deltaTime,budget,error);
+    }
+    case VisualScriptNodeType::SetFullscreen:
+    case VisualScriptNodeType::SetVSync:
+    case VisualScriptNodeType::SetRenderScale: {
+        auto session = owner.GetScene() != nullptr ? owner.GetScene()->GetGameSession() : nullptr;
+        if (session == nullptr) { error = "ゲームセッションがありません。"; return false; }
+        Value value;
+        if (node.type == VisualScriptNodeType::SetRenderScale) {
+            if (!ReadInput(graph,node,1,MakeFloat(node.floatValue),owner,inputManager,deltaTime,budget,0,value,error)) { return false; }
+            if (!std::isfinite(value.number) || value.number < 0.25f || value.number > 1.0f) { error = "描画解像度の倍率は0.25〜1で指定してください。"; return false; }
+            session->displayRequest.renderScale = value.number;
+        } else {
+            if (!ReadInput(graph,node,1,MakeBoolean(node.boolValue),owner,inputManager,deltaTime,budget,0,value,error)) { return false; }
+            (node.type == VisualScriptNodeType::SetFullscreen ? session->displayRequest.fullscreen : session->displayRequest.vsync) = value.boolean;
+        }
+        return ExecuteOutput(graph,node.id,0,owner,inputManager,deltaTime,budget,error);
+    }
     case VisualScriptNodeType::SetUIText:
     case VisualScriptNodeType::SetUIGauge:
     case VisualScriptNodeType::SetUIVisible: {
@@ -874,7 +956,7 @@ bool VisualScriptRuntime::ExecuteNodeImpl(
         if (node.type == VisualScriptNodeType::ChangeScene) {
             if (!session->RequestScene(node.stringValue,error)) { session->lastError = error; return false; }
         } else if (node.type == VisualScriptNodeType::SaveGame || node.type == VisualScriptNodeType::LoadGame) {
-            const bool ok = node.type == VisualScriptNodeType::SaveGame ? session->Save(node.stringValue,error) : session->Load(node.stringValue,error);
+            const bool ok = node.type == VisualScriptNodeType::SaveGame ? GameSave::Save(*owner.GetScene(),node.stringValue,error) : GameSave::Load(*owner.GetScene(),node.stringValue,error);
             session->lastError = error; error.clear();
             return ExecuteOutput(graph,node.id,ok ? 0 : 1,owner,inputManager,deltaTime,budget,error);
         } else {
@@ -894,6 +976,8 @@ bool VisualScriptRuntime::ExecuteNodeImpl(
     case VisualScriptNodeType::PauseSound:
     case VisualScriptNodeType::ResumeSound:
     case VisualScriptNodeType::StopSound:
+    case VisualScriptNodeType::SetSoundPosition:
+    case VisualScriptNodeType::SetSoundBus:
     case VisualScriptNodeType::SetSoundVolume: {
         AudioManager* manager =
             owner.GetScene() != nullptr ? owner.GetScene()->GetAudioManager() : nullptr;
@@ -902,7 +986,7 @@ bool VisualScriptRuntime::ExecuteNodeImpl(
             return false;
         }
         if (node.stringValue.empty()) {
-            error = "WAVファイルを指定してください。";
+            error = "音声ファイル（WAV／OGG）を指定してください。";
             return false;
         }
         if (audioManager_ != manager || audioLifetime_.expired()) {
@@ -923,7 +1007,11 @@ bool VisualScriptRuntime::ExecuteNodeImpl(
             return false;
         }
         auto it = audioInstances_.find(node.stringValue);
-        if (node.type == VisualScriptNodeType::PlayAudio && it == audioInstances_.end()) {
+        // Position and group can be set before the first play, so these also load the sound.
+        const bool createsSound = node.type == VisualScriptNodeType::PlayAudio ||
+                                  node.type == VisualScriptNodeType::SetSoundPosition ||
+                                  node.type == VisualScriptNodeType::SetSoundBus;
+        if (createsSound && it == audioInstances_.end()) {
             if (audioInstances_.size() >= 128) {
                 error = "Scriptの音声数上限に達しました。";
                 return false;
@@ -947,7 +1035,18 @@ bool VisualScriptRuntime::ExecuteNodeImpl(
                 manager->Pause(it->second);
             else if (node.type == VisualScriptNodeType::ResumeSound)
                 manager->Resume(it->second);
-            else {
+            else if (node.type == VisualScriptNodeType::SetSoundBus) {
+                if (node.key < 0 || node.key >= static_cast<int>(AudioManager::kBusCount)) { error = "音声の分類が不正です。"; return false; }
+                manager->SetSoundBus(it->second, static_cast<AudioBus>(node.key));
+            } else if (node.type == VisualScriptNodeType::SetSoundPosition) {
+                Value target;
+                if (!ReadInput(graph,node,1,MakeGameObject(&owner),owner,inputManager,deltaTime,budget,0,target,error)) { return false; }
+                if (target.gameObject == nullptr) { error = "音声の位置の対象が見つかりません。"; return false; }
+                if (!manager->SetSoundPosition(it->second, target.gameObject->GetTransform().GetWorldPosition(), node.floatValue, node.floatValueB)) {
+                    error = manager->GetLastError();
+                    return false;
+                }
+            } else {
                 manager->SetVolume(it->second, volume.number);
                 if (node.type == VisualScriptNodeType::PlayAudio &&
                     !manager->Play(it->second, node.boolValue)) {
@@ -1565,9 +1664,26 @@ bool VisualScriptRuntime::EvaluateOutputImpl(
         result = MakeFloat(rgb.vector.x * .2126f + rgb.vector.y * .7152f + rgb.vector.z * .0722f);
         return true;
     }
+    case VisualScriptNodeType::GetUITextLength: {
+        Value target;
+        if (!ReadInput(graph,node,0,MakeGameObject(&owner),owner,inputManager,deltaTime,budget,depth+1,target,error)) { return false; }
+        const auto* ui = target.gameObject != nullptr ? target.gameObject->GetComponent<UIElementComponent>() : nullptr;
+        if (ui == nullptr) { error = "対象にUI Elementがありません。"; return false; }
+        const auto session = owner.GetScene() != nullptr ? owner.GetScene()->GetGameSession() : nullptr;
+        const std::string& shown = session != nullptr ? session->GetLocalization().Translate(ui->text) : ui->text;
+        result = MakeFloat(static_cast<float>(UITextShaper::CountCharacters(shown, ui->style.text.richText)));
+        return true;
+    }
+    case VisualScriptNodeType::EventUIHoverEnter:
+    case VisualScriptNodeType::EventUIHoverExit:
     case VisualScriptNodeType::EventButtonClick:
         if (outputPinIndex != 1) { error = "ボタンの実行ピンは値として使えません。"; return false; }
         result = MakeGameObject(eventGameObject_); return true;
+    case VisualScriptNodeType::SaveExists: {
+        const auto session = owner.GetScene() != nullptr ? owner.GetScene()->GetGameSession() : nullptr;
+        result = MakeBoolean(session != nullptr && session->HasSave(node.stringValue));
+        return true;
+    }
     case VisualScriptNodeType::GetSharedFloat:
     case VisualScriptNodeType::GetSharedBoolean:
     case VisualScriptNodeType::GetSharedVector3: {
@@ -1595,22 +1711,22 @@ bool VisualScriptRuntime::EvaluateOutputImpl(
         if (inputManager == nullptr) { error = "InputManagerが未設定です。"; return false; }
         if (node.type == VisualScriptNodeType::MoveAction) {
             if (!inputManager->HasAction(node.stringValue+"X") || !inputManager->HasAction(node.stringValue+"Y")) { error = "移動アクションのX/Yが未定義です。"; return false; }
-            Vector3 value{inputManager->GetActionValue(node.stringValue+"X"),0,inputManager->GetActionValue(node.stringValue+"Y")};
+            Vector3 value{inputManager->GetActionValue(node.stringValue+"X",node.player),0,inputManager->GetActionValue(node.stringValue+"Y",node.player)};
             if (value.Length() > 1.0f) { value.Normalize(); }
             result = MakeVector(value); return true;
         }
         if (node.actionBindings) {
-            const auto [current, previous] = inputManager->EvaluateBindings(*node.actionBindings);
+            const auto [current, previous] = inputManager->EvaluateBindings(*node.actionBindings,node.player);
             const bool down = std::abs(current) > .5f, wasDown = std::abs(previous) > .5f;
             if (node.type == VisualScriptNodeType::ActionValue) result = MakeFloat(current);
             else result = MakeBoolean(node.type == VisualScriptNodeType::ActionPressed ? down :
                                       node.type == VisualScriptNodeType::ActionTriggered ? down && !wasDown : !down && wasDown);
         } else {
             if (!inputManager->HasAction(node.stringValue)) { error = "入力アクションが未定義です: " + node.stringValue; return false; }
-            if (node.type == VisualScriptNodeType::ActionValue) result = MakeFloat(inputManager->GetActionValue(node.stringValue));
-            else if (node.type == VisualScriptNodeType::ActionPressed) result = MakeBoolean(inputManager->IsActionPressed(node.stringValue));
-            else if (node.type == VisualScriptNodeType::ActionTriggered) result = MakeBoolean(inputManager->IsActionTriggered(node.stringValue));
-            else result = MakeBoolean(inputManager->IsActionReleased(node.stringValue));
+            if (node.type == VisualScriptNodeType::ActionValue) result = MakeFloat(inputManager->GetActionValue(node.stringValue,node.player));
+            else if (node.type == VisualScriptNodeType::ActionPressed) result = MakeBoolean(inputManager->IsActionPressed(node.stringValue,node.player));
+            else if (node.type == VisualScriptNodeType::ActionTriggered) result = MakeBoolean(inputManager->IsActionTriggered(node.stringValue,node.player));
+            else result = MakeBoolean(inputManager->IsActionReleased(node.stringValue,node.player));
         }
         return true;
     }
@@ -1644,22 +1760,22 @@ bool VisualScriptRuntime::EvaluateOutputImpl(
             result = MakeVector({static_cast<float>(value.x),static_cast<float>(value.y),0}); return true;
         }
         case VisualScriptNodeType::MouseWheel: result = MakeFloat(static_cast<float>(inputManager->GetMouseWheelDelta())/WHEEL_DELTA); return true;
-        case VisualScriptNodeType::GamepadConnected: result = MakeBoolean(inputManager->IsGamepadConnected()); return true;
+        case VisualScriptNodeType::GamepadConnected: result = MakeBoolean(inputManager->IsGamepadConnected(node.player)); return true;
         case VisualScriptNodeType::GamepadPressed:
         case VisualScriptNodeType::GamepadTriggered:
         case VisualScriptNodeType::GamepadReleased: {
             if (node.inputCode == 0 || (node.inputCode & ~0xF3FFu) != 0) { error = "ゲームパッドボタンが不正です。"; return false; }
             const WORD button = static_cast<WORD>(node.inputCode);
-            result = MakeBoolean(node.type == VisualScriptNodeType::GamepadPressed ? inputManager->IsGamepadButtonPressed(button) :
-                node.type == VisualScriptNodeType::GamepadTriggered ? inputManager->IsGamepadButtonTriggered(button) : inputManager->IsGamepadButtonReleased(button)); return true;
+            result = MakeBoolean(node.type == VisualScriptNodeType::GamepadPressed ? inputManager->IsGamepadButtonPressed(button,node.player) :
+                node.type == VisualScriptNodeType::GamepadTriggered ? inputManager->IsGamepadButtonTriggered(button,node.player) : inputManager->IsGamepadButtonReleased(button,node.player)); return true;
         }
         case VisualScriptNodeType::GamepadLeftStick:
         case VisualScriptNodeType::GamepadRightStick: {
-            const auto stick = node.type == VisualScriptNodeType::GamepadLeftStick ? inputManager->GetLeftStick() : inputManager->GetRightStick();
+            const auto stick = node.type == VisualScriptNodeType::GamepadLeftStick ? inputManager->GetLeftStick(node.player) : inputManager->GetRightStick(node.player);
             result = MakeVector({stick.x,stick.y,0}); return true;
         }
-        case VisualScriptNodeType::GamepadLeftTrigger: result = MakeFloat(inputManager->GetLeftTrigger()); return true;
-        case VisualScriptNodeType::GamepadRightTrigger: result = MakeFloat(inputManager->GetRightTrigger()); return true;
+        case VisualScriptNodeType::GamepadLeftTrigger: result = MakeFloat(inputManager->GetLeftTrigger(node.player)); return true;
+        case VisualScriptNodeType::GamepadRightTrigger: result = MakeFloat(inputManager->GetRightTrigger(node.player)); return true;
         default: break;
         }
         return false;
@@ -2027,7 +2143,7 @@ bool VisualScriptRuntime::EvaluateOutputImpl(
     }
     case VisualScriptNodeType::GetSoundState: {
         if (node.stringValue.empty()) {
-            error = "WAVファイルを指定してください。";
+            error = "音声ファイル（WAV／OGG）を指定してください。";
             return false;
         }
         auto* manager = owner.GetScene() ? owner.GetScene()->GetAudioManager() : nullptr;

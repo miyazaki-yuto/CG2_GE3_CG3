@@ -31,6 +31,8 @@ class UIEditorView {
                const Vector3& canvas);
     void Arrange(Editor& editor, Scene& scene, int mode, const Vector3& canvas);
     void Add(Editor& editor, Scene& scene, int kind, const Vector3& canvas);
+    void AddImage(Editor& editor, Scene& scene, const std::string& guid, const Vector3& at, const Vector3& canvas);
+    void Nudge(Editor& editor, Scene& scene, const Vector3& canvas);
     void Duplicate(Editor& editor, Scene& scene, const Vector3& canvas);
     void Delete(Editor& editor, Scene& scene);
     UILayout::Rect Bounds(const Scene& scene, const Vector3& canvas) const;
@@ -45,4 +47,6 @@ class UIEditorView {
     Vector3 marqueeStart_{};
     std::vector<uint64_t> marqueeBefore_, marqueeOriginal_;
     UICanvasSettings draft_;
+    std::string nudgeBefore_;
+    uint64_t nudgeSelection_ = 0;
 };

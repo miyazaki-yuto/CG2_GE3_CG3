@@ -92,6 +92,10 @@ public:
     void Initialize(std::ostream& logStream);
     std::filesystem::path MaterialDefinitionPath(const std::string& name) const;
 
+    // While recording, each compiled shader is also written to Shaders/Cache. A shipped game
+    // reads that folder first, so it starts faster and can run without the compiler DLLs.
+    static void SetCacheRecording(bool enabled);
+
     Microsoft::WRL::ComPtr<IDxcBlob> LoadShader(
         const std::wstring& filePath,
         const std::wstring& profile,
@@ -203,6 +207,7 @@ private:
         std::ostream& logStream,
         const std::wstring& entryPoint,
         bool forceReload);
+    static std::filesystem::path CachePath(const ShaderKey& key);
     Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
         const ShaderKey& key,
         std::ostream& logStream);

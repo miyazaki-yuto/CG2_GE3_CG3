@@ -4,6 +4,8 @@
 #include "Scene.h"
 #include "GameObject.h"
 #include "Graphics.h"
+#include "AssetManager.h"
+#include "TextureManager.h"
 #include "VisualScriptComponent.h"
 #include "NativeScriptComponent.h"
 #include "PrefabInstanceComponent.h"
@@ -121,9 +123,10 @@ void UIEditorView::Add(Editor& editor, Scene& scene, int kind, const Vector3& ca
     const auto old = editor.selectedGameObjectId_;
     auto* parent = scene.FindGameObject(old);
     if (!parent || !parent->GetComponent<UIElementComponent>() ||
-        parent->GetComponent<UIElementComponent>()->kind != UIElementComponent::Kind::Panel)
+        (parent->GetComponent<UIElementComponent>()->kind != UIElementComponent::Kind::Panel &&
+         parent->GetComponent<UIElementComponent>()->kind != UIElementComponent::Kind::ScrollView))
         parent = nullptr;
-    const char* names[] = {"Text", "Button", "HP Gauge", "Panel"};
+    const char* names[] = {"Text", "Button", "HP Gauge", "Panel", "ScrollView", "Image"};
     auto& owner = scene.CreateGameObject(names[kind]);
     if (parent)
         owner.SetParent(parent, false);
@@ -131,8 +134,16 @@ void UIEditorView::Add(Editor& editor, Scene& scene, int kind, const Vector3& ca
     ui->text = kind == 0 ? "テキスト" : "ボタン";
     if (kind == 2)
         ui->size = {240, 24, 0};
-    if (kind == 3)
+    if (kind == 3 || kind == 4)
         ui->size = {480, 280, 0};
+    if (kind == 1) {
+        ui->style.text.h = UITextLayout::HAlign::Center;
+        ui->style.text.v = UITextLayout::VAlign::Middle;
+    }
+    if (kind == 5) {
+        ui->size = {128, 128, 0};
+        ui->color = {1, 1, 1, 1};
+    }
     const auto p = UILayout::ParentRect(*ui, canvas);
     UILayout::SetRect(
         *ui,
@@ -140,6 +151,73 @@ void UIEditorView::Add(Editor& editor, Scene& scene, int kind, const Vector3& ca
         canvas);
     Select(editor, owner.GetId());
     editor.CommitHistory(scene, "UIを追加", std::move(before), old);
+}
+void UIEditorView::AddImage(Editor& editor, Scene& scene, const std::string& guid, const Vector3& at,
+                            const Vector3& canvas) {
+    if (!editor.assetManager_ || !editor.graphics_)
+        return;
+    std::string error;
+    const int handle = editor.assetManager_->LoadTexture(guid, &error);
+    uint32_t width = 0, height = 0;
+    if (handle < 0 || !editor.graphics_->GetTextureManager()->GetTextureSize(handle, width, height)) {
+        editor.lastMessage_ = error.empty() ? "画像を読み込めません。" : error;
+        return;
+    }
+    std::string before;
+    if (!editor.CaptureSceneSnapshot(scene, before))
+        return;
+    const auto old = editor.selectedGameObjectId_;
+    // The frontmost panel under the cursor becomes the parent, as when adding to a selected panel.
+    GameObject* parent = nullptr;
+    const auto ordered = UILayout::Ordered(scene);
+    for (auto it = ordered.rbegin(); it != ordered.rend() && !parent; ++it)
+        if (((*it)->kind == UIElementComponent::Kind::Panel || (*it)->kind == UIElementComponent::Kind::ScrollView) &&
+            (*it)->Contains(at.x, at.y, canvas))
+            parent = (*it)->GetOwner();
+    const auto path = AssetPaths::Text(AssetPaths::From(editor.assetManager_->GetAssetPath(guid)).stem());
+    auto& owner = scene.CreateGameObject(path.empty() ? "Image" : path);
+    if (parent)
+        owner.SetParent(parent, false);
+    auto* ui = owner.AddComponent<UIElementComponent>(UIElementComponent::Kind::Image);
+    ui->color = {1, 1, 1, 1};
+    ui->text.clear();
+    ui->style.image.guid = guid;
+    const float w = static_cast<float>(width), h = static_cast<float>(height);
+    UILayout::SetRect(*ui, {at.x - w * .5f, at.y - h * .5f, w, h}, canvas);
+    Select(editor, owner.GetId());
+    editor.CommitHistory(scene, "UI画像を追加", std::move(before), old);
+}
+void UIEditorView::Nudge(Editor& editor, Scene& scene, const Vector3& canvas) {
+    const bool held = ImGui::IsKeyDown(ImGuiKey_LeftArrow) || ImGui::IsKeyDown(ImGuiKey_RightArrow) ||
+                      ImGui::IsKeyDown(ImGuiKey_UpArrow) || ImGui::IsKeyDown(ImGuiKey_DownArrow);
+    if (!held) {
+        // Holding an arrow key is one move, so one Undo returns to where it began.
+        if (!nudgeBefore_.empty())
+            editor.CommitHistory(scene, "UIを移動", std::move(nudgeBefore_), nudgeSelection_);
+        nudgeBefore_.clear();
+        return;
+    }
+    const float step = ImGui::GetIO().KeyShift ? 10.0f : 1.0f;
+    float dx = 0, dy = 0;
+    if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) dx -= step;
+    if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) dx += step;
+    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) dy -= step;
+    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) dy += step;
+    const auto roots = Roots(scene);
+    if ((dx == 0 && dy == 0) || roots.empty())
+        return;
+    if (nudgeBefore_.empty()) {
+        if (!editor.CaptureSceneSnapshot(scene, nudgeBefore_))
+            return;
+        nudgeSelection_ = editor.selectedGameObjectId_;
+    }
+    for (auto id : roots)
+        if (auto* ui = Element(scene, id)) {
+            auto rect = UILayout::Resolve(*ui, canvas);
+            rect.x += dx;
+            rect.y += dy;
+            UILayout::SetRect(*ui, rect, canvas);
+        }
 }
 void UIEditorView::Duplicate(Editor& editor, Scene& scene, const Vector3& canvas) {
     std::string before;
@@ -319,8 +397,8 @@ void UIEditorView::Draw(Editor& editor, Scene& scene, bool locked) {
     if (ImGui::Button("＋追加###AddUI"))
         ImGui::OpenPopup("AddUIType");
     if (ImGui::BeginPopup("AddUIType")) {
-        const char* types[] = {"Text", "Button", "Gauge", "Panel"};
-        for (int i = 0; i < 4; ++i)
+        const char* types[] = {"Text", "Button", "Gauge", "Panel", "ScrollView", "Image"};
+        for (int i = 0; i < 6; ++i)
             if (ImGui::MenuItem(types[i]))
                 Add(editor, scene, i, mapping.logical);
         ImGui::EndPopup();
@@ -429,6 +507,11 @@ void UIEditorView::Draw(Editor& editor, Scene& scene, bool locked) {
     ImGui::InvisibleButton("UICanvasInput", available,
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle);
     const bool hovered = ImGui::IsItemHovered();
+    const ImGuiPayload* droppedImage = nullptr;
+    if (!locked && ImGui::BeginDragDropTarget()) {
+        droppedImage = ImGui::AcceptDragDropPayload("CG2_ASSET_GUID");
+        ImGui::EndDragDropTarget();
+    }
     auto& io = ImGui::GetIO();
     auto* draw = ImGui::GetWindowDrawList();
     const float fit = (std::max)(.01f, (std::min)((available.x - 40) / view.width,
@@ -501,6 +584,15 @@ void UIEditorView::Draw(Editor& editor, Scene& scene, bool locked) {
                                         (io.MousePos.y - origin.y) / display);
     const bool inside = hovered && mapping.content.Contains((io.MousePos.x - origin.x) / display,
                                                             (io.MousePos.y - origin.y) / display);
+    if (droppedImage != nullptr && droppedImage->DataSize >= 2 && droppedImage->DataSize <= 256 &&
+        static_cast<const char*>(droppedImage->Data)[droppedImage->DataSize - 1] == 0) {
+        const std::string guid = static_cast<const char*>(droppedImage->Data);
+        const auto* asset = editor.assetManager_ ? editor.assetManager_->FindAsset(guid) : nullptr;
+        if (asset != nullptr && asset->type == AssetType::Texture)
+            AddImage(editor, scene, guid, mouse, mapping.logical);
+        else
+            editor.lastMessage_ = "UI編集へ置けるのは画像アセットです。";
+    }
     auto bounds = Bounds(scene, mapping.logical);
     int hitHandle = -1;
     const float handleSize = 5;
@@ -708,6 +800,8 @@ void UIEditorView::Draw(Editor& editor, Scene& scene, bool locked) {
                 marquee_ = false;
             }
         }
+        if (keyFocus && !Active())
+            Nudge(editor, scene, mapping.logical);
         if (keyFocus && !Active()) {
             if (EditorCommands::Pressed("ui.delete"))
                 Delete(editor, scene);

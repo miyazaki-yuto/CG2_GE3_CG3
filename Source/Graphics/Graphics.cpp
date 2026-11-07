@@ -222,7 +222,7 @@ void Graphics::CreateRootSignature(std::ofstream& logStream) {
     // [5]=t2 Normal Map, [6]=t3 Environment Map,
     // [7]=t4 Point Light Shadow Cube, [8]=b3 Custom Material Parameters,
     // [9]=t5 glTF Metallic-Roughness Map, [10]=b4 Skinning Palette
-    D3D12_ROOT_PARAMETER rootParameters[16]{};
+    D3D12_ROOT_PARAMETER rootParameters[17]{};
 
     rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
@@ -340,6 +340,11 @@ void Graphics::CreateRootSignature(std::ofstream& logStream) {
     rootParameters[15].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
     rootParameters[15].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     rootParameters[15].DescriptorTable = {1, &sceneDepthRange};
+    // Per-instance transforms for Object3dInstanced.VS.hlsl.
+    rootParameters[16].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+    rootParameters[16].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+    rootParameters[16].Descriptor.ShaderRegister = 0;
+    rootParameters[16].Descriptor.RegisterSpace = 7;
     // HLSLのs0に対応する、テクスチャ用の固定サンプラー。
     D3D12_STATIC_SAMPLER_DESC staticSamplers[2]{};
     staticSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;

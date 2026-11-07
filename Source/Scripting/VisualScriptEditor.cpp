@@ -1074,6 +1074,16 @@ void VisualScriptEditor::DrawNode(
             ImVec2(position.x + 10.0f * zoom, propertyY + offsetY * zoom));
     };
     const float propertyWidth = (kNodeWidth - 20.0f) * zoom;
+    const float playerFieldWidth = 56.0f * zoom;
+    // Which player's pad an input node reads. Player 1 also has the keyboard and mouse.
+    const auto playerField = [&] {
+        const VisualScriptGraph before = graph;
+        const char* players[] = {"P1", "P2", "P3", "P4"};
+        ImGui::SetNextItemWidth(playerFieldWidth);
+        if (ImGui::Combo("###Player", &node.player, players, 4)) {
+            PushUndo(before);
+        }
+    };
     const auto recordActivation = [&](const VisualScriptGraph& before) {
         if (ImGui::IsItemActivated()) {
             PushUndo(before);
@@ -1361,6 +1371,7 @@ void VisualScriptEditor::DrawNode(
             }
             break;
         }
+        case VisualScriptNodeType::SetUIColor:
         case VisualScriptNodeType::SetUITextColor:
         case VisualScriptNodeType::SetUIOutline:
         case VisualScriptNodeType::SetUIShadow: {
@@ -1393,7 +1404,8 @@ void VisualScriptEditor::DrawNode(
                 break;
             }
             float row = 0;
-            if (node.type != VisualScriptNodeType::SetUITextColor) {
+            const bool plainColor = node.type == VisualScriptNodeType::SetUITextColor || node.type == VisualScriptNodeType::SetUIColor;
+            if (!plainColor) {
                 setPropertyCursor(row);
                 const auto before = graph;
                 ImGui::Checkbox("表示###TextEffectEnabled", &node.boolValue);
@@ -1410,7 +1422,7 @@ void VisualScriptEditor::DrawNode(
             }
             recordActivation(before);
             row += 28;
-            if (node.type != VisualScriptNodeType::SetUITextColor) {
+            if (!plainColor) {
                 setPropertyCursor(row);
                 const auto beforeWidth = graph;
                 ImGui::DragFloat(node.type == VisualScriptNodeType::SetUIOutline
@@ -1472,6 +1484,45 @@ void VisualScriptEditor::DrawNode(
             recordActivation(beforeItalic);
             break;
         }
+        case VisualScriptNodeType::SetUIImage: {
+            const auto* scene = owner != nullptr ? owner->GetScene() : nullptr;
+            const auto* assets = scene != nullptr ? scene->GetAssetManager() : nullptr;
+            const auto path = assets != nullptr ? assets->GetAssetPath(node.stringValue) : std::string{};
+            const auto label = node.stringValue.empty() ? std::string{"画像なし"} : path.empty() ? node.stringValue : path;
+            setPropertyCursor(0);
+            ImGui::SetNextItemWidth(propertyWidth);
+            if (ImGui::BeginCombo("###NodeUIImage", label.c_str())) {
+                if (ImGui::Selectable("画像なし", node.stringValue.empty())) {
+                    PushUndo(graph);
+                    node.stringValue.clear();
+                }
+                if (assets != nullptr) {
+                    for (const auto& asset : assets->GetAssets(AssetType::Texture)) {
+                        if (ImGui::Selectable((asset.filePath + "##" + asset.guid).c_str(), node.stringValue == asset.guid)) {
+                            PushUndo(graph);
+                            node.stringValue = asset.guid;
+                        }
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            break;
+        }
+        case VisualScriptNodeType::SetUIInteractable: {
+            setPropertyCursor(0);
+            const VisualScriptGraph before = graph;
+            ImGui::Checkbox("押せるようにする###UIInteractable", &node.boolValue);
+            recordActivation(before);
+            break;
+        }
+        case VisualScriptNodeType::SetUITextReveal: {
+            setPropertyCursor(0);
+            ImGui::SetNextItemWidth(propertyWidth);
+            const VisualScriptGraph before = graph;
+            ImGui::DragFloat("文字数###UITextReveal", &node.floatValue, 1, -1, 100000, "%.0f");
+            recordActivation(before);
+            break;
+        }
         case VisualScriptNodeType::NextScene:
         case VisualScriptNodeType::RestartScene:
             setPropertyCursor(0);
@@ -1516,7 +1567,10 @@ void VisualScriptEditor::DrawNode(
         case VisualScriptNodeType::GetSharedVector3:
         case VisualScriptNodeType::SetSharedVector3:
         case VisualScriptNodeType::SaveGame:
-        case VisualScriptNodeType::LoadGame: {
+        case VisualScriptNodeType::LoadGame:
+        case VisualScriptNodeType::SaveExists:
+        case VisualScriptNodeType::DeleteSave:
+        case VisualScriptNodeType::SetLanguage: {
             std::array<char, 1024> text{};
             std::copy_n(node.stringValue.data(),
                         (std::min)(node.stringValue.size(), text.size() - 1), text.data());
@@ -1593,6 +1647,63 @@ void VisualScriptEditor::DrawNode(
             const VisualScriptGraph before = graph;
             ImGui::Checkbox("表示###Visible", &node.boolValue);
             recordActivation(before);
+            break;
+        }
+        case VisualScriptNodeType::SetFullscreen:
+        case VisualScriptNodeType::SetVSync: {
+            setPropertyCursor(0);
+            const VisualScriptGraph before = graph;
+            ImGui::Checkbox("有効###DisplayEnabled", &node.boolValue);
+            recordActivation(before);
+            break;
+        }
+        case VisualScriptNodeType::SetRenderScale: {
+            setPropertyCursor(0);
+            const VisualScriptGraph before = graph;
+            ImGui::SliderFloat("倍率###RenderScale", &node.floatValue, 0.25f, 1.0f, "%.2f");
+            recordActivation(before);
+            break;
+        }
+        case VisualScriptNodeType::SetSoundPosition:
+        case VisualScriptNodeType::SetSoundBus:
+        case VisualScriptNodeType::SetBusVolume: {
+            float y = 0;
+            if (node.type != VisualScriptNodeType::SetBusVolume) {
+                setPropertyCursor(y);
+                ImGui::SetNextItemWidth(propertyWidth);
+                const auto before = graph;
+                char buffer[2048]{};
+                strncpy_s(buffer, node.stringValue.c_str(), sizeof(buffer) - 1);
+                if (ImGui::InputText("音声###SoundPath", buffer, sizeof(buffer)))
+                    node.stringValue = buffer;
+                recordActivation(before);
+                y += 28;
+            }
+            if (node.type == VisualScriptNodeType::SetSoundPosition) {
+                setPropertyCursor(y);
+                ImGui::SetNextItemWidth(propertyWidth);
+                const auto before = graph;
+                float values[2] = {node.floatValue, node.floatValueB};
+                if (ImGui::DragFloat2("最大音量まで / 聞こえなくなる距離###SoundRange", values, 0.5f, 0.01f, 100000.0f)) {
+                    node.floatValue = values[0];
+                    node.floatValueB = values[1];
+                }
+                recordActivation(before);
+            } else {
+                setPropertyCursor(y);
+                ImGui::SetNextItemWidth(propertyWidth);
+                const auto before = graph;
+                const char* buses[] = {"BGM", "効果音", "ボイス"};
+                ImGui::Combo("分類###SoundBus", &node.key, buses, 3);
+                recordActivation(before);
+                if (node.type == VisualScriptNodeType::SetBusVolume) {
+                    setPropertyCursor(y + 28);
+                    ImGui::SetNextItemWidth(propertyWidth);
+                    const auto beforeVolume = graph;
+                    ImGui::SliderFloat("音量###BusVolume", &node.floatValue, 0.0f, 1.0f, "%.2f");
+                    recordActivation(beforeVolume);
+                }
+            }
             break;
         }
         case VisualScriptNodeType::PlayAudio:
@@ -1683,7 +1794,7 @@ void VisualScriptEditor::DrawNode(
                                node.type == VisualScriptNodeType::GetSoundState;
             setPropertyCursor(28);
             ImGui::SetNextItemWidth(propertyWidth);
-            if (audio && ImGui::BeginCombo("###WaveSelect", "WAVを選択")) {
+            if (audio && ImGui::BeginCombo("###WaveSelect", "音声を選択")) {
                 std::error_code ec;
                 for (std::filesystem::recursive_directory_iterator it("Resources", ec), end;
                      it != end && !ec; it.increment(ec)) {
@@ -1691,7 +1802,7 @@ void VisualScriptEditor::DrawNode(
                     std::transform(
                         extension.begin(), extension.end(), extension.begin(),
                         [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-                    if (extension != ".wav") {
+                    if (extension != ".wav" && extension != ".ogg") {
                         continue;
                     }
                     const auto utf8 = it->path().generic_u8string();
@@ -1851,6 +1962,8 @@ void VisualScriptEditor::DrawNode(
             recordActivation(before);
             setPropertyCursor(30);
             ImGui::TextDisabled("名前+X / 名前+Y → XZ移動");
+            setPropertyCursor(58);
+            playerField();
             break;
         }
         case VisualScriptNodeType::ActionValue:
@@ -1868,7 +1981,7 @@ void VisualScriptEditor::DrawNode(
             if (!input) input = &fallback;
             const auto& actions = input->GetActionBindings();
             setPropertyCursor(0);
-            ImGui::SetNextItemWidth(propertyWidth);
+            ImGui::SetNextItemWidth(propertyWidth - playerFieldWidth - 4);
             if (ImGui::BeginCombo("###ActionList", node.stringValue.c_str())) {
                 for (const auto& [name, bindings] : actions) {
                     (void)bindings;
@@ -1878,6 +1991,8 @@ void VisualScriptEditor::DrawNode(
                 }
                 ImGui::EndCombo();
             }
+            ImGui::SameLine(0, 4);
+            playerField();
             if (editMode_ == EditMode::Detailed) {
                 setPropertyCursor(28);
                 std::array<char,128> text{};
@@ -2000,10 +2115,22 @@ void VisualScriptEditor::DrawNode(
                 }
             }
             const VisualScriptGraph before = graph;
+            ImGui::SetNextItemWidth(propertyWidth - playerFieldWidth - 4);
             if (ImGui::Combo("###PadButton", &selected, names, 14)) {
                 PushUndo(before);
                 node.inputCode = codes[selected];
             }
+            ImGui::SameLine(0, 4);
+            playerField();
+            break;
+        }
+        case VisualScriptNodeType::GamepadConnected:
+        case VisualScriptNodeType::GamepadLeftStick:
+        case VisualScriptNodeType::GamepadRightStick:
+        case VisualScriptNodeType::GamepadLeftTrigger:
+        case VisualScriptNodeType::GamepadRightTrigger: {
+            setPropertyCursor(0);
+            playerField();
             break;
         }
         case VisualScriptNodeType::CapsuleCast:

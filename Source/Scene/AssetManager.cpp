@@ -1,4 +1,5 @@
 #include "AssetManager.h"
+#include "TextureManager.h"
 #include "ModelImport.h"
 #include "MaterialAssetService.h"
 #include "Source/Rendering/PostEffectService.h"
@@ -719,7 +720,10 @@ int AssetManager::LoadTextureInternal(
     const int textureHandle = graphics_->LoadTexture(
         assetIterator->second.filePath, useSrgb);
     if (textureHandle < 0) {
-        SetError("Texture could not be loaded: " + assetIterator->second.filePath, errorMessage);
+        const std::string reason = TextureLoadError();
+        SetError("Texture could not be loaded: " + assetIterator->second.filePath +
+                     (reason.empty() ? "" : " " + reason),
+                 errorMessage);
         return -1;
     }
     textureCache_[cacheKey] = textureHandle;
@@ -788,6 +792,10 @@ void AssetManager::SetError(
 AssetGuid AssetManager::ImportVisualScript(const std::string& path, std::string* error) {
     return ImportAsset(path, AssetType::VisualScript, error);
 }
+const std::string& AssetManager::TextureLoadError() const {
+    return graphics_->GetTextureManager()->GetLastError();
+}
+
 bool AssetManager::CreateMissingMeta(const std::string& filePath, std::string& error) {
     AssetType type{};
     if (!DetectType(filePath, type)) {

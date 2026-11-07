@@ -13,6 +13,8 @@ class ShaderManager;
 namespace Rendering {
 struct DrawPipelineBindings {
     std::array<ID3D12PipelineState*, kBlendModeCount> objects{};
+    // Set only in the opaque pass. Null elsewhere, so Scene falls back to single draws.
+    std::array<ID3D12PipelineState*, kBlendModeCount> instancedObjects{};
     D3D12_GPU_DESCRIPTOR_HANDLE sceneColor{}, sceneDepth{};
     ID3D12RootSignature* shadowRoot = nullptr;
     ID3D12PipelineState* shadow = nullptr;

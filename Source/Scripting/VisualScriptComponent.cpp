@@ -41,12 +41,23 @@ void VisualScriptComponent::ExecuteEvent(
         lastError_, eventGameObject);
 }
 
+void VisualScriptComponent::RestoreSavedVariables(const std::map<std::string, VisualScriptRuntime::DebugValue>& values) {
+    if (!startedRuntime_) {
+        pendingSavedVariables_ = values;
+        return;
+    }
+    for (const auto& [name, value] : values) { runtime_.RestoreVariable(name, value); }
+}
+
 void VisualScriptComponent::Start() {
     if (GetOwner() == nullptr) {
         return;
     }
     if(!Behaviors::PrepareRuntime(graph_,GetAssetManager(),lastError_)||!Coauthor::PrepareEvents(graph_,GetAssetManager(),lastError_))return;
     runtime_.ResetVariables(graph_,ResolveInitialValues());
+    startedRuntime_ = true;
+    for (const auto& [name, value] : pendingSavedVariables_) { runtime_.RestoreVariable(name, value); }
+    pendingSavedVariables_.clear();
     if (!runtime_.StartStateMachine(graph_, *GetOwner(), inputManager_, lastError_))
         return;
     if (!IsEnabled() || !GetOwner()->IsActiveInHierarchy() || GetOwner()->IsPendingDestroy())
@@ -108,6 +119,12 @@ void VisualScriptComponent::ReceiveAnimationFinished(const std::string& clip, ui
                                      : VisualScriptNodeType::EventAnimationFinished,
                           *owner, inputManager_, 0.0f, lastError_, owner, clip,
                           static_cast<float>(requestId));
+}
+
+void VisualScriptComponent::ReceiveUIHover(bool entered) {
+    GameObject* owner = GetOwner();
+    if (owner == nullptr || owner->IsPendingDestroy() || !owner->IsActiveInHierarchy() || !IsEnabled()) { return; }
+    runtime_.ExecuteEvent(graph_,entered?VisualScriptNodeType::EventUIHoverEnter:VisualScriptNodeType::EventUIHoverExit,*owner,inputManager_,0.0f,lastError_,owner);
 }
 
 void VisualScriptComponent::ReceiveButtonClick(const std::string& name) {

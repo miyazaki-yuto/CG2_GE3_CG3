@@ -117,6 +117,7 @@ private:
         AssetType expectedType,
         std::string* errorMessage);
     bool ResolveRecordPath(AssetInfo& asset);
+    const std::string& TextureLoadError() const;
     bool IsInsideAssetRoot(const std::string& filePath) const;
     void SetError(
         const std::string& message,

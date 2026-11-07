@@ -17,6 +17,8 @@ struct Output {
     nointerpolation float4 shadow : COLOR2;
     nointerpolation float4 effects : TEXCOORD2;
     nointerpolation float4 options : TEXCOORD3;
+    float2 local : TEXCOORD4;
+    nointerpolation float2 size : TEXCOORD5;
 };
 Output main(Input input,uint vertex : SV_VertexID) {
     const float2 corners[6]={float2(0,0),float2(1,0),float2(0,1),float2(0,1),float2(1,0),float2(1,1)};
@@ -28,5 +30,7 @@ Output main(Input input,uint vertex : SV_VertexID) {
     output.uv=input.uvRect.xy-input.options.zw+corner*(input.uvRect.zw+2*input.options.zw);
     output.bounds=float4(input.uvRect.xy,input.uvRect.xy+input.uvRect.zw);
     output.fill=input.fill;output.outline=input.outline;output.shadow=input.shadow;output.effects=input.effects;output.options=input.options;
+    output.local=corner;
+    output.size=input.rect.zw;
     return output;
 }

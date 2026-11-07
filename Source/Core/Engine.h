@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <memory>
 #include <fstream>
+#include "DisplaySettings.h"
+#include "GameProject.h"
 #include "GameTimer.h"
 
 class AudioManager;
@@ -26,6 +28,13 @@ public:
 	PrefabManager* GetPrefabManager() const { return prefabManager_.get(); }
 	AudioManager* GetAudioManager() const { return audioManager_.get(); }
 	InputManager* GetInputManager() const { return inputManager_.get(); }
+	const GameInfo& GetGameInfo() const { return gameInfo_; }
+	const DisplaySettings& GetDisplaySettings() const { return display_; }
+	// Applies what a script asked for. Only a shipped game changes the window or saves the
+	// choice: the editor must not resize itself because a game under test asked to.
+	void ApplyDisplayRequest(DisplayRequest& request);
+	void SetFullscreen(bool enabled);
+	bool IsFullscreen() const { return display_.fullscreen; }
 	float GetDeltaTime() const { return gameTimer_.GetDeltaTime(); }
 	double GetTotalTime() const { return gameTimer_.GetTotalTime(); }
 
@@ -34,6 +43,10 @@ public:
 private:
 	static LRESULT CALLBACK WindowProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 	void ApplyPendingResize();
+	void LoadGameConfiguration();
+	void SaveDisplaySettings();
+	// The swap chain is smaller than the window at a low render scale; the OS stretches it.
+	uint32_t ScaledSize(uint32_t windowSize) const;
 
 private:
 	HWND hWnd_ = nullptr;
@@ -43,6 +56,11 @@ private:
 	uint32_t pendingResizeHeight_ = 0;
 	bool hasPendingResize_ = false;
 	uint32_t pendingDpi_ = 0;
+	GameInfo gameInfo_;
+	DisplaySettings display_;
+	RECT windowedRect_{};
+	DWORD windowedStyle_ = WS_OVERLAPPEDWINDOW;
+	bool windowIsFullscreen_ = false;
 	GameTimer gameTimer_;
 
 	// シェーダーコンパイルなどの実行ログを書き出す。

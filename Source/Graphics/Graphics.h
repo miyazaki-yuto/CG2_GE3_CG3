@@ -128,6 +128,7 @@ public:
     ParticleDrawer* GetParticleDrawer() const { return particleDrawer_.get(); }
     PrimitiveDrawer* GetPrimitiveDrawer() const { return primitiveDrawer_.get(); }
     DebugCamera* GetDebugCamera() const { return debugCamera_.get(); }
+    ID3D12Resource* GetSceneHdrTexture() const { return sceneHdrTexture_.Get(); }
     DebugCamera* GetEditorCamera() const { return editorCamera_.get(); }
     LightingManager* GetLightingManager() const { return lightingManager_.get(); }
     uint64_t GetEditorViewportTextureId() const;

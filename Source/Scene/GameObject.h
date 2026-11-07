@@ -40,6 +40,9 @@ public:
     void SetTag(const std::string& tag) { tag_ = tag; }
     uint32_t GetLayer() const { return layer_; }
     void SetLayer(uint32_t layer) { layer_ = layer < 32 ? layer : 0; }
+    // Marked objects keep their state across scene changes and in save files. See GameSave.h.
+    bool GetSaveState() const { return saveState_; }
+    void SetSaveState(bool saved) { saveState_ = saved; }
 
     bool IsActive() const { return active_; }
     void SetActive(bool active) { active_ = active; }
@@ -126,6 +129,7 @@ private:
     std::string tag_ = "Untagged";
     uint32_t layer_ = 0;
     bool active_ = true;
+    bool saveState_ = false;
     bool pendingDestroy_ = false;
     bool destroyCallbacksCalled_ = false;
 

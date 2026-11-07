@@ -140,6 +140,29 @@ public:
         frustumCullingEnabled_ = enabled;
     }
 
+    // Simpler models to use from a distance. Sorted by distance, nearest first.
+    struct LodLevel {
+        std::string modelGuid;
+        std::shared_ptr<Model> model;
+        float distance = 0;
+    };
+    const std::vector<LodLevel>& GetLodLevels() const { return lodLevels_; }
+    void SetLodLevels(std::vector<LodLevel> levels);
+
+    // Everything two renderers must share to be drawn by one instanced call. Empty model
+    // means this renderer cannot join a batch and draws itself.
+    struct InstanceBatch {
+        Model* model = nullptr;
+        Vector4 color{};
+        int textureHandle = -1;
+        UVTransform uvTransform{};
+        bool lighting = false;
+        BlendMode blendMode = BlendMode::Normal;
+        bool SameAs(const InstanceBatch& other) const;
+    };
+    // visible is false when the frustum test already rejected this renderer.
+    InstanceBatch DescribeBatch(const Matrix4x4& worldMatrix, bool& visible);
+
     bool PlayAnimation(uint32_t animationIndex, bool restart = true);
     bool PlayAnimation(const std::string& animationName, bool restart = true);
     bool CrossFade(const std::string& clip, const AnimationPlayOptions& options,
@@ -213,6 +236,9 @@ public:
     const std::vector<std::shared_ptr<Material>>& EffectiveMaterials() const;
     mutable std::vector<std::shared_ptr<Material>> effectiveMaterials_;
     mutable bool effectiveMaterialsDirty_ = true;
+    Model* ModelForDistance(const Matrix4x4& worldMatrix) const;
+    bool HasMaterialOverrides() const;
+    std::vector<LodLevel> lodLevels_;
     void ResetMaterialOverrides();
     void ResetAnimationState();
     void EvaluateCurrentAnimation();

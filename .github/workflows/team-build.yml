@@ -39,9 +39,14 @@ jobs:
           ./Tools/Team/TestScreenEffects.ps1
           ./Tools/Team/TestHierarchy.ps1
           ./Tools/Team/TestEditorCommands.ps1
+          ./Tools/Team/TestGameBuild.ps1
+          ./Tools/Team/TestGameFoundation.ps1
       - name: Build, validate, package editor
         shell: powershell
         run: ./Tools/Team/Build.ps1 -Configuration Development -Package
+      - name: Export the game and run it
+        shell: powershell
+        run: ./Tools/Team/BuildGame.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

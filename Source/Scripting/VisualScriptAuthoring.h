@@ -11,6 +11,7 @@ public:
     enum class Field {
         Float,
         FloatB,
+        Player,
         Vector,
         VectorB,
         VectorX,

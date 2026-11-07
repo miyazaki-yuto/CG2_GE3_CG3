@@ -2,6 +2,8 @@
 #include <d3d12.h>
 #include <array>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <cstdint>
 #include <string>
 #include <stdexcept>
@@ -57,14 +59,26 @@ public:
     // Scene保存では一時的なハンドル番号ではなく、元画像のパスを記録する。
     // 無効なハンドルの場合は空文字列を返す。
     const std::string& GetTexturePath(int textureIndex) const;
+    // The size of the image in pixels. False for an invalid handle.
+    bool GetTextureSize(int textureIndex, uint32_t& width, uint32_t& height) const;
 
     // 今回送信したUploadリソースへフェンス値を付け、GPU完了済みのものだけ解放する。
     void ReleaseIntermediateResources(
         uint64_t submittedFenceValue,
         uint64_t completedFenceValue);
 
-    // ImGui font + Editor Viewport用の予約領域を除き、ゲーム用テクスチャは128枚まで読み込める。
-    static constexpr size_t kMaxTextures = 128;
+    // ImGui font + Editor Viewport用の予約領域を除き、ゲーム用テクスチャは4096枚まで読み込める。
+    // Color and linear (Normal Map) views of one image count as two.
+    static constexpr size_t kMaxTextures = 4096;
+    // Why the last load returned -1, for reporting to whoever authored the asset.
+    const std::string& GetLastError() const { return lastError_; }
+    // Decodes an image ahead of time on any thread. The next LoadTexture of the same file and
+    // color space uses the result instead of decoding on the main thread.
+    void PrepareTexture(const std::string& filePath, bool useSrgb);
+    // Drops results nobody asked for, so they do not keep their memory.
+    void ClearPreparedTextures();
+    size_t ConsumedPreparedCountForTest() const { return consumedPrepared_; }
+    size_t GetTextureCount() const { return textureCount_; }
     static constexpr UINT kFeatureDescriptorsPerFrame = 64;
     static constexpr UINT kFeatureDescriptorCount = kFeatureDescriptorsPerFrame * 2;
     static constexpr UINT kGraphDescriptorsPerFrame = 8192;
@@ -228,4 +242,9 @@ public:
     // ディスクリプタを1個進めるためのバイト数（GPUごとに異なる）。
     UINT descriptorSize_ = 0;
     std::array<bool, kImGuiDescriptorCount> imGuiDescriptorUsed_{};
+    bool ReportTextureLimit();
+    std::string lastError_;
+    std::mutex preparedMutex_;
+    size_t consumedPrepared_ = 0;
+    std::unordered_map<std::string, std::shared_ptr<DirectX::ScratchImage>> preparedTextures_;
 };

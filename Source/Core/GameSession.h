@@ -1,11 +1,14 @@
 #pragma once
 #include "Vector3.h"
 #include "SceneTransition.h"
+#include "DisplaySettings.h"
+#include "Localization.h"
 #include <filesystem>
 #include <map>
 #include <string>
 #include <cstdint>
 #include <memory>
+#include <vector>
 struct SceneNavigationState;
 
 struct SharedGameValue {
@@ -29,6 +32,20 @@ public:
     bool Load(const std::string& slot, std::string& error);
     bool SaveFile(const std::filesystem::path& path, std::string& error) const;
     bool LoadFile(const std::filesystem::path& path, std::string& error);
+    bool HasSave(const std::string& slot) const;
+    bool DeleteSave(const std::string& slot, std::string& error);
+    // Newest first. A title screen can build its save menu from this.
+    struct SaveSlot {
+        std::string name;
+        std::filesystem::file_time_type savedAt;
+    };
+    std::vector<SaveSlot> ListSaves() const;
+    std::filesystem::path SceneStateFile(const std::string& slot) const { return saveDirectory_ / (slot + ".scene.json"); }
+    // Objects marked for saving, as JSON per scene. See GameSave.h.
+    std::map<std::string, std::string>& SceneStates() { return sceneStates_; }
+    Localization& GetLocalization() { return localization_; }
+    const Localization& GetLocalization() const { return localization_; }
+    bool SetLanguage(const std::string& language, std::string& error) { return localization_.SetLanguage(language, error); }
     std::shared_ptr<SceneNavigationState> GetSceneNavigation() const { return navigation_; }
     void SetSceneNavigation(std::shared_ptr<SceneNavigationState> navigation) { navigation_ = std::move(navigation); }
     SceneTransition& Transition() {
@@ -89,8 +106,14 @@ public:
         Resume(); nodesRemaining_ = 0; debugStopSerial_ = 0;
     }
     std::string lastError;
+    // Filled by script nodes; the main loop applies it to the window between frames.
+    DisplayRequest displayRequest;
+    // 0 to 1 while the next scene loads behind a transition, otherwise negative.
+    float loadingProgress = -1.0f;
 private:
     std::map<std::string, SharedGameValue> values_;
+    std::map<std::string, std::string> sceneStates_;
+    Localization localization_;
     std::filesystem::path saveDirectory_ = "Saves";
     std::string pendingScene_;
     SceneTransition transition_;

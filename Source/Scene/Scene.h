@@ -112,7 +112,15 @@ public:
         return postEffects_ != nullptr;
     }
     void ProcessUIInput(float canvasX, float canvasY, bool pressed, bool released, bool allowed,
-                        const Vector3& canvasSize = {});
+                        const Vector3& canvasSize = {}, float wheelNotches = 0);
+    // Menu operation without a mouse. dx and dy are -1, 0 or 1 with y pointing down the screen.
+    // Focus starts on the first direction press, so a jump button cannot click a HUD button.
+    void NavigateUI(int dx, int dy, bool submit, const Vector3& canvasSize = {});
+    GameObject::Id GetFocusedUI() const { return focusedUI_; }
+    GameObject::Id GetHoveredUI() const { return hoveredUI_; }
+    // Once per frame during play, after the input calls above: animates buttons and gauges and
+    // fires the events for the button the player is pointing at.
+    void UpdateUI(float deltaTime);
     UICanvasSettings& GetUICanvasSettings() {
         return uiCanvas_;
     }
@@ -182,6 +190,10 @@ public:
         return gameObjects_;
     }
     size_t GetLastColliderCount() const { return lastColliderCount_; }
+    // Identical static models draw in one call. Off is for comparing results in tests.
+    void SetInstancingEnabled(bool enabled) { instancingEnabled_ = enabled; }
+    // How many models the last opaque pass drew through instancing.
+    size_t GetLastInstancedDraws() const { return lastInstancedDraws_; }
     size_t GetLastBroadPhaseCandidateCount() const {
         return lastBroadPhaseCandidateCount_;
     }
@@ -212,6 +224,7 @@ private:
         uint64_t animationRequestId = 0;
         bool animationTransition = false;
         std::string eventGuid;
+        bool uiHover = false; // value: 1 entered, 0 left.
         Coauthor::Values payload;
         uint64_t request=0;
         int depth=0;
@@ -242,6 +255,12 @@ private:
     UICanvasSettings uiCanvas_;
     bool hierarchyDrawOrder_ = true;
     GameObject::Id pressedUI_ = 0;
+    GameObject::Id focusedUI_ = 0;
+    GameObject::Id hoveredUI_ = 0;
+    GameObject::Id highlightedUI_ = 0;
+    void QueueUIClick(GameObject& button);
+    void QueueUIHover(GameObject& button, bool entered);
+    void PlayUISound(const std::string& path);
     std::shared_ptr<GameSession> gameSession_ = std::make_shared<GameSession>();
     AudioManager* audioManager_ = nullptr;
     ShaderManager* shaderManager_ = nullptr;
@@ -256,6 +275,9 @@ private:
     bool runtimeCallbacksSuspended_ = false;
     std::set<std::pair<GameObject::Id, GameObject::Id>> collisionPairs_;
     size_t lastColliderCount_ = 0;
+    void RenderSorted(const std::vector<RendererComponent*>& renderers);
+    bool instancingEnabled_ = true;
+    size_t lastInstancedDraws_ = 0;
     size_t lastBroadPhaseCandidateCount_ = 0;
     size_t lastNarrowPhaseTestCount_ = 0;
 };

@@ -4,10 +4,13 @@
 #include "DX12Utility.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cmath>
+#include <cwctype>
 #include <fstream>
 #include <format>
+#include <iterator>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -472,6 +475,39 @@ void CollectDependenciesRecursive(
     }
 }
 
+bool cacheRecording = false;
+
+// Shader bytes read from the cache. Written by hand because creating a blob through DXC
+// would need the compiler DLL this path exists to avoid.
+class CachedShaderBlob final : public IDxcBlob {
+  public:
+    explicit CachedShaderBlob(std::vector<uint8_t> code) : code_(std::move(code)) {}
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override {
+        if (out == nullptr)
+            return E_POINTER;
+        if (id == __uuidof(IUnknown) || id == __uuidof(IDxcBlob)) {
+            *out = static_cast<IDxcBlob*>(this);
+            AddRef();
+            return S_OK;
+        }
+        *out = nullptr;
+        return E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
+    ULONG STDMETHODCALLTYPE Release() override {
+        const ULONG remaining = --references_;
+        if (remaining == 0)
+            delete this;
+        return remaining;
+    }
+    LPVOID STDMETHODCALLTYPE GetBufferPointer() override { return code_.data(); }
+    SIZE_T STDMETHODCALLTYPE GetBufferSize() override { return code_.size(); }
+
+  private:
+    std::vector<uint8_t> code_;
+    std::atomic<ULONG> references_{1};
+};
+
 D3D12_CULL_MODE ParseCullMode(const std::string& value) {
     if (value == "None") {
         return D3D12_CULL_MODE_NONE;
@@ -484,11 +520,38 @@ D3D12_CULL_MODE ParseCullMode(const std::string& value) {
 
 } // namespace
 
+void ShaderManager::SetCacheRecording(bool enabled) {
+    cacheRecording = enabled;
+}
+
+std::filesystem::path ShaderManager::CachePath(const ShaderKey& key) {
+    // Relative to the working folder: a shipped game's data folder differs per player.
+    std::error_code ec;
+    auto relative = std::filesystem::relative(key.filePath, std::filesystem::current_path(ec), ec);
+    std::wstring text = (ec || relative.empty() ? std::filesystem::path(key.filePath) : relative).generic_wstring();
+    std::transform(text.begin(), text.end(), text.begin(), ::towlower);
+    text += L"|" + key.profile + L"|" + key.entryPoint;
+    uint64_t hash = 14695981039346656037ull;
+    for (const wchar_t c : text) {
+        hash ^= static_cast<uint16_t>(c);
+        hash *= 1099511628211ull;
+    }
+    return std::filesystem::path("Shaders/Cache") / (std::format("{:016x}", hash) + ".dxil");
+}
+
 void ShaderManager::Initialize(std::ostream& logStream) {
     std::scoped_lock lock(mutex_);
     if (dxcUtils_ != nullptr) {
         return;
     }
+#ifndef USE_IMGUI
+    // dxcompiler.dll is delay-loaded in Release, so a game shipped with only a shader cache
+    // reaches this point. Calling into it without the DLL would crash, so check first.
+    if (!cacheRecording && LoadLibraryW(L"dxcompiler.dll") == nullptr) {
+        DX12Utility::Log(logStream, "Shader compiler not present; using the shader cache only.");
+        return;
+    }
+#endif
     HRESULT result =
         DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&dxcUtils_));
     if (SUCCEEDED(result)) {
@@ -534,7 +597,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::LoadShaderInternal(
     const std::wstring& entryPoint,
     bool forceReload) {
     std::scoped_lock lock(mutex_);
-    if (dxcUtils_ == nullptr || filePath.empty() || profile.empty() ||
+    if (filePath.empty() || profile.empty() ||
         (entryPoint.empty() && !profile.starts_with(L"lib_"))) {
         return {};
     }
@@ -543,8 +606,36 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::LoadShaderInternal(
     if (!forceReload && cached != shaderCache_.end()) {
         return cached->second;
     }
+#ifndef USE_IMGUI
+    // Only a shipped game trusts the cache. During development it could hide an edited shader.
+    if (!cacheRecording) {
+        std::ifstream file(CachePath(key), std::ios::binary);
+        if (file) {
+            std::vector<uint8_t> code{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+            if (!code.empty()) {
+                Microsoft::WRL::ComPtr<IDxcBlob> shader;
+                shader.Attach(new CachedShaderBlob(std::move(code)));
+                shaderCache_[key] = shader;
+                return shader;
+            }
+        }
+    }
+#endif
+    if (dxcUtils_ == nullptr) {
+        DX12Utility::Log(logStream, DX12Utility::ConvertString(std::format(
+            L"Shader is not in the cache and no compiler is present: {}", key.filePath)));
+        return cached != shaderCache_.end() ? cached->second : Microsoft::WRL::ComPtr<IDxcBlob>{};
+    }
     auto shader = CompileShader(key, logStream);
     if (shader != nullptr) {
+        if (cacheRecording) {
+            const auto path = CachePath(key);
+            std::error_code ec;
+            std::filesystem::create_directories(path.parent_path(), ec);
+            std::ofstream file(path, std::ios::binary | std::ios::trunc);
+            file.write(static_cast<const char*>(shader->GetBufferPointer()),
+                       static_cast<std::streamsize>(shader->GetBufferSize()));
+        }
         shaderCache_[key] = shader;
         return shader;
     }

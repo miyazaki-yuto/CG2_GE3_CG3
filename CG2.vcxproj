@@ -134,7 +134,8 @@
     <Link>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <SubSystem>Windows</SubSystem>
-      <AdditionalDependencies>assimp-vc145-mt.lib;zlibstatic.lib;xaudio2.lib;xinput.lib;dinput8.lib;dxguid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>assimp-vc145-mt.lib;zlibstatic.lib;xaudio2.lib;xinput.lib;dinput8.lib;dxguid.lib;delayimp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <DelayLoadDLLs>dxcompiler.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
       <AdditionalLibraryDirectories>$(ProjectDir)externals\assimp\build-v145\lib\Release;$(ProjectDir)externals\assimp\build-v145\contrib\zlib\Release;$(ProjectDir)externals\DirectXTex\DirectXTex\Bin\Desktop_2022\x64\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -165,6 +166,18 @@
     <ClCompile Include="Source\Editor\EditorCameraInspector.cpp" />
     <ClCompile Include="Source\Editor\EditorColliderInspector.cpp" />
     <ClCompile Include="Source\Editor\EditorRigidbodyInspector.cpp" />
+    <ClCompile Include="Source\Core\DisplaySettings.cpp" />
+    <ClCompile Include="Source\Core\GamePackage.cpp" />
+    <ClCompile Include="Source\Core\VorbisDecoder.cpp" />
+    <ClInclude Include="Source\Core\VorbisDecoder.h" />
+    <ClCompile Include="Source\Core\Localization.cpp" />
+    <ClInclude Include="Source\Core\Localization.h" />
+    <ClCompile Include="Source\Core\GameSave.cpp" />
+    <ClInclude Include="Source\Core\GameSave.h" />
+    <ClCompile Include="Source\Core\ScenePreloader.cpp" />
+    <ClInclude Include="Source\Core\ScenePreloader.h" />
+    <ClInclude Include="Source\Core\DisplaySettings.h" />
+    <ClInclude Include="Source\Core\GamePackage.h" />
     <ClCompile Include="Source\Editor\EditorDockSpace.cpp" />
     <ClCompile Include="Source\Editor\EditorCommands.cpp" />
     <ClCompile Include="Source\Editor\EditorCommandPalette.cpp" />
@@ -192,6 +205,7 @@
     <ClCompile Include="Source\Components\UIElementComponent.cpp" />
     <ClCompile Include="Source\Graphics\GameUIRenderer.cpp" />
     <ClCompile Include="Source\Editor\EditorGameUI.cpp" />
+    <ClCompile Include="Source\Editor\EditorUIStyleInspector.cpp" />
     <ClCompile Include="externals\imgui\imgui.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
@@ -488,7 +502,7 @@
     <ClCompile Include="Source\Scripting\PlayerControlsGraph.cpp" />
   </ItemGroup>
   <ItemGroup><ClCompile Include="Source\Scripting\VisualScriptStateMachine.cpp" /></ItemGroup>
-  <ItemGroup><ClCompile Include="Source\Components\UILayout.cpp" /><ClInclude Include="Source\Components\UILayout.h" /></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Components\UILayout.cpp" /><ClCompile Include="Source\Components\UIStyle.cpp" /><ClInclude Include="Source\Components\UIStyle.h" /><ClCompile Include="Source\Components\UITextShaper.cpp" /><ClInclude Include="Source\Components\UITextShaper.h" /><ClInclude Include="Source\Components\UILayout.h" /></ItemGroup>
   <ItemGroup><ClCompile Include="Source\Graphics\GraphicsUIEditor.cpp" /></ItemGroup>
   <ItemGroup><ClCompile Include="Source\Editor\UIEditorView.cpp" /><ClInclude Include="Source\Editor\UIEditorView.h" /></ItemGroup>
 

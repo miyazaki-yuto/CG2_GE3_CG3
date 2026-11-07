@@ -6,6 +6,18 @@
 #include "SceneTransition.h"
 
 class AssetManager;
+// What a shipped game calls itself. The defaults keep existing projects as they were.
+struct GameInfo {
+    std::string name, company, iconPath; // iconPath is a .ico file relative to the project root.
+    int windowWidth = 1280, windowHeight = 720;
+    bool startFullscreen = false;
+    bool operator==(const GameInfo&) const = default;
+    bool IsDefault() const { return *this == GameInfo{}; }
+    const char* WindowTitle() const { return name.empty() ? "CG2" : name.c_str(); }
+    // Folder under %LOCALAPPDATA% for saves and settings. Unnamed projects keep the old folder.
+    const char* DataFolder() const { return name.empty() ? "CG2Engine" : name.c_str(); }
+    bool Validate(std::string& error) const;
+};
 // Stable scene GUIDs and order; editor history is independent of scene history.
 class GameProject {
   public:
@@ -13,8 +25,10 @@ class GameProject {
         std::vector<std::string> sceneOrder;
         std::string startupSceneGuid;
         std::map<std::string, SceneTransitionSettings> transitions;
+        GameInfo info;
         bool operator==(const State &) const = default;
     };
+    bool SetInfo(const GameInfo& info, std::string& error);
     const State &GetState() const { return state_; }
     const std::string &GetPath() const { return path_; }
     bool Contains(const std::string &guid) const;

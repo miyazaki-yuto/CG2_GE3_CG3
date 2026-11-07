@@ -1766,6 +1766,112 @@ void Model::Draw(
     }
 }
 
+float Model::DistanceToCamera(const Matrix4x4& worldMatrix) const {
+    const Vector3 camera = debugCamera_->GetPosition();
+    const float x = worldMatrix.m[3][0] - camera.x;
+    const float y = worldMatrix.m[3][1] - camera.y;
+    const float z = worldMatrix.m[3][2] - camera.z;
+    return std::sqrt(x * x + y * y + z * z);
+}
+
+bool Model::IsOpaque() const {
+    return std::all_of(materials_.begin(), materials_.end(), [](const ModelMaterial& material) {
+        return material.diffuseColor.a >= 1.0f && material.opacity >= 1.0f;
+    });
+}
+
+void Model::DrawInstanced(
+    const std::vector<Matrix4x4>& worldMatrices,
+    const Vector4& color,
+    int textureHandle,
+    const UVTransform& uvTransform,
+    bool enableLighting,
+    BlendMode blendMode) {
+    assert(dxCommon_ != nullptr);
+    ID3D12PipelineState* pipeline =
+        Rendering::CurrentDrawPipelines().instancedObjects[GetBlendModeIndex(blendMode)];
+    if (pipeline == nullptr || worldMatrices.empty() || indexCount_ == 0) {
+        return;
+    }
+
+    ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
+    ID3D12DescriptorHeap* descriptorHeaps[] = { textureManager_->GetSrvHeap() };
+    commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
+    commandList->SetGraphicsRootSignature(rootSignature_.Get());
+    commandList->SetPipelineState(pipeline);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
+    commandList->IASetIndexBuffer(&indexBufferView_);
+    commandList->SetGraphicsRootConstantBufferView(
+        3, lightingManager_->GetLightingGpuAddress());
+    commandList->SetGraphicsRootDescriptorTable(
+        4, textureManager_->GetDirectionalShadowSrvHandleGPU());
+    const int environmentTextureHandle =
+        lightingManager_->GetEnvironmentTextureHandle() >= 0
+        ? lightingManager_->GetEnvironmentTextureHandle()
+        : textureHandle;
+    commandList->SetGraphicsRootDescriptorTable(
+        6, textureManager_->GetSrvHandleGPU(environmentTextureHandle));
+    commandList->SetGraphicsRootDescriptorTable(
+        7, textureManager_->GetPointShadowSrvHandleGPU());
+    commandList->SetGraphicsRootDescriptorTable(11, textureManager_->GetSpotShadowSrvGPU());
+
+    // Instances share these, which is what makes a batch cheaper than single draws.
+    const DynamicBufferAllocation customParameters =
+        dxCommon_->AllocateDynamicBuffer(ShaderManager::kMaterialParameterBufferSize);
+    std::memset(customParameters.cpuAddress, 0, ShaderManager::kMaterialParameterBufferSize);
+    commandList->SetGraphicsRootConstantBufferView(8, customParameters.gpuAddress);
+
+    const Matrix4x4 viewProjection = debugCamera_->GetViewProjectionMatrix();
+    for (const ModelSubMesh& subMesh : subMeshes_) {
+        const ModelMaterial& source = materials_[subMesh.materialIndex];
+        const DynamicBufferAllocation instances = dxCommon_->AllocateDynamicBuffer(
+            sizeof(TransformationMatrix) * worldMatrices.size(), 16);
+        auto* instanceData = static_cast<TransformationMatrix*>(instances.cpuAddress);
+        for (size_t i = 0; i < worldMatrices.size(); ++i) {
+            const Matrix4x4 world = Multiply(subMesh.nodeTransform, worldMatrices[i]);
+            instanceData[i].World = world;
+            instanceData[i].WVP = Multiply(world, viewProjection);
+            instanceData[i].WorldInverseTranspose = Transpose(Inverse(world));
+        }
+        const DynamicBufferAllocation materialAllocation =
+            dxCommon_->AllocateDynamicBuffer(sizeof(MaterialConstants));
+        auto* material = static_cast<MaterialConstants*>(materialAllocation.cpuAddress);
+        *material = {};
+        material->color = {
+            color.x * source.diffuseColor.r,
+            color.y * source.diffuseColor.g,
+            color.z * source.diffuseColor.b,
+            color.w * source.diffuseColor.a * source.opacity
+        };
+        material->enableLighting = enableLighting ? 1 : 0;
+        material->uvTransform = MakeUVTransformMatrix(uvTransform);
+        material->specularColor = source.specularColor;
+        material->specularShininess = source.shininess;
+        material->metallic = source.metallic;
+        material->roughness = source.roughness;
+        material->normalMapEnabled = source.normalTextureHandle >= 0 ? 1 : 0;
+        material->metallicRoughnessMapEnabled = source.metallicRoughnessTextureHandle >= 0 ? 1 : 0;
+        const int texture = source.textureHandle >= 0 ? source.textureHandle : textureHandle;
+        commandList->SetGraphicsRootShaderResourceView(16, instances.gpuAddress);
+        commandList->SetGraphicsRootConstantBufferView(0, materialAllocation.gpuAddress);
+        commandList->SetGraphicsRootDescriptorTable(2, textureManager_->GetSrvHandleGPU(texture));
+        commandList->SetGraphicsRootDescriptorTable(
+            5, textureManager_->GetSrvHandleGPU(
+                   source.normalTextureHandle >= 0 ? source.normalTextureHandle : texture));
+        commandList->SetGraphicsRootDescriptorTable(
+            9, textureManager_->GetSrvHandleGPU(source.metallicRoughnessTextureHandle >= 0
+                                                    ? source.metallicRoughnessTextureHandle
+                                                    : texture));
+        commandList->DrawIndexedInstanced(
+            subMesh.indexCount,
+            static_cast<UINT>(worldMatrices.size()),
+            subMesh.indexStart,
+            0,
+            0);
+    }
+}
+
 void Model::DrawOutline(
     const Matrix4x4& worldMatrix,
     const ModelPose* pose) {
