@@ -19,5 +19,9 @@ bool Unpack(const std::filesystem::path& package, const std::filesystem::path& d
 // per-user folder the first time, then makes it the working folder so the game finds its data
 // there. Without a package the executable's folder becomes the working folder.
 bool PrepareRuntime(std::string& error);
+// Where the game's data is when there is no Game.pak: beside the executable when it was exported
+// as plain folders, otherwise the project root above it, which is how a build started from
+// Visual Studio finds its data. Returns the executable's folder when neither is found.
+std::filesystem::path FindPlainRoot(const std::filesystem::path& executableFolder);
 
 } // namespace GamePackage

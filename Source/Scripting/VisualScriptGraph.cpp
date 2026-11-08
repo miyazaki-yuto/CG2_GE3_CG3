@@ -6,6 +6,7 @@
 #include "VisualScriptAuthoring.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cmath>
 #include <sstream>
@@ -146,7 +147,7 @@ const std::vector<Pin> kSetActiveInputs{
 
 } // namespace
 
-void VisualScriptGraph::Clear() {
+void VisualScriptGraph::Clear() { Touch();
     functions_.clear();
     commentFrames_.clear();
     nextCommentFrameId_ = 1;
@@ -158,7 +159,7 @@ void VisualScriptGraph::Clear() {
     nextLinkId_ = 1;
 }
 
-void VisualScriptGraph::ResetToMovementSample() {
+void VisualScriptGraph::ResetToMovementSample() { Touch();
     Clear();
     const int updateId =
         AddNode(VisualScriptNodeType::EventUpdate, 40.0f, 80.0f).id;
@@ -179,7 +180,7 @@ void VisualScriptGraph::ResetToMovementSample() {
 VisualScriptNode& VisualScriptGraph::AddNode(
     VisualScriptNodeType type,
     float x,
-    float y) {
+    float y) { Touch();
     if(nextNodeId_<1||nextNodeId_>=2147483647) { throw std::overflow_error("Visual Script node IDs are exhausted."); }
     VisualScriptNode node{};
     node.id = nextNodeId_++;
@@ -245,6 +246,11 @@ VisualScriptNode& VisualScriptGraph::AddNode(
     if (type == VisualScriptNodeType::SetLanguage) { node.stringValue = "ja"; }
     if (type == VisualScriptNodeType::SetUIColor) { node.vectorValue = {1, 1, 1}; node.floatValue = 1; }
     if (type == VisualScriptNodeType::SetUITextReveal) { node.floatValue = -1; }
+    if (type == VisualScriptNodeType::SetTimeScale) { node.floatValue = 0.5f; }
+    if (type == VisualScriptNodeType::HitStop) { node.floatValue = 0.0f; node.floatValueB = 0.08f; }
+    if (type == VisualScriptNodeType::VibratePad) { node.floatValue = 0.5f; node.floatValueB = 0.5f; node.vectorValue.x = 0.2f; }
+    if (type == VisualScriptNodeType::SetVibrationStrength) { node.floatValue = 1; }
+    if (type == VisualScriptNodeType::BeginRebind || type == VisualScriptNodeType::ShowBinding) { node.stringValue = "Jump"; node.key = 0; node.inputCode = 0; }
     if (type == VisualScriptNodeType::SetRendererColor) { node.vectorValue = {1,1,1}; }
     if (type == VisualScriptNodeType::CrossFadeAnimation) {
         node.stringValue = "Walk";
@@ -305,7 +311,7 @@ VisualScriptNode& VisualScriptGraph::AddNode(
     return nodes_.back();
 }
 
-bool VisualScriptGraph::RemoveNode(int nodeId) {
+bool VisualScriptGraph::RemoveNode(int nodeId) { Touch();
     const auto node = std::find_if(
         nodes_.begin(), nodes_.end(),
         [nodeId](const VisualScriptNode& value) { return value.id == nodeId; });
@@ -387,7 +393,7 @@ bool VisualScriptGraph::CanConnect(int sourceNodeId, int sourcePinIndex, int tar
     return check.allowed;
 }
 
-bool VisualScriptGraph::Connect(const PinEndpoint& first, const PinEndpoint& second, std::string* error) {
+bool VisualScriptGraph::Connect(const PinEndpoint& first, const PinEndpoint& second, std::string* error) { Touch();
     const auto check = CanConnect(first,second);
     if (error != nullptr) { *error = check.error; }
     if (!check.allowed) { return false; }
@@ -405,12 +411,12 @@ bool VisualScriptGraph::Connect(const PinEndpoint& first, const PinEndpoint& sec
     return true;
 }
 
-bool VisualScriptGraph::Connect(int sourceNodeId, int sourcePinIndex, int targetNodeId, int targetPinIndex, std::string* error) {
+bool VisualScriptGraph::Connect(int sourceNodeId, int sourcePinIndex, int targetNodeId, int targetPinIndex, std::string* error) { Touch();
     return Connect({sourceNodeId,sourcePinIndex,PinDirection::Output,{}},
         {targetNodeId,targetPinIndex,PinDirection::Input,{}},error);
 }
 
-bool VisualScriptGraph::DisconnectInput(int targetNodeId, int targetPinIndex) {
+bool VisualScriptGraph::DisconnectInput(int targetNodeId, int targetPinIndex) { Touch();
     const size_t previousSize = links_.size();
     std::erase_if(
         links_,
@@ -421,7 +427,7 @@ bool VisualScriptGraph::DisconnectInput(int targetNodeId, int targetPinIndex) {
     return links_.size() != previousSize;
 }
 
-bool VisualScriptGraph::RemoveLink(int linkId) {
+bool VisualScriptGraph::RemoveLink(int linkId) { Touch();
     const size_t previousSize = links_.size();
     std::erase_if(
         links_,
@@ -430,7 +436,7 @@ bool VisualScriptGraph::RemoveLink(int linkId) {
 }
 
 VisualScriptVariable& VisualScriptGraph::AddVariable(
-    VisualScriptValueType type) {
+    VisualScriptValueType type) { Touch();
     const char* prefix = type == VisualScriptValueType::Boolean
         ? "BoolVariable"
         : type == VisualScriptValueType::Vector3
@@ -447,7 +453,7 @@ VisualScriptVariable& VisualScriptGraph::AddVariable(
     return variables_.back();
 }
 
-bool VisualScriptGraph::RemoveVariable(size_t index) {
+bool VisualScriptGraph::RemoveVariable(size_t index) { Touch();
     if (index >= variables_.size()) {
         return false;
     }
@@ -464,7 +470,7 @@ bool VisualScriptGraph::RemoveVariable(size_t index) {
 }
 
 VisualScriptVariable* VisualScriptGraph::FindVariable(
-    const std::string& name) {
+    const std::string& name) { Touch();
     const auto iterator = std::find_if(
         variables_.begin(), variables_.end(),
         [&name](const VisualScriptVariable& variable) {
@@ -483,7 +489,7 @@ const VisualScriptVariable* VisualScriptGraph::FindVariable(
     return iterator == variables_.end() ? nullptr : &*iterator;
 }
 
-VisualScriptNode* VisualScriptGraph::FindNode(int nodeId) {
+VisualScriptNode* VisualScriptGraph::FindNode(int nodeId) { Touch();
     const auto iterator = std::find_if(
         nodes_.begin(), nodes_.end(),
         [nodeId](const VisualScriptNode& node) { return node.id == nodeId; });
@@ -767,6 +773,19 @@ const char* VisualScriptGraph::GetNodeTypeName(VisualScriptNodeType type) {
     case VisualScriptNodeType::SnapUIGauge: return "SnapUIGauge";
     case VisualScriptNodeType::SetUITextReveal: return "SetUITextReveal";
     case VisualScriptNodeType::GetUITextLength: return "GetUITextLength";
+    case VisualScriptNodeType::SetTimeScale: return "SetTimeScale";
+    case VisualScriptNodeType::HitStop: return "HitStop";
+    case VisualScriptNodeType::PauseGame: return "PauseGame";
+    case VisualScriptNodeType::ResumeGame: return "ResumeGame";
+    case VisualScriptNodeType::IsGamePaused: return "IsGamePaused";
+    case VisualScriptNodeType::GetUnscaledDelta: return "GetUnscaledDelta";
+    case VisualScriptNodeType::VibratePad: return "VibratePad";
+    case VisualScriptNodeType::StopVibration: return "StopVibration";
+    case VisualScriptNodeType::SetVibrationStrength: return "SetVibrationStrength";
+    case VisualScriptNodeType::BeginRebind: return "BeginRebind";
+    case VisualScriptNodeType::IsRebinding: return "IsRebinding";
+    case VisualScriptNodeType::ShowBinding: return "ShowBinding";
+    case VisualScriptNodeType::ResetBindings: return "ResetBindings";
     case VisualScriptNodeType::SetUIVisible: return "SetUIVisible";
     case VisualScriptNodeType::ChangeScene: return "ChangeScene";
     case VisualScriptNodeType::GetSharedFloat: return "GetSharedFloat";
@@ -805,7 +824,7 @@ bool VisualScriptGraph::TryParseNodeType(
     const std::string& text,
     VisualScriptNodeType& type) {
     for (int value = static_cast<int>(VisualScriptNodeType::EventStart);
-         value <= static_cast<int>(VisualScriptNodeType::GetUITextLength); ++value) {
+         value <= static_cast<int>(VisualScriptNodeType::ResetBindings); ++value) {
         const auto candidate = static_cast<VisualScriptNodeType>(value);
         if (text == GetNodeTypeName(candidate)) {
             type = candidate;
@@ -964,6 +983,19 @@ const std::vector<VisualScriptPinDefinition>& VisualScriptGraph::GetInputPins(
     case VisualScriptNodeType::SetUIColor: return kColorInputs;
     case VisualScriptNodeType::SetUITextReveal: return kMaterialFloatInputs;
     case VisualScriptNodeType::GetUITextLength: return kTargetInput;
+    case VisualScriptNodeType::SetTimeScale:
+    case VisualScriptNodeType::SetVibrationStrength: return kRenderScaleInputs;
+    case VisualScriptNodeType::HitStop:
+    case VisualScriptNodeType::PauseGame:
+    case VisualScriptNodeType::ResumeGame:
+    case VisualScriptNodeType::VibratePad:
+    case VisualScriptNodeType::StopVibration:
+    case VisualScriptNodeType::BeginRebind:
+    case VisualScriptNodeType::ResetBindings: return kExecutionOnlyInputs;
+    case VisualScriptNodeType::ShowBinding: return kDestroyInputs;
+    case VisualScriptNodeType::IsGamePaused:
+    case VisualScriptNodeType::GetUnscaledDelta:
+    case VisualScriptNodeType::IsRebinding: return kNoPins;
     case VisualScriptNodeType::SaveExists: return kNoPins;
     case VisualScriptNodeType::SetUIVisible: return kSetActiveInputs;
     case VisualScriptNodeType::NextScene:
@@ -1123,6 +1155,19 @@ const std::vector<VisualScriptPinDefinition>& VisualScriptGraph::GetOutputPins(
     case VisualScriptNodeType::EventUIHoverEnter:
     case VisualScriptNodeType::EventUIHoverExit: return kGameButtonOutputs;
     case VisualScriptNodeType::GetUITextLength: return kFloatOutput;
+    case VisualScriptNodeType::SetTimeScale:
+    case VisualScriptNodeType::HitStop:
+    case VisualScriptNodeType::PauseGame:
+    case VisualScriptNodeType::ResumeGame:
+    case VisualScriptNodeType::VibratePad:
+    case VisualScriptNodeType::StopVibration:
+    case VisualScriptNodeType::SetVibrationStrength:
+    case VisualScriptNodeType::BeginRebind:
+    case VisualScriptNodeType::ShowBinding:
+    case VisualScriptNodeType::ResetBindings: return kActionOutput;
+    case VisualScriptNodeType::IsGamePaused:
+    case VisualScriptNodeType::IsRebinding: return kBooleanValueOutput;
+    case VisualScriptNodeType::GetUnscaledDelta: return kFloatOutput;
     case VisualScriptNodeType::SaveExists: return kBooleanValueOutput;
     case VisualScriptNodeType::SetUIVisible: return kActionOutput;
     case VisualScriptNodeType::NextScene:
@@ -1227,8 +1272,41 @@ bool VisualScriptGraph::TryParseValueType(
     return false;
 }
 
-std::string VisualScriptGraph::ToJson() const { return VisualScriptAuthoring::SerializeGraph(*this,false); }
-bool VisualScriptGraph::LoadFromJson(const std::string& json,std::string& error) { return VisualScriptAuthoring::DeserializeGraph(json,*this,error); }
+std::string VisualScriptGraph::ToJson() const {
+    // Writing a big graph takes tens of milliseconds and the editor asks several times a second, so
+    // the text is kept. Revision says when the graph may have changed (anything that hands it out for
+    // writing counts); comparing with the data the text was written from tells whether it really did.
+    const auto revision = Revision();
+    if (jsonRevision_ == revision) {
+        return jsonCache_;
+    }
+    if (jsonSnapshot_ != nullptr && SameContent(*jsonSnapshot_)) {
+        jsonRevision_ = revision;
+        return jsonCache_;
+    }
+    jsonCache_ = VisualScriptAuthoring::SerializeGraph(*this, false);
+    jsonRevision_ = revision;
+    auto snapshot = std::make_shared<VisualScriptGraph>(*this);
+    snapshot->DropCaches(); // A snapshot of a snapshot would keep every old version alive.
+    jsonSnapshot_ = std::move(snapshot);
+    return jsonCache_;
+}
+
+void VisualScriptGraph::DropCaches() const {
+    jsonCache_.clear();
+    jsonRevision_ = 0;
+    jsonSnapshot_.reset();
+    for (const auto& function : functions_) function.graph.DropCaches();
+    for (const auto& behavior : behaviors_) behavior.graph.DropCaches();
+}
+
+bool VisualScriptGraph::SameContent(const VisualScriptGraph& other) const {
+    // Every saved member except the caches. Add new members here as well.
+    return graphId_ == other.graphId_ && nextCommentFrameId_ == other.nextCommentFrameId_ && nextNodeId_ == other.nextNodeId_ &&
+           nextLinkId_ == other.nextLinkId_ && nodes_ == other.nodes_ && links_ == other.links_ && variables_ == other.variables_ &&
+           commentFrames_ == other.commentFrames_ && functions_ == other.functions_ && behaviors_ == other.behaviors_;
+}
+bool VisualScriptGraph::LoadFromJson(const std::string& json,std::string& error) { Touch(); return VisualScriptAuthoring::DeserializeGraph(json,*this,error); }
 bool VisualScriptGraph::Save(const std::string& path,std::string& error) const {
     try {
         const auto issues=VisualScriptAuthoring::Validate(*this,false);
@@ -1237,7 +1315,7 @@ bool VisualScriptGraph::Save(const std::string& path,std::string& error) const {
     }
     catch(const std::exception& e) { error=e.what(); return false; }
 }
-bool VisualScriptGraph::Load(const std::string& path,std::string& error) {
+bool VisualScriptGraph::Load(const std::string& path,std::string& error) { Touch();
     std::string text; return VisualScriptAuthoring::ReadText(path,text,error) && LoadFromJson(text,error);
 }
 
@@ -1702,7 +1780,7 @@ const std::vector<VisualScriptGraph::NodeCatalogEntry>& VisualScriptGraph::GetNo
          "このグラフの音声の再生中・一時停止中・停止中と音量を取得します。"},
         {VisualScriptNodeType::PlayAudio, "音声を再生", "演出",
          "音声 音楽 効果音 再生 BGM SE sound audio music",
-         "指定した音声ファイル（WAV／OGG）を、このスクリプトの音声として再生します。ループ再生も設定できます。"},
+         "指定した音声ファイル（WAV／OGG／MP3）を、このスクリプトの音声として再生します。ループ再生も設定できます。"},
         {VisualScriptNodeType::StopSound, "音声を停止", "演出",
          "音声 音楽 効果音 停止 BGM SE sound audio music",
          "このスクリプトが再生した、指定した音声を停止します。"},
@@ -1809,6 +1887,45 @@ const std::vector<VisualScriptGraph::NodeCatalogEntry>& VisualScriptGraph::GetNo
         {VisualScriptNodeType::SetUITextReveal, "文字送りを設定", "UI / テキスト",
          "文字送り 会話 タイプライター reveal typewriter",
          "表示する文字数を設定します。負の数ですべて表示します。"},
+        {VisualScriptNodeType::PauseGame, "ゲームを一時停止", "UI / ゲーム進行",
+         "ポーズ 一時停止 pause メニュー",
+         "時間を止めます。UIと、インスペクターで「一時停止中も動かす」にしたスクリプトは動き続けます。"},
+        {VisualScriptNodeType::ResumeGame, "ゲームを再開", "UI / ゲーム進行",
+         "ポーズ 再開 resume メニュー",
+         "時間を元の速さに戻し、一時停止で止めた音を再開します。"},
+        {VisualScriptNodeType::IsGamePaused, "一時停止中か", "UI / ゲーム進行",
+         "ポーズ 一時停止 確認 pause",
+         "ゲームが一時停止中かを調べます。"},
+        {VisualScriptNodeType::SetTimeScale, "時間の速さを設定", "UI / ゲーム進行",
+         "スロー 速度 時間 倍速 time scale slow",
+         "ゲームの進む速さを設定します。1で通常、0.5で半分の速さです。"},
+        {VisualScriptNodeType::HitStop, "ヒットストップ", "演出",
+         "ヒットストップ 手応え スロー 一瞬 hit stop",
+         "指定した実時間の間だけ時間の速さを変え、そのあと元に戻します。攻撃の手応えに使います。"},
+        {VisualScriptNodeType::GetUnscaledDelta, "実時間の経過秒", "UI / ゲーム進行",
+         "時間 実時間 delta unscaled",
+         "時間の速さに影響されない、このフレームの秒数を返します。"},
+        {VisualScriptNodeType::VibratePad, "パッドを振動", "入力",
+         "振動 バイブレーション パッド rumble vibration",
+         "指定したプレイヤーのパッドを振動させます。低音は重い揺れ、高音は細かい揺れです。"},
+        {VisualScriptNodeType::StopVibration, "振動を止める", "入力",
+         "振動 停止 パッド rumble stop",
+         "指定したプレイヤーのパッドの振動を止めます。"},
+        {VisualScriptNodeType::SetVibrationStrength, "振動の強さを設定", "入力",
+         "振動 強さ オプション rumble",
+         "すべての振動の強さを設定します。0で無効になります。選択はプレイヤーのPCに保存します。"},
+        {VisualScriptNodeType::BeginRebind, "キー割り当てを開始", "入力",
+         "キーコンフィグ 割り当て 変更 rebind",
+         "次に押されたキーやボタンを、アクションに割り当てて保存します。Escで取り消します。"},
+        {VisualScriptNodeType::IsRebinding, "キー割り当て中か", "入力",
+         "キーコンフィグ 割り当て 待機 rebind",
+         "「キー割り当てを開始」のあと、入力を待っている間trueを返します。"},
+        {VisualScriptNodeType::ShowBinding, "キー割り当てをUIに表示", "入力",
+         "キーコンフィグ 表示 テキスト rebind",
+         "アクションに割り当てられたキーの名前を、対象のUIの文字にします。"},
+        {VisualScriptNodeType::ResetBindings, "キー割り当てを初期値に戻す", "入力",
+         "キーコンフィグ 初期化 リセット rebind reset",
+         "アクションの割り当てを初期値に戻します。空にするとすべて戻します。"},
         {VisualScriptNodeType::GetUITextLength, "UIの文字数", "UI / テキスト",
          "文字数 文字送り 会話 長さ length",
          "表示される文字数を返します。タグは数えません。文字送りの終わりを調べられます。"},
@@ -1928,13 +2045,13 @@ std::vector<VisualScriptGraph::NodeCandidate> VisualScriptGraph::GetConnectionCa
     return candidates;
 }
 
-VisualScriptVariable* VisualScriptGraph::FindVariableById(const std::string& id) {
+VisualScriptVariable* VisualScriptGraph::FindVariableById(const std::string& id) { Touch();
     for(auto& v:variables_)if(VisualScriptParameters::VariableId(v)==id)return &v;return nullptr;
 }
 const VisualScriptVariable* VisualScriptGraph::FindVariableById(const std::string& id) const {
     for(const auto& v:variables_)if(VisualScriptParameters::VariableId(v)==id)return &v;return nullptr;
 }
-bool VisualScriptGraph::RenameVariable(const std::string& name,const std::string& newName,std::string& error) {
+bool VisualScriptGraph::RenameVariable(const std::string& name,const std::string& newName,std::string& error) { Touch();
     auto* variable=FindVariable(name);if(!variable||newName.empty()||newName.size()>128||(newName!=name&&FindVariable(newName))){error="Invalid or duplicate variable name.";return false;}
     if(variable->id.empty())variable->id=VisualScriptParameters::VariableId(*variable);
     for(auto& node:nodes_){const auto kind=std::string(GetNodeTypeName(node.type));if(kind.ends_with("Variable")&&node.stringValue==name&&(graphId_=="main"||!node.graphVariable))node.stringValue=newName;}
@@ -1943,17 +2060,17 @@ bool VisualScriptGraph::RenameVariable(const std::string& name,const std::string
 }
 
 
-VisualScriptCommentFrame& VisualScriptGraph::AddCommentFrame(float x, float y) {
+VisualScriptCommentFrame& VisualScriptGraph::AddCommentFrame(float x, float y) { Touch();
     VisualScriptCommentFrame frame;
     frame.id = nextCommentFrameId_++;
     frame.x = x; frame.y = y;
     commentFrames_.push_back(std::move(frame));
     return commentFrames_.back();
 }
-bool VisualScriptGraph::RemoveCommentFrame(int id) {
+bool VisualScriptGraph::RemoveCommentFrame(int id) { Touch();
     return std::erase_if(commentFrames_, [id](const auto& frame) { return frame.id == id; }) != 0;
 }
-VisualScriptCommentFrame* VisualScriptGraph::FindCommentFrame(int id) {
+VisualScriptCommentFrame* VisualScriptGraph::FindCommentFrame(int id) { Touch();
     for (auto& frame : commentFrames_) { if (frame.id == id) { return &frame; } }
     return nullptr;
 }
@@ -1961,7 +2078,7 @@ const VisualScriptCommentFrame* VisualScriptGraph::FindCommentFrame(int id) cons
     for (const auto& frame : commentFrames_) { if (frame.id == id) { return &frame; } }
     return nullptr;
 }
-bool VisualScriptGraph::SetGroupMembers(int frameId, const std::vector<int>& nodes, std::string& error) {
+bool VisualScriptGraph::SetGroupMembers(int frameId, const std::vector<int>& nodes, std::string& error) { Touch();
     auto* frame = FindCommentFrame(frameId);
     if (!frame) { error = "Comment frame does not exist."; return false; }
     std::unordered_set<int> unique;
@@ -1976,7 +2093,7 @@ bool VisualScriptGraph::SetGroupMembers(int frameId, const std::vector<int>& nod
     frame->memberNodeIds = nodes;
     error.clear(); return true;
 }
-bool VisualScriptGraph::FitCommentFrame(int id, float nodeWidth, float nodeHeight) {
+bool VisualScriptGraph::FitCommentFrame(int id, float nodeWidth, float nodeHeight) { Touch();
     auto* frame = FindCommentFrame(id);
     if (!frame || frame->memberNodeIds.empty()) { return false; }
     float left = 1000000, top = 1000000, right = -1000000, bottom = -1000000;
@@ -1994,7 +2111,7 @@ bool VisualScriptGraph::FitCommentFrame(int id, float nodeWidth, float nodeHeigh
     frame->height = (std::max)(kMinimumCommentHeight, bottom + 24 - frame->y);
     return true;
 }
-void VisualScriptGraph::MoveCommentSelection(const std::vector<int>& frames, const std::vector<int>& nodes, float dx, float dy) {
+void VisualScriptGraph::MoveCommentSelection(const std::vector<int>& frames, const std::vector<int>& nodes, float dx, float dy) { Touch();
     if (!std::isfinite(dx) || !std::isfinite(dy)) { return; }
     std::unordered_set<int> members(nodes.begin(), nodes.end()), uniqueFrames(frames.begin(), frames.end());
     for (int id : uniqueFrames) {
@@ -2059,7 +2176,7 @@ std::string VisualScriptGraph::GetPinId(const VisualScriptNode& node,bool input,
     const int dataIndex=index-(node.functionPure?0:1);
     return dataIndex>=0&&dataIndex<static_cast<int>(ports.size())?ports[dataIndex].id:std::string{};
 }
-VisualScriptGraph* VisualScriptGraph::FindGraph(const std::string& id) {
+VisualScriptGraph* VisualScriptGraph::FindGraph(const std::string& id) { Touch();
     if(id.empty()||id==graphId_)return this;
     for(auto& behavior:behaviors_)if(behavior.id==id)return &behavior.graph;
     for(auto& function:functions_)if(function.id==id)return &function.graph;
@@ -2071,7 +2188,7 @@ const VisualScriptGraph* VisualScriptGraph::FindGraph(const std::string& id) con
     for(const auto& function:functions_)if(function.id==id)return &function.graph;
     return nullptr;
 }
-VisualScriptFunction* VisualScriptGraph::FindFunction(const std::string& id) {
+VisualScriptFunction* VisualScriptGraph::FindFunction(const std::string& id) { Touch();
     for(auto& function:functions_)if(function.id==id)return &function;
     return nullptr;
 }
@@ -2079,7 +2196,7 @@ const VisualScriptFunction* VisualScriptGraph::FindFunction(const std::string& i
     for(const auto& function:functions_)if(function.id==id)return &function;
     return nullptr;
 }
-VisualScriptFunction& VisualScriptGraph::AddFunction(const std::string& name,bool pure,bool subgraph) {
+VisualScriptFunction& VisualScriptGraph::AddFunction(const std::string& name,bool pure,bool subgraph) { Touch();
     VisualScriptFunction function;
     function.id="fn-"+VisualScriptParameters::NewId();function.name=name;function.pure=pure;function.subgraph=subgraph;
     function.graph.graphId_=function.id;
@@ -2090,15 +2207,15 @@ VisualScriptFunction& VisualScriptGraph::AddFunction(const std::string& name,boo
     if(!pure)function.graph.Connect(1,0,2,0);
     functions_.push_back(std::move(function));return functions_.back();
 }
-bool VisualScriptGraph::RemoveFunction(const std::string& id) {
+bool VisualScriptGraph::RemoveFunction(const std::string& id) { Touch();
     return std::erase_if(functions_,[&](const auto& function){return function.id==id;})!=0;
 }
-VisualScriptNode& VisualScriptGraph::AddFunctionCall(const VisualScriptFunction& function,float x,float y) {
+VisualScriptNode& VisualScriptGraph::AddFunctionCall(const VisualScriptFunction& function,float x,float y) { Touch();
     auto& node=AddNode(VisualScriptNodeType::CallFunction,x,y);
     node.functionId=function.id;node.functionPure=function.pure;node.functionInputs=function.inputs;node.functionOutputs=function.outputs;node.name=function.name;
     return node;
 }
-void VisualScriptGraph::RefreshFunctionSignatures() {
+void VisualScriptGraph::RefreshFunctionSignatures() { Touch();
     const auto update=[&](VisualScriptGraph& graph) {
         for(auto& node:graph.nodes_) {
             if(!IsFunctionNode(node.type))continue;
@@ -2134,7 +2251,7 @@ void VisualScriptGraph::RefreshFunctionSignatures() {
 }
 
 bool VisualScriptGraph::ExtractFunction(const std::string& graphId,const std::vector<int>& nodeIds,
-    const std::string& name,bool subgraph,std::string& newId,std::string& error) {
+    const std::string& name,bool subgraph,std::string& newId,std::string& error) { Touch();
     auto edited=*this;auto* source=edited.FindGraph(graphId);
     const auto reject=[&](const std::string& message){error=message;return false;};
     if(!source||nodeIds.empty()||name.empty())return reject("グラフ・選択ノード・関数名を指定してください。");
@@ -2262,7 +2379,7 @@ default:
 
 bool VisualScriptGraph::AddProcessSet(int preset, const std::string& field,
                                       const std::string& fieldLabel, uint32_t slot,
-                                      const std::string& graphId, int& callId, std::string& error) {
+                                      const std::string& graphId, int& callId, std::string& error) { Touch();
     using N = VisualScriptNodeType;
     using T = VisualScriptValueType;
     if (preset < 0 || preset > 2 || (preset < 2 && field.empty())) {
@@ -2410,7 +2527,7 @@ bool VisualScriptGraph::ValidateActionBindings(const InputBindingOverride& bindi
     }
     error.clear(); return true;
 }
-bool VisualScriptGraph::SetActionBindings(int nodeId, const InputBindingOverride& bindings, std::string& error) {
+bool VisualScriptGraph::SetActionBindings(int nodeId, const InputBindingOverride& bindings, std::string& error) { Touch();
     const auto* source = FindNode(nodeId);
     if (!source || !IsActionInput(source->type)) { error = "入力アクションのノードを選択してください。"; return false; }
     if (!ValidateActionBindings(bindings, error)) return false;
@@ -2418,4 +2535,17 @@ bool VisualScriptGraph::SetActionBindings(int nodeId, const InputBindingOverride
     for (auto& node : nodes_)
         if (IsActionInput(node.type) && node.stringValue == name) node.actionBindings = bindings;
     return true;
+}
+
+uint64_t VisualScriptGraph::NewRevision() {
+    static std::atomic<uint64_t> next{1};
+    return next.fetch_add(1, std::memory_order_relaxed);
+}
+void VisualScriptGraph::Touch() const { revision_ = NewRevision(); }
+uint64_t VisualScriptGraph::Revision() const {
+    // The newest number anywhere inside: a change in a function or behavior counts for the whole.
+    uint64_t newest = revision_;
+    for (const auto& function : functions_) newest = (std::max)(newest, function.graph.Revision());
+    for (const auto& behavior : behaviors_) newest = (std::max)(newest, behavior.graph.Revision());
+    return newest;
 }

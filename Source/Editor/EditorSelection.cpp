@@ -146,6 +146,10 @@ void Editor::PickGameObjectAtViewport(
 }
 
 void Editor::RenderSelectionOutline(Scene& scene) {
+    if (mapEdit_.active) {
+        RenderMapGhost(scene); // In map editing the ghost and the aimed-at tint replace the outline.
+        return;
+    }
     GameObject* selectedObject = scene.FindGameObject(selectedGameObjectId_);
     if (selectedObject == nullptr || selectedObject->IsPendingDestroy() ||
         !selectedObject->IsActiveInHierarchy()) {

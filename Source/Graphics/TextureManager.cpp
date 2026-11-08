@@ -1,4 +1,5 @@
 #include "TextureManager.h"
+#include "Diagnostics.h"
 #include "DX12Utility.h"
 
 #include <algorithm>
@@ -160,11 +161,11 @@ void TextureManager::Initialize(ID3D12Device* device) {
 
 bool TextureManager::ReportTextureLimit() {
     lastError_.clear();
-    if (textureCount_ < kMaxTextures) {
+    if (textureCount_ < kMaxTextures || !freeSlots_.empty()) {
         return false;
     }
     lastError_ = "Texture limit reached (" + std::to_string(kMaxTextures) + ").";
-    OutputDebugStringA((lastError_ + "\n").c_str());
+    Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Texture, lastError_);
     return true;
 }
 
@@ -211,6 +212,7 @@ int TextureManager::LoadTexture(
     const std::string cacheKey = filePath + (useSrgb ? "|srgb" : "|linear");
     const auto cacheIt = textureCache_.find(cacheKey);
     if (cacheIt != textureCache_.end()) {
+        MarkUsed(cacheIt->second);
         return cacheIt->second;
     }
 
@@ -269,6 +271,7 @@ int TextureManager::LoadTextureFromMemory(
         cacheKey + (useSrgb ? "|srgb" : "|linear");
     const auto cacheIt = textureCache_.find(typedCacheKey);
     if (cacheIt != textureCache_.end()) {
+        MarkUsed(cacheIt->second);
         return cacheIt->second;
     }
     if (ReportTextureLimit()) {
@@ -299,6 +302,7 @@ int TextureManager::LoadTextureFromRgbaMemory(
         cacheKey + (useSrgb ? "|srgb" : "|linear");
     const auto cacheIt = textureCache_.find(typedCacheKey);
     if (cacheIt != textureCache_.end()) {
+        MarkUsed(cacheIt->second);
         return cacheIt->second;
     }
     if (ReportTextureLimit()) {
@@ -316,7 +320,7 @@ int TextureManager::LoadTextureFromRgbaMemory(
 }
 
 bool TextureManager::UpdateRgbaTexture(int handle, const uint8_t* pixels, uint32_t width, uint32_t height, ID3D12GraphicsCommandList* commands) {
-    if (handle < 0 || static_cast<uint32_t>(handle) >= textureCount_ || pixels == nullptr || commands == nullptr) { return false; }
+    if (handle < 0 || static_cast<uint32_t>(handle) >= textureCount_ || !textureResources_[handle] || pixels == nullptr || commands == nullptr) { return false; }
     auto* texture = textureResources_[handle].Get();
     const auto desc = texture->GetDesc();
     if (desc.Width != width || desc.Height != height) { return false; }
@@ -338,12 +342,21 @@ int TextureManager::CreateTextureFromImage(
     const DirectX::ScratchImage& mipImages,
     ID3D12GraphicsCommandList* commandList) {
     const DirectX::TexMetadata& metadata = mipImages.GetMetadata();
-    textureResources_[textureCount_] =
+    // A number freed by an earlier scene is reused first, so the limit counts live textures.
+    uint32_t slot = textureCount_;
+    if (!freeSlots_.empty()) {
+        slot = freeSlots_.back();
+        freeSlots_.pop_back();
+    } else {
+        ++textureCount_;
+        texturePaths_.emplace_back();
+    }
+    textureResources_[slot] =
         DX12Utility::CreateTextureResource(device_, metadata);
 
     Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource =
         DX12Utility::UploadTextureData(
-            textureResources_[textureCount_].Get(),
+            textureResources_[slot].Get(),
             mipImages,
             device_,
             commandList);
@@ -352,7 +365,7 @@ int TextureManager::CreateTextureFromImage(
     D3D12_CPU_DESCRIPTOR_HANDLE srvHandleCPU =
         srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
     srvHandleCPU.ptr += descriptorSize_ *
-        (kTextureDescriptorOffset + textureCount_);
+        (kTextureDescriptorOffset + slot);
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
     srvDesc.Format = metadata.format;
@@ -360,18 +373,77 @@ int TextureManager::CreateTextureFromImage(
     srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srvDesc.Texture2D.MipLevels = static_cast<UINT>(metadata.mipLevels);
     device_->CreateShaderResourceView(
-        textureResources_[textureCount_].Get(),
+        textureResources_[slot].Get(),
         &srvDesc,
         srvHandleCPU);
     auto staging = cpuDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
-    staging.ptr += static_cast<SIZE_T>(descriptorSize_) * textureCount_;
-    device_->CreateShaderResourceView(textureResources_[textureCount_].Get(), &srvDesc, staging);
+    staging.ptr += static_cast<SIZE_T>(descriptorSize_) * slot;
+    device_->CreateShaderResourceView(textureResources_[slot].Get(), &srvDesc, staging);
 
-    const int textureIndex = static_cast<int>(textureCount_);
+    const int textureIndex = static_cast<int>(slot);
     textureCache_[cacheKey] = textureIndex;
-    texturePaths_.push_back(sourcePath);
-    ++textureCount_;
+    texturePaths_[slot] = sourcePath;
+    lastUsed_[slot] = generation_;
+    pinned_[slot] = false;
     return textureIndex;
+}
+
+void TextureManager::MarkUsed(int textureIndex) {
+    if (textureIndex >= 0 && static_cast<uint32_t>(textureIndex) < textureCount_) {
+        lastUsed_[static_cast<size_t>(textureIndex)] = generation_;
+    }
+}
+
+void TextureManager::Pin(int textureIndex) {
+    if (textureIndex >= 0 && static_cast<uint32_t>(textureIndex) < textureCount_) {
+        pinned_[static_cast<size_t>(textureIndex)] = true;
+    }
+}
+
+void TextureManager::PinLoaded() {
+    for (uint32_t index = 0; index < textureCount_; ++index) {
+        if (textureResources_[index]) { pinned_[index] = true; }
+    }
+}
+
+size_t TextureManager::ReleaseUnused(ID3D12GraphicsCommandList* commandList) {
+    if (releasedTexture_ < 0 && commandList != nullptr) {
+        constexpr uint8_t magenta[] = {255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255};
+        releasedTexture_ = LoadTextureFromRgbaMemory("__CG2ReleasedTexture", magenta, 2, 2, commandList, true);
+        Pin(releasedTexture_);
+    }
+    size_t released = 0;
+    for (uint32_t index = 0; index < textureCount_; ++index) {
+        if (!textureResources_[index] || pinned_[index] || lastUsed_[index] == generation_) { continue; }
+        // Handed to the upload list, which frees it once the GPU has passed this frame.
+        intermediateResources_.push_back(std::move(textureResources_[index]));
+        textureResources_[index].Reset();
+        D3D12_SHADER_RESOURCE_VIEW_DESC view{};
+        view.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+        view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+        view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+        view.Texture2D.MipLevels = 1;
+        ID3D12Resource* placeholder = releasedTexture_ >= 0 ? textureResources_[releasedTexture_].Get() : nullptr;
+        if (placeholder != nullptr) {
+            view.Format = placeholder->GetDesc().Format;
+            view.Texture2D.MipLevels = placeholder->GetDesc().MipLevels;
+        }
+        auto shaderVisible = srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+        shaderVisible.ptr += descriptorSize_ * (kTextureDescriptorOffset + index);
+        device_->CreateShaderResourceView(placeholder, &view, shaderVisible);
+        auto staging = cpuDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+        staging.ptr += static_cast<SIZE_T>(descriptorSize_) * index;
+        device_->CreateShaderResourceView(placeholder, &view, staging);
+        texturePaths_[index].clear();
+        freeSlots_.push_back(index);
+        ++released;
+    }
+    if (released > 0) {
+        std::erase_if(textureCache_, [this](const auto& entry) {
+            return !textureResources_[static_cast<size_t>(entry.second)];
+        });
+    }
+    return released;
 }
 
 bool TextureManager::GetTextureSize(int textureIndex, uint32_t& width, uint32_t& height) const {

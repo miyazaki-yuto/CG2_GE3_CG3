@@ -86,6 +86,11 @@ public:
     const std::vector<Triangle>& GetMeshTriangles() const {
         return meshTriangles_;
     }
+    // Tells an object's colliders apart, such as "Body" and "Hitbox". May be empty.
+    const std::string& GetColliderName() const { return colliderName_; }
+    void SetColliderName(const std::string& name) { colliderName_ = name; }
+    // Unique while the program runs. Not saved.
+    uint64_t GetRuntimeId() const { return runtimeId_; }
     bool IsTrigger() const { return isTrigger_; }
     void SetTrigger(bool trigger) { isTrigger_ = trigger; }
     bool IsDebugDrawEnabled() const { return debugDrawEnabled_; }
@@ -128,6 +133,8 @@ private:
     Vector3 centerOffset_{};
     float radius_ = 0.5f;
     Vector3 halfExtents_{ 0.5f, 0.5f, 0.5f };
+    std::string colliderName_;
+    uint64_t runtimeId_ = 0;
     bool isTrigger_ = false;
     bool debugDrawEnabled_ = true;
     bool isColliding_ = false;

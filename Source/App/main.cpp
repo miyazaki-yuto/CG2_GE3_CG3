@@ -1,7 +1,10 @@
 #include <Windows.h>
+#include "FrameProfiler.h"
+#include "Diagnostics.h"
 #include "Engine.h"
 #include "TeamWorkspace.h"
 #include "VisualScriptAuthoring.h"
+#include "TextureManager.h"
 #include <shellapi.h>
 #include "AssetManager.h"
 #include "AudioManager.h"
@@ -101,6 +104,32 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
         LocalFree(arguments);
         return report.Ok() && written ? 0 : 2;
     }
+    if (arguments && argumentCount >= 5 && std::wstring_view(arguments[1]) == L"--merge-documents") {
+        // CG2.exe --merge-documents <base> <ours> <theirs>. On success ours holds the result, as a
+        // Git merge driver expects. Exit code 1 means a real conflict and ours is left unchanged.
+        std::string base, ours, theirs, error;
+        const auto oursPath = TeamWorkspace::Text(std::filesystem::path(arguments[3]));
+        int code = 2;
+        if (VisualScriptAuthoring::ReadText(TeamWorkspace::Text(std::filesystem::path(arguments[2])), base, error) &&
+            VisualScriptAuthoring::ReadText(oursPath, ours, error) &&
+            VisualScriptAuthoring::ReadText(TeamWorkspace::Text(std::filesystem::path(arguments[4])), theirs, error)) {
+            const auto merged = TeamWorkspace::MergeDocuments(base, ours, theirs);
+            if (merged.conflicts.empty()) {
+                code = VisualScriptAuthoring::WriteText(oursPath, merged.text, error) ? 0 : 2;
+            } else {
+                code = 1;
+                error.clear();
+                for (const auto& conflict : merged.conflicts)
+                    error += conflict + "\n";
+            }
+        }
+        DWORD count = 0;
+        const auto output = GetStdHandle(STD_OUTPUT_HANDLE);
+        if (output && output != INVALID_HANDLE_VALUE && !error.empty())
+            WriteFile(output, error.data(), static_cast<DWORD>(error.size()), &count, nullptr);
+        LocalFree(arguments);
+        return code;
+    }
     if (arguments && argumentCount >= 4 && std::wstring_view(arguments[1]) == L"--pack-resources") {
         // CG2.exe --pack-resources <root> <output.pak> [folder...]. Defaults to the game's data folders.
         std::vector<std::string> folders;
@@ -118,13 +147,20 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
     // --smoke-test [frames]: run hidden, exit normally after that many frames. Any failure
     // becomes a nonzero exit code instead of a dialog, so build machines can use it.
     // --build-shader-cache: also load every scene and write compiled shaders to Shaders/Cache.
+    // --check-scenes: also load every scene of the game; a scene that fails makes the exit code 3.
     int smokeFrames = 0;
-    bool buildShaderCache = false;
+    bool buildShaderCache = false, checkScenes = false, releaseUnused = false;
     for (int i = 1; arguments && i < argumentCount; ++i) {
         if (std::wstring_view(arguments[i]) == L"--smoke-test") {
             smokeFrames = i + 1 < argumentCount ? _wtoi(arguments[i + 1]) : 0;
             if (smokeFrames <= 0)
                 smokeFrames = 60;
+        } else if (std::wstring_view(arguments[i]) == L"--release-unused") {
+            releaseUnused = true; // Tests the release build's behavior in the editor.
+        } else if (std::wstring_view(arguments[i]) == L"--check-scenes") {
+            checkScenes = true;
+            if (smokeFrames == 0)
+                smokeFrames = 10;
         } else if (std::wstring_view(arguments[i]) == L"--build-shader-cache") {
             buildShaderCache = true;
             if (smokeFrames == 0)
@@ -148,6 +184,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 #endif
     // クラッシュダンプの登録
     SetUnhandledExceptionFilter(Engine::ExportDump);
+    std::string sceneFailures;
 
     HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(hr)) {
@@ -188,12 +225,12 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
             std::string localizationError;
             auto& localization = mainScene.GetGameSession()->GetLocalization();
             if (!localization.LoadDirectory("Resources/Localization", localizationError)) {
-                OutputDebugStringA(("Localization: " + localizationError + "\n").c_str());
+                Diagnostics::Report(Diagnostics::Severity::Warning, Diagnostics::Source::Project, "Localization: " + localizationError);
             }
             const std::string& language = engine.GetDisplaySettings().language;
             // A language file removed by an update falls back to the default.
             if (!language.empty() && !localization.SetLanguage(language, localizationError)) {
-                OutputDebugStringA(("Localization: " + localizationError + "\n").c_str());
+                Diagnostics::Report(Diagnostics::Severity::Warning, Diagnostics::Source::Project, "Localization: " + localizationError);
             }
         }
 
@@ -460,6 +497,14 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 		// Debug EditorとRelease Gameの両方で、Editorから保存したSceneを
 		// 起動Sceneとして読み込む。DebugはEdit Modeのまま開く。
 		std::string startupSceneMessage;
+		// The defaults loaded so far stay for the whole run; scene assets come and go after this.
+		graphics->GetTextureManager()->PinLoaded();
+#ifndef USE_IMGUI
+		(void)releaseUnused;
+		playModeManager.SetReleaseUnusedAssets(true);
+#else
+		playModeManager.SetReleaseUnusedAssets(releaseUnused);
+#endif
 		const bool startupSceneLoaded = SampleScene::LoadStartup(
 			mainScene,
 			*assetManager,
@@ -475,7 +520,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 				"Debug startup Scene load failed.\n\n" +
 				startupSceneMessage +
 				"\n\nThe built-in Scene will remain open.";
-			OutputDebugStringA((warningMessage + "\n").c_str());
+			Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Scene, warningMessage);
 			MessageBoxA(
 				nullptr,
 				warningMessage.c_str(),
@@ -486,7 +531,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			// Releaseでは必要なSceneがない状態で実行を続けない。
 			const std::string errorMessage =
 				"Release Scene load failed.\n\n" + startupSceneMessage;
-			OutputDebugStringA((errorMessage + "\n").c_str());
+			Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Engine, errorMessage);
 			if (smokeFrames == 0) {
 				MessageBoxA(
 					nullptr,
@@ -498,7 +543,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 #endif
 		}
 
-		if (buildShaderCache) {
+		if (buildShaderCache || checkScenes) {
 			// Materials compile when a scene loads, so loading every scene fills the cache with
 			// what the game can use. Effects started later from scripts may still be missing.
 			SceneSerializer cacheLoader;
@@ -511,10 +556,15 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 					cacheScene.SetAssetManager(assetManager);
 					cacheScene.SetPrefabManager(prefabManager);
 					const auto path = assetManager->GetAssetPath(guid);
-					if (!path.empty() && !cacheLoader.Load(cacheScene, path, cacheMessage)) {
-						OutputDebugStringA((cacheMessage + "\n").c_str());
+					if (path.empty()) {
+						sceneFailures += "Scene file is not registered: " + guid + "\n";
+					} else if (!cacheLoader.Load(cacheScene, path, cacheMessage)) {
+						Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Scene, cacheMessage, Diagnostics::Place{0, {}, {}, 0, {}, path});
+						sceneFailures += path + ": " + cacheMessage + "\n";
 					}
 				}
+			} else {
+				sceneFailures += "Resources/GameProject.json: " + cacheMessage + "\n";
 			}
 			for (const auto& asset : assetManager->GetAssets(AssetType::Material)) {
 				assetManager->LoadMaterial(asset.guid);
@@ -545,7 +595,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 		if (!playModeManager.StartPlay(mainScene, playModeMessage)) {
 			const std::string errorMessage =
 				"Failed to start Play Mode.\n\n" + playModeMessage;
-			OutputDebugStringA((errorMessage + "\n").c_str());
+			Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Engine, errorMessage);
 			MessageBoxA(
 				nullptr,
 				errorMessage.c_str(),
@@ -553,6 +603,8 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 				MB_OK | MB_ICONERROR);
 			return -1;
 		}
+		inputManager->LoadUserBindings(GameDataDirectory(engine.GetGameInfo().company, engine.GetGameInfo().DataFolder()) / L"Input.json");
+		inputManager->SetVibrationStrength(engine.GetDisplaySettings().vibration);
 #endif
 
 		OutputDebugStringA("Loop Start\n");
@@ -560,17 +612,22 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 		while (engine.ProcessMessage())
 		{
             // The previous frame is finished. Keep the upload command list open for new scene assets.
-            graphics->BeginDraw();
+            { CG2_PROFILE("frame: begin draw"); graphics->BeginDraw(); }
 #ifdef USE_IMGUI
-            if (!playModeManager.IsPlaying() && editor.ProcessCompositionFrame(mainScene)) { SampleScene::ResolveGameObjectIds(mainScene,sampleGameObjectIds); }
+            { CG2_PROFILE("frame: composition"); if (!playModeManager.IsPlaying() && editor.ProcessCompositionFrame(mainScene)) { SampleScene::ResolveGameObjectIds(mainScene,sampleGameObjectIds); } }
 			const Editor::PlayModeRequest playModeRequest = std::exchange(pendingPlayRequest, Editor::PlayModeRequest::None);
 			if (playModeRequest == Editor::PlayModeRequest::Start || playModeRequest == Editor::PlayModeRequest::StartStartup) {
 				if (editor.StartCompositionPlay(playModeManager, mainScene, playModeMessage, playModeRequest == Editor::PlayModeRequest::StartStartup)) {
+					// A separate personal file, so trying a key change in the editor is not shared.
+					inputManager->LoadUserBindings(".local/Editor/PlayerInput.json");
 					editor.ResetSceneContext(
 						playModeManager.GetActiveScene(mainScene));
 				}
 			} else if (playModeRequest == Editor::PlayModeRequest::Stop) {
 				if (playModeManager.StopPlay(mainScene, playModeMessage)) {
+					inputManager->ClearUserBindings();
+					inputManager->StopVibration();
+					inputManager->SetVibrationSuspended(false);
 					editor.ResetSceneContext(mainScene);
 				}
 			}
@@ -627,7 +684,8 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			if (!isPlaying) {
 				// Edit Mode owns a separate Scene View camera. Copy only its
 				// state to the render camera; never modify CameraComponent.
-				if (editorCamera != nullptr && inputManager != nullptr) {
+				// Map editing drives the camera from the walking player instead.
+				if (editorCamera != nullptr && inputManager != nullptr && !editor.IsMapEditing()) {
 					editorCamera->Update(
 						*inputManager, allowDebugCameraMouseControl);
 				}
@@ -659,7 +717,8 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			}
 			// Componentと将来のVisual ScriptノードはPlay Sceneだけを更新する。
 			if (isPlaying) {
-				activeScene.Update(deltaTime);
+				inputManager->SetVibrationSuspended(activeScene.GetGameSession()->IsGamePaused());
+				{ CG2_PROFILE("frame: scene update"); activeScene.Update(deltaTime); }
 			}
 			// .prefabが外部で変更された場合、同じGUIDの全インスタンスを更新する。
 			if (!activeScene.HasPendingDebugFrame()) { prefabManager->Update(activeScene); }
@@ -670,7 +729,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 				isPlaying,
 				playModeMessage
 			};
-			editor.Draw(editorContext);
+			{ CG2_PROFILE("frame: editor"); editor.Draw(editorContext); }
             if (isPlaying && !activeScene.GetGameSession()->IsPaused() && inputManager != nullptr) {
                 const auto pointer = editor.GetUICanvasPointer();
                 activeScene.ProcessUIInput(
@@ -759,6 +818,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			}
 
 			// DebugではScene/Game View用Textureへ描画し、ImGui::Imageで表示する。
+            { CG2_PROFILE("frame: render + present");
 #ifdef USE_IMGUI
             if (editor.IsViewportVisible())
                 graphics->RenderSceneView(activeScene, editor.GetViewportWidth(),
@@ -777,6 +837,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 
 			// 3. コマンドをGPUへ実行させ、描画済みバックバッファを画面へ表示する。
 			graphics->EndDraw();
+            }
             playModeManager.NotifyFramePresented();
             engine.ApplyDisplayRequest(
                 playModeManager.GetActiveScene(mainScene).GetGameSession()->displayRequest);
@@ -788,6 +849,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 			// 現在のSceneをこのフレームで使い終えてから切り替える。
 			// StopでPlay Sceneを破棄しても、上のactiveScene参照が残っていないため安全。
             pendingPlayRequest = editor.ConsumePlayModeRequest();
+            FrameProfiler::EndFrame();
 #endif
 
 		}
@@ -797,6 +859,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
             editor.ResetSceneContext(mainScene);
         }
         editor.SavePersonalWorkspace(mainScene);
+        editor.FinishAutosave(mainScene);
 #endif
     }
 
@@ -809,5 +872,13 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance*
 #endif
 
 	CoUninitialize();
+	if (checkScenes) {
+		// Written even when empty, so a stale report from an earlier run cannot be mistaken for this one.
+		std::error_code directoryError;
+		std::filesystem::create_directories(".local/Validation", directoryError);
+		std::ofstream(".local/Validation/SceneCheck.txt", std::ios::binary) << sceneFailures;
+		if (!sceneFailures.empty())
+			return 3;
+	}
 	return 0;
 }

@@ -39,6 +39,9 @@ public:
         std::shared_ptr<SceneNavigationState> navigation = nullptr);
     // Call at frame start after Graphics::BeginDraw, before borrowing the active Scene.
     bool ApplyPendingSceneChange(std::string& resultMessage, float unscaledDelta = 0);
+    // Frees assets the next scene does not use. Off in the editor, whose edit scene and documents keep
+    // texture numbers across play.
+    void SetReleaseUnusedAssets(bool enabled) { releaseUnusedAssets_ = enabled; }
     void NotifyFramePresented();
     bool StopPlay(Scene& editScene, std::string& resultMessage);
 
@@ -53,6 +56,7 @@ private:
     void BeginPreload(const std::string& path, const std::string& guid, GameSession& session);
     Graphics* graphics_ = nullptr;
     AssetManager* assetManager_ = nullptr;
+    bool releaseUnusedAssets_ = false;
     std::shared_ptr<ScenePreloader> preloader_;
     std::unique_ptr<Scene> playScene_;
     std::string editSceneSnapshot_;

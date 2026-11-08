@@ -44,6 +44,9 @@ jobs:
       - name: Build, validate, package editor
         shell: powershell
         run: ./Tools/Team/Build.ps1 -Configuration Development -Package
+      - name: Team tools and every scene of the game
+        shell: powershell
+        run: ./Tools/Team/TestTeamWorkflow.ps1
       - name: Export the game and run it
         shell: powershell
         run: ./Tools/Team/BuildGame.ps1

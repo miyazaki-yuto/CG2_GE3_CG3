@@ -156,6 +156,13 @@ void Editor::DrawInspector(Scene& scene) {
         return;
     }
 
+    if (isPlaying_) {
+        ImGui::PushTextWrapPos(0);
+        ImGui::TextColored({1.0f, 0.66f, 0.25f, 1.0f},
+                           "再生中です。ここで変えた値は、停止すると再生前に戻ります。残したい部品は「停止しても、この値を残す」をオンにしてください。");
+        ImGui::PopTextWrapPos();
+        ImGui::Separator();
+    }
     std::array<char, 128> nameBuffer{};
     const std::string& currentName = selected->GetName();
     const size_t copyLength = (std::min)(
@@ -165,13 +172,14 @@ void Editor::DrawInspector(Scene& scene) {
         selected->SetName(nameBuffer.data());
     }
     DrawPrefabPropertyActions(*selected,"","name");
-    ImGui::Text("ID: %llu", static_cast<unsigned long long>(selected->GetId()));
+    const bool details = EditorExperience::ShowsObjectDetails(experience_);
+    if (details) ImGui::Text("ID: %llu", static_cast<unsigned long long>(selected->GetId()));
     ImGui::Text(
         "親: %s",
         selected->GetParent() != nullptr
         ? selected->GetParent()->GetName().c_str()
          : "なし");
-    if (assetManager_ != nullptr && ImGui::Button("アセットを更新###RefreshAssets")) {
+    if (details && assetManager_ != nullptr && ImGui::Button("アセットを更新###RefreshAssets")) {
         assetManager_->RefreshAssets();
         lastMessage_ = "アセットデータベースを更新しました。登録数: " +
             std::to_string(assetManager_->GetAssetCount());
@@ -190,9 +198,11 @@ void Editor::DrawInspector(Scene& scene) {
     std::copy_n(selected->GetTag().data(), (std::min)(selected->GetTag().size(), tag.size()-1), tag.data());
     if (ImGui::InputText("タグ###Tag", tag.data(), tag.size())) { selected->SetTag(tag.data()); }
     DrawPrefabPropertyActions(*selected,"","tag");
-    int layer = static_cast<int>(selected->GetLayer());
-    if (ImGui::SliderInt("レイヤー###Layer", &layer, 0, 31)) { selected->SetLayer(static_cast<uint32_t>(layer)); }
-    DrawPrefabPropertyActions(*selected,"","layer");
+    if (details) {
+        int layer = static_cast<int>(selected->GetLayer());
+        if (ImGui::SliderInt("レイヤー###Layer", &layer, 0, 31)) { selected->SetLayer(static_cast<uint32_t>(layer)); }
+        DrawPrefabPropertyActions(*selected,"","layer");
+    }
     bool saveState = selected->GetSaveState();
     if (ImGui::Checkbox("セーブする###SaveState", &saveState)) { selected->SetSaveState(saveState); }
     ImGui::SetItemTooltip("位置・回転・拡大率・表示状態・スクリプト変数を、シーンを移動しても覚え、セーブにも書き込みます。");
@@ -211,6 +221,7 @@ void Editor::DrawInspector(Scene& scene) {
             ImGui::CollapsingHeader(GetComponentName(*component), ImGuiTreeNodeFlags_DefaultOpen);
         DrawPrefabPropertyActions(*selected, component->GetPrefabComponentId(), "");
         if (opened) {
+            DrawKeepValueToggle(*selected, component->GetPrefabComponentId());
             bool enabled = component->IsEnabled();
             if (ImGui::Checkbox("有効###Enabled", &enabled)) {
                 component->SetEnabled(enabled);
@@ -558,6 +569,7 @@ void Editor::DrawTransformInspector(Scene &scene, GameObject &gameObject) {
     if (!ImGui::CollapsingHeader("トランスフォーム###Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
+    DrawKeepValueToggle(gameObject, "transform");
 
     TransformData &transform = gameObject.GetTransform().GetLocalTransform();
     const bool positionChanged =
@@ -692,9 +704,17 @@ void Editor::DrawAddComponent(GameObject& gameObject, Scene& scene) {
         "ビジュアルスクリプト",
         "UI Text", "UI Button", "UI Gauge", "UI Panel", "C++スクリプト", "共通移動", "プレイヤーカメラ", "UI ScrollView", "UI Image"
     };
-    ImGui::Combo(
-        "コンポーネント種類###ComponentType", &addComponentType_, componentTypes,
-        static_cast<int>(std::size(componentTypes)));
+    // The simple view lists what a first game needs; the rest is one click away in the "表示" menu.
+    if (!EditorExperience::ShowsComponent(experience_, addComponentType_)) addComponentType_ = 9; // Sphere collider.
+    if (ImGui::BeginCombo("コンポーネント種類###ComponentType", componentTypes[addComponentType_])) {
+        for (int i = 0; i < static_cast<int>(std::size(componentTypes)); ++i) {
+            if (!EditorExperience::ShowsComponent(experience_, i)) continue;
+            if (ImGui::Selectable(componentTypes[i], i == addComponentType_)) addComponentType_ = i;
+            if (i == addComponentType_) ImGui::SetItemDefaultFocus();
+        }
+        if (experience_ == EditorExperience::Level::Simple) ImGui::TextDisabled("ほかの種類は「表示」メニューで標準にすると出ます。");
+        ImGui::EndCombo();
+    }
 
     if (addComponentType_ == 0) {
         const std::string modelPath = assetManager_ != nullptr
@@ -812,10 +832,6 @@ void Editor::DrawAddComponent(GameObject& gameObject, Scene& scene) {
     case 9:
     case 10:
     case 11:
-        if (gameObject.GetComponent<ColliderComponent>() != nullptr) {
-            lastMessage_ = "コライダーは1つのGameObjectに1つまでです。";
-            return;
-        }
         gameObject.AddComponent<ColliderComponent>(
             graphics_->GetPrimitiveDrawer(),
             defaultTextureHandle_,

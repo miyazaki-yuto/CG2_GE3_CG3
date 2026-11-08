@@ -424,7 +424,7 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
         P("Tag","比較するタグ","string",Field::String),
     };
     case N::PlayAudio: return {
-        P("WaveFile","音声ファイル（WAV／OGG）のパス","string",Field::String),
+        P("WaveFile","音声ファイル（WAV／OGG／MP3）のパス","string",Field::String),
         P("Volume","音量","float",Field::Float, 0.0, 1.0),
         P("Loop","ループ再生","bool",Field::Boolean),
     };
@@ -432,10 +432,10 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
     case N::ResumeSound:
     case N::GetSoundState:
     case N::StopSound: return {
-        P("WaveFile","音声ファイル（WAV／OGG）のパス","string",Field::String),
+        P("WaveFile","音声ファイル（WAV／OGG／MP3）のパス","string",Field::String),
     };
     case N::SetSoundVolume: return {
-        P("WaveFile","音声ファイル（WAV／OGG）のパス","string",Field::String),
+        P("WaveFile","音声ファイル（WAV／OGG／MP3）のパス","string",Field::String),
         P("Volume","音量","float",Field::Float, 0.0, 1.0),
     };
     case N::CrossFadeAnimation:
@@ -504,12 +504,12 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
         P("Visible","表示する","bool",Field::Boolean),
     };
     case N::SetSoundPosition: return {
-        P("Sound","音声ファイル（WAV／OGG）","string",Field::String),
+        P("Sound","音声ファイル（WAV／OGG／MP3）","string",Field::String),
         P("MinDistance","最大音量のまま聞こえる距離","float",Field::Float,0,100000),
         P("MaxDistance","無音になる距離","float",Field::FloatB,0,100000),
     };
     case N::SetSoundBus: return {
-        P("Sound","音声ファイル（WAV／OGG）","string",Field::String),
+        P("Sound","音声ファイル（WAV／OGG／MP3）","string",Field::String),
         P("Bus","分類（0=BGM、1=効果音、2=ボイス）","integer",Field::Key,0,2),
     };
     case N::SetBusVolume: return {
@@ -519,6 +519,18 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
     case N::SetLanguage: return { P("Language","言語名（Resources/Localization内のCSV名）","string",Field::String) };
     case N::SaveExists: return { P("Slot","スロット名","string",Field::String) };
     case N::DeleteSave: return { P("Slot","スロット名","string",Field::String) };
+    case N::EventCollisionEnter:
+    case N::EventCollisionStay:
+    case N::EventCollisionExit: return { P("Collider","反応する判定名（空ならすべて）","string",Field::String) };
+    case N::SetTimeScale: return { P("Value","時間の速さ（1で通常）","float",Field::Float,0,100) };
+    case N::HitStop: return { P("Scale","止めている間の速さ","float",Field::Float,0,100),P("Seconds","実時間の秒数","float",Field::FloatB,0,60) };
+    case N::PauseGame: return { P("PauseSound","効果音とボイスも止める","bool",Field::Boolean) };
+    case N::VibratePad: return { P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3),P("Low","低音モーターの強さ","float",Field::Float,0,1),P("High","高音モーターの強さ","float",Field::FloatB,0,1),P("Seconds","秒数","float",Field::VectorX,0,60) };
+    case N::StopVibration: return { P("Player","プレイヤー番号（0〜3）","integer",Field::Player,0,3) };
+    case N::SetVibrationStrength: return { P("Value","強さ（0〜1）","float",Field::Float,0,1) };
+    case N::BeginRebind:
+    case N::ShowBinding: return { P("Action","入力アクション名","string",Field::String),P("Slot","その機器で何番目の割り当てか","integer",Field::Key,0,32),P("Device","0=キーボードとマウス、1=パッド","integer",Field::InputCode,0,1) };
+    case N::ResetBindings: return { P("Action","入力アクション名（空ならすべて）","string",Field::String) };
     case N::SetUIInteractable: return { P("Interactable","押せるようにする","bool",Field::Boolean) };
     case N::SetUIImage: return { P("Image","画像のGUID（空で画像を外す）","string",Field::String) };
     case N::SetUIColor: return { P("Color","色のRGB","vector3",Field::Vector),P("Alpha","透明度","float",Field::Float,0,1) };
@@ -1261,7 +1273,8 @@ std::vector<std::string> VisualScriptAuthoring::Validate(const VisualScriptGraph
         }
         for(const auto& parameter:GetParameters(node.type))
             if (parameter.field == Field::String && node.stringValue.empty() &&
-                parameter.id != "Material" && parameter.id != "FontGuid" && parameter.id != "Image" &&
+                parameter.id != "Material" && parameter.id != "FontGuid" && parameter.id != "Image" && parameter.id != "Collider" &&
+                node.type != N::ResetBindings &&
                 node.type != N::EventAnimationFinished &&
                 node.type != N::EventAnimationTransitionFinished &&
                 node.type != N::EventButtonClick && node.type != N::SetUIText)

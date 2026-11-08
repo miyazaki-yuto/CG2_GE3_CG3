@@ -1,25 +1,20 @@
 #pragma once
-#include <cstddef>
-#include <memory>
-#include <string>
+#include "AudioDecoder.h"
 
-// Reads an Ogg Vorbis file as 16-bit samples. Long music is decoded a little at a time, so a
-// five-minute track does not sit in memory as tens of megabytes of PCM.
-class VorbisDecoder {
+// Reads an Ogg Vorbis file.
+class VorbisDecoder final : public AudioDecoder {
   public:
     VorbisDecoder();
-    ~VorbisDecoder();
+    ~VorbisDecoder() override;
     VorbisDecoder(const VorbisDecoder&) = delete;
     VorbisDecoder& operator=(const VorbisDecoder&) = delete;
 
-    bool Open(const std::string& utf8Path, std::string& error);
-    int Channels() const { return channels_; }
-    int SampleRate() const { return sampleRate_; }
-    // Total length in frames (one sample for each channel).
-    size_t FrameCount() const;
-    // Fills up to maxFrames of interleaved samples. Returns the frames written; 0 at the end.
-    size_t Read(short* samples, size_t maxFrames);
-    bool SeekToStart();
+    bool Open(const std::string& utf8Path, std::string& error) override;
+    int Channels() const override { return channels_; }
+    int SampleRate() const override { return sampleRate_; }
+    size_t FrameCount() const override;
+    size_t Read(short* samples, size_t maxFrames) override;
+    bool SeekToStart() override;
 
   private:
     struct Impl;

@@ -113,6 +113,7 @@ void Editor::ProcessEditorCommands() {
         {"panel.hierarchy", "ヒエラルキー###Hierarchy"},
         {"panel.inspector", "インスペクター###Inspector"},
         {"panel.assets", "アセット###Assets"},
+        {"panel.problems", "問題###Problems"},
         {"panel.visualScript", "ビジュアルスクリプト###Visual Script"},
         {"panel.shaderGraph", "シェーダーグラフ###Shader Graph"},
     };

@@ -104,7 +104,169 @@ void CompareValues(const J& a, const J& b, const std::string& path,
         after = after.substr(0, 256) + "...";
     changes.push_back({path, before, after});
 }
+std::string MergeIdentity(const J& v) {
+    if (v.type == J::Type::String)
+        return "=" + v.string; // Lists of names, such as the scene order.
+    if (v.type != J::Type::Object)
+        return {};
+    for (const auto* key : {"authoringId", "prefabObjectId", "prefabComponentId", "guid", "id"}) {
+        const auto* f = v.Find(key);
+        if (f && f->type == J::Type::String && !f->string.empty())
+            return f->string;
+        if (f && f->type == J::Type::Number)
+            return VisualScriptJson::Dump(*f);
+    }
+    return {};
+}
+bool MergeIndex(const J& v, std::map<std::string, const J*>& values) {
+    if (v.type != J::Type::Array)
+        return false;
+    for (const auto& f : v.array) {
+        auto id = MergeIdentity(f);
+        if (id.empty() || !values.emplace(id, &f).second)
+            return false;
+    }
+    return true;
+}
+class DocumentMerger {
+public:
+    std::vector<std::string> conflicts;
+    // present is false when the merged result is that the value does not exist.
+    void Merge(const J* base, const J* ours, const J* theirs, const std::string& path, const std::string& key,
+               J& out, bool& present) {
+        present = true;
+        const auto same = [](const J* a, const J* b) {
+            if (a == nullptr || b == nullptr)
+                return a == b;
+            return VisualScriptJson::Dump(*a) == VisualScriptJson::Dump(*b);
+        };
+        const auto take = [&](const J* value) {
+            present = value != nullptr;
+            if (value != nullptr)
+                out = *value;
+        };
+        if (same(ours, theirs) || same(base, theirs))
+            return take(ours);
+        if (same(base, ours))
+            return take(theirs);
+        // Both sides reordering is harmless: the loader only uses this to sort siblings.
+        if (key == "siblingOrder" && ours != nullptr)
+            return take(ours);
+        if (ours != nullptr && theirs != nullptr) {
+            if (ours->type == J::Type::Object && theirs->type == J::Type::Object &&
+                (base == nullptr || base->type == J::Type::Object))
+                return MergeObjects(base, *ours, *theirs, path, out);
+            std::map<std::string, const J*> b, o, t;
+            if (MergeIndex(*ours, o) && MergeIndex(*theirs, t) && (base == nullptr || MergeIndex(*base, b)))
+                return MergeArrays(b, *ours, o, *theirs, t, path, out);
+        }
+        conflicts.push_back(path + ": 両方が違う内容に変更しました。");
+        present = false;
+    }
+
+private:
+    void MergeObjects(const J* base, const J& ours, const J& theirs, const std::string& path, J& out) {
+        out = TeamWorkspace::Object();
+        std::set<std::string> keys;
+        for (const auto* source : {base, &ours, &theirs})
+            if (source != nullptr)
+                for (const auto& [k, v] : source->object) {
+                    (void)v;
+                    keys.insert(k);
+                }
+        const auto find = [](const J* source, const std::string& k) -> const J* {
+            if (source == nullptr)
+                return nullptr;
+            const auto it = source->object.find(k);
+            return it == source->object.end() ? nullptr : &it->second;
+        };
+        for (const auto& k : keys) {
+            J merged;
+            bool present = false;
+            Merge(find(base, k), find(&ours, k), find(&theirs, k), path + "/" + k, k, merged, present);
+            if (present)
+                out.object[k] = std::move(merged);
+        }
+    }
+    void MergeArrays(const std::map<std::string, const J*>& base, const J& ours,
+                     const std::map<std::string, const J*>& oursIndex, const J& theirs,
+                     const std::map<std::string, const J*>& theirsIndex, const std::string& path, J& out) {
+        out = TeamWorkspace::Array();
+        const auto find = [](const std::map<std::string, const J*>& index, const std::string& id) -> const J* {
+            const auto it = index.find(id);
+            return it == index.end() ? nullptr : it->second;
+        };
+        const auto add = [&](const std::string& id) {
+            J merged;
+            bool present = false;
+            Merge(find(base, id), find(oursIndex, id), find(theirsIndex, id), path + "/" + id, {}, merged, present);
+            if (present)
+                out.array.push_back(std::move(merged));
+        };
+        // Our order, then what only they added, in their order.
+        for (const auto& item : ours.array)
+            add(MergeIdentity(item));
+        for (const auto& item : theirs.array) {
+            const auto id = MergeIdentity(item);
+            if (!oursIndex.contains(id))
+                add(id);
+        }
+    }
+};
+// Mistakes each side alone could not have made: both took the same free object number, or one
+// removed a parent the other just attached a child to.
+void CheckSceneObjects(const J& root, std::vector<std::string>& conflicts) {
+    const auto* objects = root.Find("gameObjects");
+    if (objects == nullptr || objects->type != J::Type::Array)
+        return;
+    std::map<std::string, std::string> ids;
+    for (const auto& object : objects->array) {
+        const auto* id = object.Find("id");
+        if (id == nullptr)
+            continue;
+        const auto text = VisualScriptJson::Dump(*id);
+        const auto name = Field(object, "name");
+        const auto [existing, inserted] = ids.emplace(text, name);
+        if (!inserted)
+            conflicts.push_back("/gameObjects: 「" + existing->second + "」と「" + name + "」が同じID " + text +
+                                " を使っています。片方のシーンで追加し直してください。");
+    }
+    for (const auto& object : objects->array) {
+        const auto* parent = object.Find("parentId");
+        if (parent != nullptr && parent->type == J::Type::Number && !ids.contains(VisualScriptJson::Dump(*parent)))
+            conflicts.push_back("/gameObjects: 「" + Field(object, "name") + "」の親が削除されています。");
+    }
+}
 } // namespace
+TeamWorkspace::MergeResult TeamWorkspace::MergeDocuments(const std::string& base, const std::string& ours,
+                                                         const std::string& theirs) {
+    MergeResult result;
+    J baseValue, oursValue, theirsValue;
+    std::string error;
+    if (!VisualScriptJson::JsonParser(base).Parse(baseValue, error) ||
+        !VisualScriptJson::JsonParser(ours).Parse(oursValue, error) ||
+        !VisualScriptJson::JsonParser(theirs).Parse(theirsValue, error)) {
+        result.conflicts.push_back("JSONとして読み取れません: " + error);
+        return result;
+    }
+    DocumentMerger merger;
+    J merged;
+    bool present = false;
+    merger.Merge(&baseValue, &oursValue, &theirsValue, "", {}, merged, present);
+    result.conflicts = std::move(merger.conflicts);
+    if (result.conflicts.empty() && present) {
+        CheckSceneObjects(merged, result.conflicts);
+        auto text = VisualScriptJson::Dump(merged, true) + "\n";
+        if (result.conflicts.empty() && Field(merged, "format") == "CG2Scene" &&
+            !SceneSerializer::ValidateJson(text, error))
+            result.conflicts.push_back("結合したシーンが検証を通りません: " + error);
+        if (result.conflicts.empty())
+            result.text = std::move(text);
+    } else if (result.conflicts.empty()) {
+        result.conflicts.push_back("ファイル全体が削除されています。");
+    }
+    return result;
+}
 J TeamWorkspace::Object() {
     J v;
     v.type = J::Type::Object;
@@ -170,8 +332,20 @@ bool TeamWorkspace::SaveLocal(const std::string& root, const J& value, std::stri
     auto copy = value;
     copy.type = J::Type::Object;
     copy.object["version"] = Number(1);
-    return VisualScriptAuthoring::WriteText(Text(Path(LocalDirectory(root)) / "Workspace.json"),
-                                            VisualScriptJson::Dump(copy, true) + "\n", error);
+    // The editor saves every two seconds; a safe write (temporary file, flush, rename) takes around
+    // ten milliseconds, so the same text is not written again while the file is still there.
+    static std::map<std::string, std::string> lastWritten;
+    const auto path = Text(Path(LocalDirectory(root)) / "Workspace.json");
+    auto text = VisualScriptJson::Dump(copy, true) + "\n";
+    std::error_code ec;
+    if (const auto found = lastWritten.find(path);
+        found != lastWritten.end() && found->second == text && std::filesystem::is_regular_file(Path(path), ec)) {
+        error.clear();
+        return true;
+    }
+    if (!VisualScriptAuthoring::WriteText(path, text, error)) return false;
+    lastWritten[path] = std::move(text);
+    return true;
 }
 std::string TeamWorkspace::NewIdentity() {
     GUID id{};

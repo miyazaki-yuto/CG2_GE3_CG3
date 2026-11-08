@@ -17,6 +17,7 @@ VisualScriptComponent::VisualScriptComponent(
     InputManager* inputManager,
     std::string scriptPath)
     : inputManager_(inputManager), scriptPath_(std::move(scriptPath)) {
+    TouchGraph();
     graph_.ResetToMovementSample();
     savedGraphJson_ = graph_.ToJson();
 }
@@ -53,6 +54,7 @@ void VisualScriptComponent::Start() {
     if (GetOwner() == nullptr) {
         return;
     }
+    TouchGraph();
     if(!Behaviors::PrepareRuntime(graph_,GetAssetManager(),lastError_)||!Coauthor::PrepareEvents(graph_,GetAssetManager(),lastError_))return;
     runtime_.ResetVariables(graph_,ResolveInitialValues());
     startedRuntime_ = true;
@@ -67,19 +69,36 @@ void VisualScriptComponent::Start() {
         runtime_.FlushStateChanges(graph_, *GetOwner(), inputManager_, lastError_);
 }
 
+float VisualScriptComponent::EffectiveDelta(float deltaTime) const {
+    if (!runsWhilePaused_ || GetOwner() == nullptr || GetOwner()->GetScene() == nullptr) { return deltaTime; }
+    const auto session = GetOwner()->GetScene()->GetGameSession();
+    return session != nullptr ? session->unscaledDelta : deltaTime;
+}
+
+void VisualScriptComponent::ExecuteCollision(VisualScriptNodeType type, ColliderComponent& other) {
+    GameObject* owner = GetOwner();
+    if (owner == nullptr) { return; }
+    // A node set to one collider name reacts only to that collider of this object.
+    const auto* scene = owner->GetScene();
+    const auto* mine = scene != nullptr ? scene->GetDispatchingCollider() : nullptr;
+    runtime_.ExecuteEvent(graph_, type, *owner, inputManager_, 0.0f, lastError_, other.GetOwner(),
+                          mine != nullptr ? mine->GetColliderName() : std::string{});
+}
+
 void VisualScriptComponent::OnCollisionEnter(ColliderComponent& other) {
-    ExecuteEvent(VisualScriptNodeType::EventCollisionEnter, 0.0f, other.GetOwner());
+    ExecuteCollision(VisualScriptNodeType::EventCollisionEnter, other);
 }
 
 void VisualScriptComponent::OnCollisionStay(ColliderComponent& other) {
-    ExecuteEvent(VisualScriptNodeType::EventCollisionStay, 0.0f, other.GetOwner());
+    ExecuteCollision(VisualScriptNodeType::EventCollisionStay, other);
 }
 
 void VisualScriptComponent::OnCollisionExit(ColliderComponent& other) {
-    ExecuteEvent(VisualScriptNodeType::EventCollisionExit, 0.0f, other.GetOwner());
+    ExecuteCollision(VisualScriptNodeType::EventCollisionExit, other);
 }
 
 void VisualScriptComponent::Update(float deltaTime) {
+    deltaTime = EffectiveDelta(deltaTime);
     GameObject* owner = GetOwner();
     if (owner == nullptr || owner->IsPendingDestroy()) { return; }
     if (!runtime_.FlushStateChanges(graph_, *owner, inputManager_, lastError_))
@@ -154,8 +173,17 @@ void VisualScriptComponent::SetScriptPath(std::string path) {
     std::string error;
     if(!ec&&(!baselineFileExists_||VisualScriptAuthoring::ReadText(scriptPath_,baselineFileText_,error)))baselineFileKnown_=true;
 }
+const std::string& VisualScriptComponent::GraphJson() const {
+    const auto stamp = graph_.Revision();
+    if (graphJsonRevision_ != graphRevision_ || graphJsonStamp_ != stamp) {
+        graphJson_ = graph_.ToJson();
+        graphJsonRevision_ = graphRevision_;
+        graphJsonStamp_ = stamp;
+    }
+    return graphJson_;
+}
 bool VisualScriptComponent::IsGraphDirty() const {
-    try{return graph_.ToJson()!=savedGraphJson_;}catch(...){return true;}
+    try{return GraphJson()!=savedGraphJson_;}catch(...){return true;}
 }
 VisualScriptComponent::GraphFileCheck VisualScriptComponent::CheckGraphFile() const {
     GraphFileCheck check;
@@ -185,7 +213,7 @@ bool VisualScriptComponent::LoadGraph(bool discardLocalChanges) {
     std::string text;if(!VisualScriptAuthoring::ReadText(scriptPath_,text,lastError_))return false;
     VisualScriptGraph loaded;if(!loaded.LoadFromJson(text,lastError_))return false;
     if(loaded.GetGraphId()!="main"){lastError_="関数の内部グラフ単体はコンポーネントへ割り当てられません。スクリプト全体を指定してください。";return false;}
-    const std::string canonical=loaded.ToJson();graph_=std::move(loaded);savedGraphJson_=canonical;baselineFileText_=text;baselineFileKnown_=baselineFileExists_=true;
+    const std::string canonical=loaded.ToJson();graph_=std::move(loaded);TouchGraph();savedGraphJson_=canonical;baselineFileText_=text;baselineFileKnown_=baselineFileExists_=true;
     ResetAuthoringRuntime();lastError_.clear();return true;
 }
 bool VisualScriptComponent::SaveGraph(bool overwriteExternalChanges) {
@@ -213,6 +241,7 @@ bool VisualScriptComponent::ApplyAuthoringPatch(const VisualScriptAuthoring::Pre
     if(!CanEditGraph())return false;
     const auto file=CheckGraphFile();if(preview.sourcePath!=scriptPath_||file.status==GraphFileStatus::ReadError||file.revision!=preview.sourceFileRevision){lastError_="プレビュー後にファイルが変更されました。再度検証してください。";return false;}
     MigrateLegacyParameters();const auto initialParameters=GetParameterState();
+    TouchGraph();
     if(!VisualScriptAuthoring::Apply(graph_,preview,lastError_))return false;
     std::string parameterError;RestoreParameterState(initialParameters,parameterError);
     ResetAuthoringRuntime();lastError_.clear();return true;
@@ -233,7 +262,9 @@ std::string VisualScriptComponent::ExportAuthoringContext() const {
 }
 
 void VisualScriptComponent::ResetToMovementSample() {
+    TouchGraph();
     graph_.ResetToMovementSample();
+    TouchGraph();
     if(!Behaviors::PrepareRuntime(graph_,GetAssetManager(),lastError_)||!Coauthor::PrepareEvents(graph_,GetAssetManager(),lastError_))return;
     runtime_.ResetVariables(graph_,ResolveInitialValues());
     lastError_.clear();
@@ -248,6 +279,7 @@ bool VisualScriptComponent::RestoreAuthoringState(const AuthoringState& state) {
     const auto issues = VisualScriptAuthoring::Validate(state.graph, false);
     if (!issues.empty()) { lastError_ = issues.front(); return false; }
     customizationJson_=state.customizationJson;
+    TouchGraph();
     graph_ = state.graph; objectReferences_ = state.objectReferences; scriptPath_ = state.path;scriptGuid_=state.guid;GetScriptPath();
     parameterState_=state.parameters;
     if(parameterState_.overrides.empty()&&parameterState_.prefabDefaults.empty())MigrateLegacyParameters();
@@ -275,6 +307,7 @@ const std::string& VisualScriptComponent::GetScriptPath() const {
 void VisualScriptComponent::RelocateScript(const std::string& guid,const std::string& path){scriptGuid_=guid;scriptPath_=path;}
 
 void VisualScriptComponent::UpdateBehaviors(float dt){
+    dt=EffectiveDelta(dt);
     auto* owner=GetOwner();
     if(!owner||!IsEnabled()||!owner->IsActiveInHierarchy()||owner->IsPendingDestroy()){runtime_.StopBehaviors();return;}
     if(!runtime_.UpdateBehaviors(graph_,*owner,inputManager_,dt,lastError_)&&!lastError_.empty())
@@ -286,9 +319,10 @@ bool VisualScriptComponent::ReceiveTypedEvent(const std::string& asset,const Coa
     const bool result=runtime_.ExecuteTypedEvent(graph_,*owner,inputManager_,asset,fields,sender,error,chainDepth);if(!result)SetRuntimeError(error,VisualScriptNodeType::EventTyped,asset);return result;
 }
 
-bool VisualScriptComponent::SetSimulationVariable(const std::string& id,const VisualScriptParameterValue& supplied,std::string& error){auto* variable=graph_.FindVariableById(id);if(!runtime_.IsSimulationPreview()||!variable||variable->type!=supplied.type||!VisualScriptParameters::ValidateValue(*variable,supplied,error)){if(error.empty())error="独立テストの変数だけ変更できます。";return false;}VisualScriptRuntime::Value value;value.type=supplied.type;value.boolean=supplied.boolean;value.number=supplied.number;value.vector=supplied.vector;value.objectId=supplied.objectId;if(supplied.type==VisualScriptValueType::GameObject&&supplied.objectId){value.gameObject=GetOwner()->GetScene()->FindGameObject(supplied.objectId);if(!value.gameObject){error="テスト内に対象がありません。";return false;}}runtime_.variables_[variable->name]=value;error.clear();return true;}
+bool VisualScriptComponent::SetSimulationVariable(const std::string& id,const VisualScriptParameterValue& supplied,std::string& error){TouchGraph();auto* variable=graph_.FindVariableById(id);if(!runtime_.IsSimulationPreview()||!variable||variable->type!=supplied.type||!VisualScriptParameters::ValidateValue(*variable,supplied,error)){if(error.empty())error="独立テストの変数だけ変更できます。";return false;}VisualScriptRuntime::Value value;value.type=supplied.type;value.boolean=supplied.boolean;value.number=supplied.number;value.vector=supplied.vector;value.objectId=supplied.objectId;if(supplied.type==VisualScriptValueType::GameObject&&supplied.objectId){value.gameObject=GetOwner()->GetScene()->FindGameObject(supplied.objectId);if(!value.gameObject){error="テスト内に対象がありません。";return false;}}runtime_.variables_[variable->name]=value;error.clear();return true;}
 
 void VisualScriptComponent::RunControlPhase(VisualScriptNodeType phase,float dt){
+    dt=EffectiveDelta(dt);
     auto* owner=GetOwner();
     if(!owner||!HasStarted()||!IsEnabled()||!owner->IsActiveInHierarchy()||owner->IsPendingDestroy())return;
     // A successful phase must not erase an error reported earlier in this frame, such as the

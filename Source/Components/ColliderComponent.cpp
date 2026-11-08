@@ -145,6 +145,8 @@ ColliderComponent::ColliderComponent(
     : primitiveDrawer_(primitiveDrawer),
       debugTextureHandle_(debugTextureHandle),
       colliderType_(colliderType) {
+    static uint64_t nextRuntimeId = 0;
+    runtimeId_ = ++nextRuntimeId;
     SetRenderOrder(kOverlayRenderOrder - 1);
     SetBlendMode(BlendMode::Normal);
 }

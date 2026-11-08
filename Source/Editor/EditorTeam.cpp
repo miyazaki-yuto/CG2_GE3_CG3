@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include "FrameProfiler.h"
 #include <Windows.h>
 #include "AssetManager.h"
 #include "AssetCatalog.h"
@@ -10,6 +11,9 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
+#include <future>
+#include <thread>
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
 #endif
@@ -220,16 +224,23 @@ void Editor::SaveTeamWorkspace(Scene& scene) {
                 local.object["graph"] = std::move(v);
             }
             // Store by persistent object identity, not by its current display name.
-            J serialized;
-            std::string ignored;
-            std::map<uint64_t, std::string> identities;
-            if (VisualScriptJson::JsonParser(doc.working).Parse(serialized, ignored))
-                if (const auto* objects = serialized.Find("gameObjects"))
-                    for (const auto& o : objects->array) {
-                        const auto *id = o.Find("id"), *identity = o.Find("authoringId");
-                        if (id && identity)
-                            identities[static_cast<uint64_t>(id->number)] = identity->string;
-                    }
+            // Parsing a whole scene every two seconds was most of this save's cost; the answer only
+            // changes when the scene does.
+            auto& cachedIdentities = teamIdentityCache_[guid];
+            if (cachedIdentities.first != doc.revision || doc.revision == 0) {
+                cachedIdentities.first = doc.revision;
+                cachedIdentities.second.clear();
+                J serialized;
+                std::string ignored;
+                if (VisualScriptJson::JsonParser(doc.working).Parse(serialized, ignored))
+                    if (const auto* objects = serialized.Find("gameObjects"))
+                        for (const auto& o : objects->array) {
+                            const auto *id = o.Find("id"), *identity = o.Find("authoringId");
+                            if (id && identity)
+                                cachedIdentities.second[static_cast<uint64_t>(id->number)] = identity->string;
+                        }
+            }
+            const auto& identities = cachedIdentities.second;
             auto scripts = W::Object();
             for (const auto& [id, state] : doc.scripts) {
                 auto points = W::Object(), functions = W::Object();
@@ -237,7 +248,8 @@ void Editor::SaveTeamWorkspace(Scene& scene) {
                 for (const auto& [graph, values] : state.functionBreakpoints)
                     functions.object[graph] = Points(values);
                 points.object["functions"] = std::move(functions);
-                scripts.object[identities[id] + ":" + std::string{}] = std::move(points);
+                const auto identity = identities.find(id);
+                scripts.object[(identity != identities.end() ? identity->second : std::string{}) + ":" + std::string{}] = std::move(points);
             }
             local.object["scripts"] = std::move(scripts);
             scenes.object[guid] = std::move(local);
@@ -247,7 +259,9 @@ void Editor::SaveTeamWorkspace(Scene& scene) {
 }
 void Editor::PollTeamChanges(Scene& scene) {
     std::string error;
-    if (!prefabDocuments_.IsOpen() && !CaptureComposition(scene, error)) {
+    bool captured = true;
+    { CG2_PROFILE("team: capture"); captured = prefabDocuments_.IsOpen() || CaptureComposition(scene, error); }
+    if (!captured) {
         lastMessage_ = error;
         return;
     }
@@ -295,35 +309,46 @@ void Editor::PollTeamChanges(Scene& scene) {
         }
         add(std::move(c));
     }
-    std::map<std::string, VisualScriptComponent::AuthoringState> scripts =
-        documents_.SharedScripts();
-    const auto include = [&](const VisualScriptComponent::AuthoringState& state) {
-        if (state.path.empty())
-            return;
-        const auto key = Key(state.path);
-        auto it = scripts.find(key);
-        if (it == scripts.end() || state.graph.ToJson() != state.savedGraphJson)
-            scripts[key] = state;
+    // Only the file side of each script is needed here. Copying whole states (graphs included) every
+    // two seconds was a visible hitch with the big controls templates.
+    struct ScriptFile {
+        VisualScriptComponent::FileState file;
+        std::string local; // The graph as JSON (cached by the graph).
     };
+    std::map<std::string, ScriptFile> scripts;
+    const auto include = [&](ScriptFile entry) {
+        if (entry.file.path.empty())
+            return;
+        const auto key = Key(entry.file.path);
+        auto it = scripts.find(key);
+        if (it == scripts.end() || entry.local != entry.file.savedJson)
+            scripts[key] = std::move(entry);
+    };
+    for (const auto& [key, state] : documents_.SharedScripts()) {
+        (void)key;
+        include({{state.path, state.guid, state.savedGraphJson, state.baselineFileText, state.baselineKnown, state.baselineExists},
+                 state.graph.ToJson()});
+    }
     for (const auto& object : scene.GetGameObjects())
         for (const auto& c : object->GetComponents())
-            if (auto* s = dynamic_cast<VisualScriptComponent*>(c.get()))
-                include(s->CaptureAuthoringState());
+            if (const auto* s = dynamic_cast<const VisualScriptComponent*>(c.get()))
+                include({s->CaptureFileState(), s->GraphJson()});
     for (const auto& [guid, doc] : scriptAssets_.Documents()) {
         (void)guid;
-        include(doc.component->CaptureAuthoringState());
+        include({doc.component->CaptureFileState(), doc.component->GraphJson()});
     }
-    for (const auto& [key, state] : scripts) {
+    for (const auto& [key, entry] : scripts) {
         (void)key;
+        const auto& state = entry.file;
         if (!state.baselineKnown)
             continue;
         TeamChange c;
         c.kind = TeamChange::Kind::Script;
         c.guid = state.guid;
         c.path = state.path;
-        c.baseline = state.baselineFileText;
-        c.local = state.graph.ToJson();
-        c.dirty = c.local != state.savedGraphJson;
+        c.baseline = state.baselineText;
+        c.local = entry.local;
+        c.dirty = c.local != state.savedJson;
         const bool read = VisualScriptAuthoring::ReadText(c.path, c.external, c.error);
         if (read && state.baselineExists && c.external == c.baseline)
             continue;
@@ -491,10 +516,12 @@ bool Editor::ProcessTeamFrame(Scene& scene) {
     if (teamPollRequested_ || now >= teamNextPoll_) {
         teamPollRequested_ = false;
         teamNextPoll_ = now + 2.;
+        CG2_PROFILE("team: external changes");
         PollTeamChanges(scene);
     }
     if (now >= teamNextSave_) {
         teamNextSave_ = now + 2.;
+        CG2_PROFILE("team: save workspace");
         SaveTeamWorkspace(scene);
     }
     return changed;
@@ -503,11 +530,286 @@ bool Editor::ProcessTeamFrame(Scene& scene) {
     return false;
 #endif
 }
+void Editor::RunAutosave(Scene& scene) {
+#ifdef USE_IMGUI
+    constexpr double kIntervalSeconds = 60.0;
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    // Waits while a recovery question is open, so the copies it offers are not overwritten, and
+    // while something is being dragged, because the scene is then between two valid states.
+    if (now < nextAutosave_ || !autosaveRecovery_.empty() || ImGui::IsAnyItemActive() || uiEditorView_.Active() ||
+        transformGizmoActive_) {
+        return;
+    }
+    nextAutosave_ = now + kIntervalSeconds;
+    std::string error;
+    if (!documents_.Capture(scene, error)) {
+        return;
+    }
+    for (const auto& [guid, document] : documents_.Documents()) {
+        if (!document.loaded) {
+            continue;
+        }
+        if (document.working == document.saved) {
+            if (autosavedRevisions_.erase(guid) > 0) {
+                EditorAutosave::Remove(teamRoot_, guid);
+            }
+            continue;
+        }
+        const auto known = autosavedRevisions_.find(guid);
+        if (known != autosavedRevisions_.end() && known->second == document.revision) {
+            continue;
+        }
+        if (EditorAutosave::Write(teamRoot_, {guid, document.path, document.working, EditorAutosave::Hash(document.diskText)}, error)) {
+            autosavedRevisions_[guid] = document.revision;
+        } else {
+            lastMessage_ = error;
+        }
+    }
+#else
+    (void)scene;
+#endif
+}
+void Editor::FinishAutosave(Scene& scene) {
+#ifdef USE_IMGUI
+    if (!compositionEnabled_ || prefabDocuments_.IsOpen() || !autosaveRecovery_.empty()) {
+        return;
+    }
+    nextAutosave_ = 0;
+    transformGizmoActive_ = false;
+    RunAutosave(scene);
+    // Saved scenes need no copy, including ones whose copy came from an earlier run.
+    for (const auto& entry : EditorAutosave::List(teamRoot_)) {
+        if (!documents_.IsDirty(entry.guid)) {
+            EditorAutosave::Remove(teamRoot_, entry.guid);
+        }
+    }
+#else
+    (void)scene;
+#endif
+}
+bool Editor::ProcessAutosaveRecovery(Scene& scene) {
+#ifdef USE_IMGUI
+    if (!autosaveRestoreRequested_) {
+        return false;
+    }
+    autosaveRestoreRequested_ = false;
+    std::string message = "前回の編集を復元しました。内容を確認して保存してください。";
+    bool changed = false;
+    for (const auto& entry : autosaveRecovery_) {
+        std::string error;
+        if (documents_.RestoreAutosave(scene, entry.guid, entry.text, error)) {
+            changed = true;
+        } else {
+            message = entry.path + " を復元できません: " + error;
+        }
+    }
+    // A copy that failed stays on disk for a later look; the restored ones are copied again soon.
+    autosaveRecovery_.clear();
+    nextAutosave_ = 0;
+    autosavePopupOpened_ = false;
+    lastMessage_ = message;
+    if (changed) {
+        if (const auto* document = documents_.Find(documents_.ActiveGuid())) {
+            history_ = document->history;
+            selectedGameObjectId_ = 0;
+            hierarchyAction_ = {};
+            thumbnailRequested_ = true;
+        }
+    }
+    return changed;
+#else
+    (void)scene;
+    return false;
+#endif
+}
+void Editor::DrawAutosaveRecovery() {
+#ifdef USE_IMGUI
+    if (autosaveRecovery_.empty() || isPlaying_) {
+        return;
+    }
+    if (!autosavePopupOpened_) {
+        ImGui::OpenPopup("前回の編集###AutosaveRecovery");
+        autosavePopupOpened_ = true;
+    }
+    if (ImGui::BeginPopupModal("前回の編集###AutosaveRecovery", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted("保存されていない編集が残っています。");
+        ImGui::Separator();
+        for (const auto& entry : autosaveRecovery_) {
+            ImGui::BulletText("%s", W::PortablePath(entry.path).c_str());
+            const auto* document = documents_.Find(entry.guid);
+            if (document == nullptr) {
+                ImGui::TextDisabled("  このシーンは構成にありません。復元すると失敗します。");
+            } else if (document->diskKnown && EditorAutosave::Hash(document->diskText) != entry.savedHash) {
+                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f),
+                                   "  このあとファイルが更新されています（git pullなど）。");
+                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f),
+                                   "  復元すると、保存した時に新しい内容を上書きします。");
+            }
+        }
+        if (ImGui::Button("復元する###RestoreAutosave")) {
+            autosaveRestoreRequested_ = true;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("破棄する###DiscardAutosave")) {
+            EditorAutosave::RemoveAll(teamRoot_);
+            autosaveRecovery_.clear();
+            autosavePopupOpened_ = false;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+#endif
+}
+void Editor::StartLockTask(std::function<TeamLocks::Result()> task) {
+    // A detached thread rather than std::async: closing the editor must not wait for a slow server.
+    std::packaged_task<TeamLocks::Result()> job(std::move(task));
+    lockTask_ = job.get_future();
+    std::thread(std::move(job)).detach();
+}
+namespace {
+// The name the lock server knows us by. Personal, so it stays in the folder Git ignores.
+std::filesystem::path LockOwnerFile(const std::string& root) {
+    return W::Path(W::LocalDirectory(root)) / "TeamLockOwner.txt";
+}
+} // namespace
+void Editor::UpdateTeamLocks() {
+    if (!teamReady_ || teamRoot_.empty())
+        return;
+    if (!teamLockOwnerLoaded_) {
+        teamLockOwnerLoaded_ = true;
+        std::ifstream file(LockOwnerFile(teamRoot_), std::ios::binary);
+        std::string text;
+        if (file && std::getline(file, text)) {
+            while (!text.empty() && (text.back() == '\r' || text.back() == ' '))
+                text.pop_back();
+            teamLockOwner_ = text;
+        }
+    }
+    const auto learnOwner = [this](const std::vector<TeamLocks::Lock>& locks) {
+        for (const auto& lock : locks) {
+            if (!lock.mine || lock.owner.empty() || lock.owner == teamLockOwner_)
+                continue;
+            teamLockOwner_ = lock.owner;
+            std::error_code ec;
+            std::filesystem::create_directories(LockOwnerFile(teamRoot_).parent_path(), ec);
+            std::ofstream file(LockOwnerFile(teamRoot_), std::ios::binary | std::ios::trunc);
+            file << teamLockOwner_ << "\n";
+            return;
+        }
+    };
+    if (lockTask_.valid() && lockTask_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        auto result = lockTask_.get();
+        if (result.kind == TeamLocks::Result::Kind::List) {
+            if (result.ok) {
+                learnOwner(result.locks);
+                teamLocks_ = std::move(result.locks);
+                TeamLocks::MarkMine(teamLocks_, teamLockOwner_);
+                if (teamLocksFailed_)
+                    teamLockMessage_.clear();
+                teamLocksKnown_ = true;
+                teamLocksFailed_ = false;
+            } else {
+                // Keep the last list on screen, shown as possibly out of date.
+                teamLocksFailed_ = true;
+                teamLockMessage_ = result.message;
+            }
+        } else {
+            teamLockMessage_ = result.message;
+            if (result.ok)
+                learnOwner(result.locks);
+            // Also after a failure: "someone else has it" is worth showing straight away.
+            teamLocksRequested_ = true;
+        }
+    }
+    const double now = Now();
+    if (now >= teamLocksNextPoll_)
+        teamLocksRequested_ = true;
+    if (!lockTask_.valid() && teamLocksRequested_) {
+        teamLocksRequested_ = false;
+        teamLocksNextPoll_ = now + 60.0;
+        StartLockTask([root = teamRoot_] { return TeamLocks::List(root); });
+    }
+}
+std::string Editor::TeamLockPathFor(const std::string& file) const {
+    // Before the team folder is known there is nothing to compare with, and nothing to remember.
+    if (file.empty() || teamRoot_.empty())
+        return {};
+    const auto found = teamLockPaths_.find(file);
+    if (found != teamLockPaths_.end())
+        return found->second;
+    auto path = TeamLocks::RepositoryPath(teamRoot_, file);
+    teamLockPaths_[file] = path;
+    return path;
+}
+std::string Editor::TeamLockPath(const std::string& guid) const {
+    const auto* document = documents_.Find(guid);
+    return document != nullptr ? TeamLockPathFor(document->path) : std::string{};
+}
+const TeamLocks::Lock* Editor::FindTeamLock(const std::string& guid) const {
+    return TeamLocks::Find(teamLocks_, TeamLockPath(guid));
+}
+const TeamLocks::Lock* Editor::FindTeamLockFor(const std::string& file) const {
+    // Most of the time nobody has anything locked: skip the path work for every asset on screen.
+    return teamLocks_.empty() ? nullptr : TeamLocks::Find(teamLocks_, TeamLockPathFor(file));
+}
+void Editor::RequestTeamLockFor(const std::string& file, bool acquire) {
+    const auto path = TeamLockPathFor(file);
+    if (path.empty()) {
+        teamLockMessage_ = "リポジトリの外のファイルは、編集中にできません。";
+        return;
+    }
+    if (lockTask_.valid()) {
+        teamLockMessage_ = "確認中です。少し待ってからもう一度押してください。";
+        return;
+    }
+    if (acquire)
+        StartLockTask([root = teamRoot_, path] { return TeamLocks::Acquire(root, path); });
+    else
+        StartLockTask([root = teamRoot_, path] { return TeamLocks::Release(root, path); });
+}
+void Editor::RequestTeamLock(const std::string& guid, bool acquire) {
+    const auto* document = documents_.Find(guid);
+    if (document == nullptr) {
+        teamLockMessage_ = "シーンが見つかりません。";
+        return;
+    }
+    RequestTeamLockFor(document->path, acquire);
+}
+void Editor::DrawTeamLocks() {
+#ifdef USE_IMGUI
+    ImGui::SeparatorText("編集中の表示");
+    const auto guid = documents_.ActiveGuid();
+    const auto* held = FindTeamLock(guid);
+    ImGui::BeginDisabled(lockTask_.valid() || TeamLockPath(guid).empty());
+    if (ImGui::Button("このシーンを編集中にする###TeamLock"))
+        RequestTeamLock(guid, true);
+    ImGui::SameLine();
+    if (ImGui::Button("編集を終える###TeamUnlock"))
+        RequestTeamLock(guid, false);
+    ImGui::SameLine();
+    if (ImGui::Button("一覧を更新###TeamLockRefresh"))
+        teamLocksRequested_ = true;
+    ImGui::EndDisabled();
+    if (held != nullptr && !held->mine)
+        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s さんがこのシーンを編集中です。", held->owner.c_str());
+    if (lockTask_.valid())
+        ImGui::TextDisabled("確認中...");
+    else if (!teamLockMessage_.empty())
+        ImGui::TextWrapped("%s", teamLockMessage_.c_str());
+    for (const auto& lock : teamLocks_)
+        ImGui::BulletText("%s (%s%s)", lock.path.c_str(), lock.owner.c_str(), lock.mine ? "、自分" : "");
+    ImGui::TextDisabled("ゲーム構成のカードにも表示します。知らせるだけで、保存は止めません。");
+    ImGui::TextDisabled("コミットやプッシュは不要です。LFSのロックに対応したサーバー（GitHubなど）が必要です。");
+#endif
+}
 void Editor::DrawTeamWorkspace(Scene& scene) {
 #ifdef USE_IMGUI
     (void)scene;
+    DrawAutosaveRecovery();
     if (!teamReady_)
         return;
+    UpdateTeamLocks();
     if (!teamChanges_.empty()) {
         ImGui::SetNextWindowSize(ImVec2(400, 0), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("外部の変更###Team Notifications", nullptr,
@@ -520,6 +822,7 @@ void Editor::DrawTeamWorkspace(Scene& scene) {
     }
     // Small launcher is always available, including when there are no conflicts.
     if (ImGui::Begin("チーム開発###Team Workspace")) {
+        DrawTeamShare(scene);
         if (ImGui::Button("外部変更を確認###ScanTeamChanges")) {
             teamPollRequested_ = true;
             teamShow_ = true;
@@ -624,6 +927,7 @@ void Editor::DrawTeamWorkspace(Scene& scene) {
                                            d.after.c_str());
                     }
             }
+            DrawTeamLocks();
             ImGui::SeparatorText("保存済みファイルの検証結果");
             ImGui::Text("検査ファイル: %zu / 指摘: %zu", teamReport_.files,
                         teamReport_.issues.size());

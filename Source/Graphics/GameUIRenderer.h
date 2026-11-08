@@ -27,6 +27,8 @@ public:
               const UILayout::Mapping* overrideMapping = nullptr);
     void DrawTransition(const Scene& scene, Sprite& sprite, TextureManager& textures,
                         ID3D12GraphicsCommandList* commands, uint32_t width, uint32_t height);
+    // Called when textures may have been freed: pictures are looked up again on their next use.
+    void ForgetImages() { images_.clear(); }
     const std::string& GetLastError() const {
         return error_;
     }

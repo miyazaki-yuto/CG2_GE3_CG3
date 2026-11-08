@@ -188,6 +188,7 @@ Registry::Registry() {
     add("panel.hierarchy", "ヒエラルキーへ移動", "パネル", Scope::Global, {}, "focus hierarchy");
     add("panel.inspector", "インスペクターへ移動", "パネル", Scope::Global, {}, "focus inspector");
     add("panel.assets", "アセットへ移動", "パネル", Scope::Global, {}, "focus assets browser");
+    add("panel.problems", "問題へ移動", "パネル", Scope::Global, {}, "focus problems list errors warnings");
     add("panel.visualScript", "ビジュアルスクリプトへ移動", "パネル", Scope::Global, {}, "focus visual script");
     add("panel.shaderGraph", "シェーダーグラフへ移動", "パネル", Scope::Global, {}, "focus shader graph");
 

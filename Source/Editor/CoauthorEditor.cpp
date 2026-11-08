@@ -743,7 +743,7 @@ void CoauthorEditor::Draw(Editor &editor, Scene &scene, bool locked) {
         for (const auto &[guid, doc] : editor.scriptAssets_.Documents())
           if (doc.component)
             live.push_back(
-                {guid, doc.path, doc.component->GetGraph().ToJson(), true});
+                {guid, doc.path, doc.component->GraphJson(), true});
         if (!s.guid.empty())
           live.push_back({s.guid, s.path.data(), Dump(s.document), true});
         s.usage.Refresh(*assets, live);

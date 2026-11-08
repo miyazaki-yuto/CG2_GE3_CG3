@@ -1,6 +1,10 @@
 ﻿#pragma once
 #include "VisualScriptComponent.h"
 #include "TeamWorkspace.h"
+#include "TeamLocks.h"
+#include "TeamGit.h"
+#include "EditorAutosave.h"
+#include <future>
 
 #include "CommonTypes.h"
 #include "CoauthorEditor.h"
@@ -25,11 +29,22 @@ class PlayerCameraRig;
 #include "VisualScriptAssetDocuments.h"
 #include <deque>
 #include <map>
+#include <set>
+#include <optional>
+#include <memory>
 #include "EditorUtilityPanels.h"
 #include "SceneSerializer.h"
 #include "ShaderGraphEditor.h"
 #include "EditorPostEffects.h"
 #include "VisualScriptEditor.h"
+#include "ProblemsPanel.h"
+#include "SceneChecks.h"
+#include "SceneTemplates.h"
+#include "GuideTour.h"
+#include "EditorExperience.h"
+#include "MapPalette.h"
+#include "MapPlacement.h"
+#include "MapWalker.h"
 
 #include <array>
 #include <cstdint>
@@ -63,6 +78,7 @@ class VisualScriptComponent;
 class Editor {
     friend class UIEditorView;
     friend class CoauthorEditor;
+    friend class ProblemsPanel;
     CoauthorEditor coauthorEditor_;
 
   public:
@@ -107,6 +123,8 @@ class Editor {
     bool CaptureCompositionPreview(Scene& scene, const std::string& guid, std::string& error);
     bool RequestOpenPrefab(const std::string& guid);
     void SavePersonalWorkspace(Scene& scene);
+    // Closing the window does not ask about unsaved edits, so they are kept for the next start.
+    void FinishAutosave(Scene& scene);
     bool IsPrefabEditing() const {return prefabDocuments_.IsOpen();}
     bool HasComposition() const { return compositionEnabled_; }
 
@@ -144,6 +162,7 @@ private:
     std::string teamRoot_, teamSelected_, teamCopyKey_, teamActionKey_, teamActionRevision_;
     std::array<char, 1024> teamCopyPath_{};
     std::map<std::string, std::string> teamDeferred_;
+    std::map<std::string, std::pair<uint64_t, std::map<uint64_t, std::string>>> teamIdentityCache_; // Scene: revision, object identities.
     std::set<std::string> teamRestored_;
     double teamNextPoll_ = 0, teamNextSave_ = 0;
     bool teamReady_ = false, teamShow_ = false, teamPollRequested_ = true,
@@ -159,6 +178,42 @@ private:
   public:
     // Standalone panel entry point for editor hosts and UI verification.
     void DrawTeamWorkspace(Scene& scene);
+    void DrawTeamLocks();
+    void StartLockTask(std::function<TeamLocks::Result()> task);
+    void DrawAutosaveRecovery();
+    void RunAutosave(Scene& scene);
+    bool ProcessAutosaveRecovery(Scene& scene);
+    double nextAutosave_ = 0;
+    std::map<std::string, uint64_t> autosavedRevisions_;
+    std::vector<EditorAutosave::Entry> autosaveRecovery_;
+    bool autosaveRestoreRequested_ = false, autosavePopupOpened_ = false;
+    std::future<TeamLocks::Result> lockTask_;
+    std::vector<TeamLocks::Lock> teamLocks_;
+    std::string teamLockMessage_;
+    bool teamLocksRequested_ = true;
+    // "最新を取得" / "保存して共有" (git, in the background).
+    void DrawTeamShare(Scene& scene);
+    bool HasUnsavedWork() const;
+    std::future<TeamGit::Result> gitTask_;
+    TeamGit::Status gitStatus_;
+    std::string gitMessage_;
+    std::array<char, 256> gitCommitMessage_{};
+    double nextGitStatus_ = 0;
+    bool gitStatusKnown_ = false, gitTaskIsAction_ = false;
+    // Who is editing which scene. Polled in the background whether or not a panel shows it.
+    void UpdateTeamLocks();
+    std::string TeamLockPath(const std::string& guid) const;
+    const TeamLocks::Lock* FindTeamLock(const std::string& guid) const;
+    void RequestTeamLock(const std::string& guid, bool acquire);
+    // The same for any file (a prefab, an image): its path as the editor knows it.
+    std::string TeamLockPathFor(const std::string& file) const;
+    const TeamLocks::Lock* FindTeamLockFor(const std::string& file) const;
+    void RequestTeamLockFor(const std::string& file, bool acquire);
+    bool TeamLocksBusy() const { return lockTask_.valid(); }
+    double teamLocksNextPoll_ = 0;
+    bool teamLocksKnown_ = false, teamLocksFailed_ = false, teamLockOwnerLoaded_ = false;
+    std::string teamLockOwner_;
+    mutable std::map<std::string, std::string> teamLockPaths_;
 
   private:
     bool focusScriptAssetRequested_=false;
@@ -258,7 +313,13 @@ private:
         HierarchyActionType type = HierarchyActionType::None;
         uint64_t sourceId = 0;
         uint64_t targetId = 0;
+        bool confirmed = false; // Delete: the uses were shown and the person chose to go ahead.
     };
+    // Delete waits here while the person reads what still uses the object.
+    uint64_t pendingDeleteId_ = 0;
+    std::vector<std::string> pendingDeleteUses_;
+    bool openDeleteConfirm_ = false;
+    void DrawDeleteConfirm(Scene& scene);
 
     void DrawHierarchy(Scene& scene);
     void DrawDockSpace();
@@ -443,6 +504,102 @@ private:
     std::string pendingMaterialGuid_;
     uint64_t pendingMaterialObject_ = 0;
     VisualScriptEditor visualScriptEditor_;
+    ProblemsPanel problemsPanel_;
+    // Map editing: walk or fly through the scene and place things from a palette (Minecraft-like
+    // controls, ARK-like placement). Changes the edit scene directly, with Undo.
+  public:
+    bool IsMapEditing() const { return mapEdit_.active; }
+  private:
+    struct MapEditState {
+        bool active = false, pointerCaptured = false, inventoryOpen = false, hotbarLoaded = false;
+        // Clicks are ignored until every button is up after the window got focus or the mouse was caught,
+        // so the click that only brings the view back never removes or places anything.
+        bool mouseBlocked = true;
+        MapWalker walker;
+        MapWalker::Settings walk;
+        MapPalette palette;
+        std::string palettePath, paletteError;
+        MapHotbar hotbar;
+        float yaw = 0; // The player's extra rotation (R / Shift+R), radians.
+        int heightSteps = 0;
+        float reach = 12.0f;
+        // What the crosshair points at this frame.
+        bool aimHit = false;
+        Vector3 aimPoint{}, aimNormal{};
+        uint64_t aimObject = 0;
+        // The ghost: the selected entry built in a scene of its own, never saved.
+        std::shared_ptr<Scene> ghostScene; // shared_ptr: Scene stays an incomplete type in this header.
+        uint64_t ghostRoot = 0;
+        std::string ghostGuid;
+        MapPlacement::Box ghostLocal;
+        bool ghostReady = false, placementValid = false, placementShown = false;
+        MapPlacement::Result placement;
+        std::string placementReason;
+        float pendingYaw = 0, pendingScale = 1; // The random part for the next placement.
+        uint32_t randomState = 12345;
+        // Holding the right button places along the grid; one Undo step for the whole stroke.
+        bool placing = false;
+        std::string placingBefore;
+        int placedInStroke = 0;
+        Vector3 lastPlaced{};
+        double lastPlaceTime = 0;
+        std::string toast;
+        double toastUntil = 0;
+        std::array<char, 64> inventorySearch{};
+        std::string inventoryCategory;
+        std::array<char, 64> newPaletteName{};
+    } mapEdit_;
+    void BeginMapEdit(Scene& scene);
+    void EndMapEdit(Scene& scene);
+    void UpdateMapEdit(Scene& scene, float left, float top, float width, float height);
+    void DrawMapInventory(Scene& scene);
+    void RenderMapGhost(Scene& scene);
+    const MapPaletteEntry* MapSelectedEntry() const;
+    void MapRebuildGhost(Scene& scene);
+    bool MapPlace(Scene& scene);
+    void MapRemoveAimed(Scene& scene);
+    void MapPickAimed(Scene& scene);
+    void MapLoadPalette(const std::string& path);
+    void MapSavePalette();
+    void MapToast(const std::string& text);
+    float MapRandom();
+    // かんたん／標準／詳細 for the whole editor ("表示" menu), personal.
+    void DrawExperienceMenu();
+    void SetExperience(EditorExperience::Level level, bool save);
+    EditorExperience::Level experience_ = EditorExperience::Level::Simple;
+    bool experienceLoaded_ = false;
+    // The step-by-step lesson ("ヘルプ" menu) and its progress in .local/Editor/Guide.json.
+    void DrawGuide(Scene& scene);
+    void DrawGuideMenu();
+    void LoadGuideProgress();
+    void SaveGuideProgress();
+    GuideTour::Runner guide_;
+    double guidePlayStart_ = -1, guidePlaySeconds_ = 0;
+    bool guideLoaded_ = false, guideOffer_ = false;
+    double nextGuideCheck_ = 0;
+    // A scene template the composition view asked for; applied at the next safe frame.
+    struct PendingSceneTemplate {
+        SceneTemplates::Result result;
+        bool makeStartup = false;
+    };
+    std::optional<PendingSceneTemplate> pendingSceneTemplate_;
+    bool ApplyPendingSceneTemplate(Scene& scene);
+    // Play mode: the colored edge, and the values someone chose to keep after stopping.
+    void DrawKeepValueToggle(const GameObject& object, const std::string& part);
+    void CaptureKeptValues(Scene& playScene);
+    void ApplyKeptValues(Scene& editScene);
+    void DrawPlayModeFrame();
+    std::set<std::pair<uint64_t, std::string>> keepOnStop_;
+    std::string keptPlayJson_;
+    // Checks of the open scene (every half second) and of the whole project (in the background).
+    void UpdateEditorChecks(Scene& scene);
+    std::vector<SceneChecks::Issue> sceneIssues_;
+    std::map<uint64_t, Diagnostics::Severity> sceneIssueMarks_;
+    double nextSceneCheck_ = 0, nextProjectCheck_ = 0;
+    std::map<std::string, std::pair<bool, double>> fileExistsCache_; // Path: exists, when it was asked.
+    std::future<TeamWorkspace::Report> projectCheckTask_;
+    TeamWorkspace::Report projectReport_;
+    bool projectReportKnown_ = false, projectCheckRequested_ = false;
     std::string lastMessage_;
     std::string sceneMessage_;
     bool isPlaying_ = false;

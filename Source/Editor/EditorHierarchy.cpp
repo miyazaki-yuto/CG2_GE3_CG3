@@ -35,6 +35,15 @@
 void Editor::DrawHierarchy(Scene& scene) {
     ImGui::Begin("ヒエラルキー###Hierarchy");
     ImGui::Text("シーン: %s", scene.GetName().c_str());
+    // Who has this scene, so nobody starts changing it without knowing (git lfs lock).
+    if (const auto* lock = compositionEnabled_ && !prefabDocuments_.IsOpen() ? FindTeamLock(documents_.ActiveGuid()) : nullptr) {
+        if (lock->mine) {
+            ImGui::TextColored({0.45f, 0.7f, 1.0f, 1}, "自分が編集中のシーンです。");
+        } else {
+            ImGui::TextColored({1.0f, 0.68f, 0.3f, 1}, "%s さんが編集中のシーンです。変更する前に声をかけてください。",
+                               lock->owner.empty() ? "だれか" : lock->owner.c_str());
+        }
+    }
     DrawSceneFileControls(scene);
     ImGui::Separator();
 
@@ -143,6 +152,7 @@ void Editor::DrawHierarchy(Scene& scene) {
     }
     DrawHierarchyEmptyArea(scene);
     DrawHierarchyRenamePopup(scene);
+    DrawDeleteConfirm(scene);
     ImGui::End();
 
     // SceneのvectorとGameObjectのchildrenを走査し終えてから、安全に操作を反映する。
@@ -224,6 +234,48 @@ void Editor::DrawHierarchyNode(Scene& scene, GameObject& gameObject) {
         gameObject.GetName().c_str());
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
         selectedGameObjectId_ = gameObject.GetId();
+    }
+    // A prefab placed here is a file of its own: show who is editing that file.
+    if (const auto* prefab = gameObject.GetComponent<PrefabInstanceComponent>(); prefab != nullptr && assetManager_ != nullptr) {
+        if (const auto* lock = FindTeamLockFor(assetManager_->GetAssetPath(prefab->GetPrefabGuid()))) {
+            const std::string tag = lock->mine ? "自分が編集中" : (lock->owner.empty() ? "だれか" : lock->owner) + " が編集中";
+            const ImVec2 rowMin = ImGui::GetItemRectMin(), rowMax = ImGui::GetItemRectMax();
+            const ImVec2 size = ImGui::CalcTextSize(tag.c_str());
+            const float right = rowMax.x - ImGui::GetFontSize() * 1.8f; // Leaves room for the problem mark.
+            const ImVec2 first{right - size.x - 10, rowMin.y + 1}, last{right, rowMax.y - 1};
+            auto* draw = ImGui::GetWindowDrawList();
+            draw->AddRectFilled(first, last, lock->mine ? IM_COL32(52, 112, 190, 220) : IM_COL32(205, 120, 38, 220), 3);
+            draw->AddText({first.x + 5, (rowMin.y + rowMax.y - size.y) * 0.5f}, IM_COL32(255, 255, 255, 255), tag.c_str());
+            if (ImGui::IsMouseHoveringRect(first, last)) ImGui::SetTooltip("このPrefabのファイルを、%s。", tag.c_str());
+        }
+    }
+    // A mark at the end of the row when the scene check found something on this object.
+    if (const auto mark = sceneIssueMarks_.find(gameObject.GetId()); mark != sceneIssueMarks_.end()) {
+        const ImVec2 rowMin = ImGui::GetItemRectMin(), rowMax = ImGui::GetItemRectMax();
+        const float size = ImGui::GetFontSize() * 0.8f;
+        const ImVec2 center{rowMax.x - size, (rowMin.y + rowMax.y) * 0.5f};
+        auto* draw = ImGui::GetWindowDrawList();
+        const bool error = mark->second == Diagnostics::Severity::Error;
+        if (error) {
+            draw->AddCircleFilled(center, size * 0.6f, IM_COL32(220, 70, 60, 255));
+        } else {
+            draw->AddTriangleFilled({center.x, center.y - size * 0.6f}, {center.x - size * 0.65f, center.y + size * 0.5f},
+                                    {center.x + size * 0.65f, center.y + size * 0.5f}, IM_COL32(235, 180, 50, 255));
+        }
+        draw->AddText({center.x - ImGui::CalcTextSize("!").x * 0.5f, center.y - ImGui::GetFontSize() * 0.5f + (error ? 0.0f : 1.0f)},
+                      IM_COL32(20, 20, 20, 255), "!");
+        if (ImGui::IsMouseHoveringRect({center.x - size, rowMin.y}, {rowMax.x, rowMax.y})) {
+            ImGui::BeginTooltip();
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28);
+            for (const auto& issue : sceneIssues_) {
+                if (issue.objectId != gameObject.GetId()) continue;
+                ImGui::TextColored(issue.severity == Diagnostics::Severity::Error ? ImVec4(1, .45f, .4f, 1) : ImVec4(1, .78f, .32f, 1), "%s",
+                                   issue.title.c_str());
+                ImGui::TextDisabled("  %s", issue.hint.c_str());
+            }
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
     }
     if (ImGui::IsItemHovered() &&
         ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
@@ -547,6 +599,16 @@ void Editor::ExecuteHierarchyAction(Scene& scene) {
         if (target == nullptr) {
             lastMessage_ = "削除に失敗しました: GameObjectが見つかりません。";
             return;
+        }
+        // Something else points at it: say what will break, and let the person decide.
+        if (!action.confirmed) {
+            auto uses = SceneChecks::UsesOf(scene, target->GetId());
+            if (!uses.empty()) {
+                pendingDeleteId_ = target->GetId();
+                pendingDeleteUses_ = std::move(uses);
+                openDeleteConfirm_ = true;
+                return;
+            }
         }
 
         // 親を次の選択対象にしてから破棄予約する。子はSceneの既存仕様どおり再帰削除される。
@@ -930,6 +992,7 @@ void Editor::CopyComponentsForDuplicate(
                 duplicate->SetMeshTriangles(sourceCollider->GetMeshTriangles(), error);
             }
             duplicate->SetHalfExtents(sourceCollider->GetHalfExtents());
+            duplicate->SetColliderName(sourceCollider->GetColliderName());
             duplicate->SetTrigger(sourceCollider->IsTrigger());
             duplicate->SetDebugDrawEnabled(
                 sourceCollider->IsDebugDrawEnabled());
@@ -1028,4 +1091,29 @@ std::string Editor::MakeDuplicateName(
     }
 }
 
+void Editor::DrawDeleteConfirm(Scene& scene) {
+    if (openDeleteConfirm_) {
+        openDeleteConfirm_ = false;
+        ImGui::OpenPopup("削除の確認###HierarchyDeleteConfirm");
+    }
+    if (!ImGui::BeginPopupModal("削除の確認###HierarchyDeleteConfirm", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    const auto* target = scene.FindGameObject(pendingDeleteId_);
+    ImGui::Text("「%s」を削除しようとしています。", target != nullptr ? target->GetName().c_str() : "?");
+    ImGui::TextColored({1.0f, 0.72f, 0.3f, 1}, "次の所で使われています。削除すると、そこは動かなくなります。");
+    ImGui::BeginChild("DeleteUses", {ImGui::GetFontSize() * 34, 140}, true);
+    for (const auto& use : pendingDeleteUses_) ImGui::BulletText("%s", use.c_str());
+    ImGui::EndChild();
+    ImGui::TextDisabled("削除してもCtrl+Zで戻せます。");
+    if (ImGui::Button("それでも削除する###ConfirmHierarchyDelete")) {
+        hierarchyAction_ = {HierarchyActionType::Delete, pendingDeleteId_, 0, true};
+        pendingDeleteId_ = 0;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("やめる###CancelHierarchyDelete")) {
+        pendingDeleteId_ = 0;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+}
 #endif

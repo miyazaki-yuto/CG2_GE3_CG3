@@ -500,6 +500,7 @@ void GameUIRenderer::DrawTransition(const Scene& scene, Sprite& sprite, TextureM
                                     255, 255, 255, 255, 255, 255, 255, 255};
         transitionWhite_ = textures.LoadTextureFromRgbaMemory("__CG2SceneTransitionWhite", rgba, 2,
                                                               2, commands, false);
+        textures.Pin(transitionWhite_);
     }
     if (transitionWhite_ < 0) {
         error_ = "トランジション描画用のテクスチャを作成できません。";

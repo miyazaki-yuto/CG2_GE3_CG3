@@ -44,6 +44,9 @@ bool DisplaySettings::Load(const std::filesystem::path& file, std::string& error
     };
     loaded.windowWidth = size("windowWidth");
     loaded.windowHeight = size("windowHeight");
+    if (const auto* value = root.Find("vibration");
+        value && value->type == Type::Number && std::isfinite(value->number))
+        loaded.vibration = std::clamp(static_cast<float>(value->number), 0.0f, 1.0f);
     if (const auto* value = root.Find("language"); value && value->type == Type::String)
         loaded.language = value->string;
     *this = loaded;
@@ -58,7 +61,8 @@ bool DisplaySettings::Save(const std::filesystem::path& file, std::string& error
                    {"renderScale", Number(renderScale)},
                    {"windowWidth", Number(windowWidth)},
                    {"windowHeight", Number(windowHeight)},
-                   {"language", String(language)}};
+                   {"language", String(language)},
+                   {"vibration", Number(vibration)}};
     std::error_code ec;
     std::filesystem::create_directories(file.parent_path(), ec);
     return VisualScriptAuthoring::WriteText(Utf8(file), Dump(root, true) + "\n", error);

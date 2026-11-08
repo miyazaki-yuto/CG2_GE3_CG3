@@ -452,7 +452,7 @@ std::string InstanceRevision(GameObject &root, SceneSerializer &serializer,
         (void)path;
         for (const auto &component : obj->GetComponents())
             if (const auto *script = dynamic_cast<const VisualScriptComponent *>(component.get()))
-                value += script->GetGraph().ToJson();
+                value += script->GraphJson();
     }
     return VisualScriptAuthoring::TextRevision(value);
 }

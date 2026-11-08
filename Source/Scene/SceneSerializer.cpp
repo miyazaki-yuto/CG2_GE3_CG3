@@ -1037,9 +1037,10 @@ void WriteComponent(
         output << "\"enabled\": "
             << (visualScript->IsEnabled() ? "true" : "false") << ",\n";
         WriteIndent(output, indent + 2);
+        if(visualScript->RunsWhilePaused()){output << "\"runsWhilePaused\": true,\n";WriteIndent(output,indent+2);}
         output << "\"customizationJson\": ";WriteString(output,visualScript->CustomizationJson());output << ",\n";WriteIndent(output,indent+2);
         output << "\"scriptGuid\": ";WriteString(output,visualScript->GetScriptGuid());output << ",\n";WriteIndent(output,indent+2);
-        if(visualScript->GetScriptPath().empty()||visualScript->IsGraphDirty()){output << "\"graphJson\": ";WriteString(output,visualScript->GetGraph().ToJson());output << ",\n";WriteIndent(output,indent+2);}
+        if(visualScript->GetScriptPath().empty()||visualScript->IsGraphDirty()){output << "\"graphJson\": ";WriteString(output,visualScript->GraphJson());output << ",\n";WriteIndent(output,indent+2);}
         output << "\"scriptPath\": ";
         WriteString(output, visualScript->GetScriptPath());
         output << ",\n";
@@ -1173,6 +1174,12 @@ void WriteComponent(
         WriteVector3(output, collider->GetHalfExtents());
         output << ",\n";
         WriteIndent(output, indent + 2);
+        if (!collider->GetColliderName().empty()) {
+            output << "\"colliderName\": ";
+            WriteString(output, collider->GetColliderName());
+            output << ",\n";
+            WriteIndent(output, indent + 2);
+        }
         output << "\"trigger\": "
             << (collider->IsTrigger() ? "true" : "false") << ",\n";
         WriteIndent(output, indent + 2);
@@ -3124,6 +3131,7 @@ bool AddComponentFromJson(
         std::string scriptGuid;if(source.Find("scriptGuid"))ReadString(source,"scriptGuid",scriptGuid,error);
         if(assetManager&&!scriptGuid.empty()&&assetManager->FindGuidByPath(scriptPath)!=scriptGuid){const auto path=assetManager->GetAssetPath(scriptGuid);if(!path.empty())scriptPath=path;}
         auto* component = owner.AddComponent<VisualScriptComponent>(inputManager,std::move(scriptPath));
+        if(const auto* paused=source.Find("runsWhilePaused");paused&&paused->type==JsonValue::Type::Boolean)component->SetRunsWhilePaused(paused->boolean);
         component->SetAssetManager(assetManager);component->SetScriptGuid(scriptGuid);
         if(const auto* custom=source.Find("customizationJson"))component->SetCustomizationJson(custom->string);
         if(const auto* embedded=source.Find("graphJson")){auto state=component->CaptureAuthoringState();if(!state.graph.LoadFromJson(embedded->string,error))return false;if(component->GetScriptPath().empty())state.savedGraphJson=state.graph.ToJson();if(!component->RestoreAuthoringState(state))return false;}
@@ -3248,6 +3256,11 @@ bool AddComponentFromJson(
             component->SetHeight(height);
         }
         component->SetHalfExtents(halfExtents);
+        if (source.Find("colliderName") != nullptr) {
+            std::string colliderName;
+            ReadString(source, "colliderName", colliderName, error);
+            component->SetColliderName(colliderName);
+        }
         component->SetTrigger(trigger);
         component->SetDebugDrawEnabled(debugDraw);
         component->SetEnabled(enabled);

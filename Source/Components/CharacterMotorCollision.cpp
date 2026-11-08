@@ -57,8 +57,11 @@ bool CharacterMotorComponent::MoveCharacter(const Vector3& velocity, float dt) {
     if (wasGrounded && !jumping && settings.followMovingGround && supportId_) {
         auto* support = scene->FindGameObject(supportId_);
         if (support && support->IsActiveInHierarchy() && !support->IsPendingDestroy()) {
-            auto* c = support->GetComponent<ColliderComponent>();
-            if (c && c->IsEnabled() && !c->IsTrigger()) {
+            bool solid = false;
+            for (const auto& component : support->GetComponents())
+                if (auto* c = dynamic_cast<ColliderComponent*>(component.get()); c && c->IsEnabled() && !c->IsTrigger())
+                    solid = true;
+            if (solid) {
                 const auto point =
                     Transform(supportLocalPoint_, support->GetTransform().GetWorldMatrix());
                 const auto carry = point - supportWorldPoint_;

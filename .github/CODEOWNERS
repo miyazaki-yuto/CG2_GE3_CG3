@@ -1,0 +1,9 @@
+# Engine code. Someone changing these by accident is asked to check with the engine's owner.
+# Replace the name below if the team repository has a different owner.
+/Source/ @miyazaki-yuto
+/Shaders/ @miyazaki-yuto
+/Tests/ @miyazaki-yuto
+/Tools/ @miyazaki-yuto
+/CG2.vcxproj @miyazaki-yuto
+/CG2.vcxproj.filters @miyazaki-yuto
+/CG2.slnx @miyazaki-yuto

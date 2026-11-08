@@ -15,6 +15,8 @@ void Editor::DrawDockSpace() {
             ImGui::TextDisabled("タブをドラッグすると、エディター内で独立表示できます。");
             ImGui::EndMenu();
         }
+        DrawExperienceMenu();
+        DrawGuideMenu();
         ImGui::EndMainMenuBar();
     }
 
@@ -96,6 +98,7 @@ void Editor::DrawDockSpace() {
         ImGui::DockBuilderDockWindow("入力設定###Input Actions", bottomDockId);
         ImGui::DockBuilderDockWindow("ゲーム設定###Game Settings", bottomDockId);
         ImGui::DockBuilderDockWindow("アセット###Assets", bottomDockId);
+        ImGui::DockBuilderDockWindow("問題###Problems", bottomDockId);
         ImGui::DockBuilderDockWindow("スクリプトファイル###Script Documents", topDockId);
         ImGui::DockBuilderFinish(dockSpaceId);
     }
@@ -104,6 +107,14 @@ void Editor::DrawDockSpace() {
     if(!ImGui::FindWindowSettingsByID(ImHashStr("UI編集###UI Editor"))){
         if(const auto* scene=ImGui::FindWindowSettingsByID(ImHashStr("シーンビュー###Scene View"));scene&&scene->DockId){
             ImGui::DockBuilderDockWindow("UI編集###UI Editor",scene->DockId);
+            ImGui::DockBuilderFinish(dockSpaceId);
+        }
+    }
+
+    // Same for the problem list: it joins the asset browser's dock in a layout saved before it existed.
+    if(!ImGui::FindWindowSettingsByID(ImHashStr("問題###Problems"))){
+        if(const auto* assets=ImGui::FindWindowSettingsByID(ImHashStr("アセット###Assets"));assets&&assets->DockId){
+            ImGui::DockBuilderDockWindow("問題###Problems",assets->DockId);
             ImGui::DockBuilderFinish(dockSpaceId);
         }
     }

@@ -401,6 +401,31 @@ bool SceneDocumentManager::Activate(Scene& scene, const std::string& guid, std::
     error.clear();
     return true;
 }
+bool SceneDocumentManager::RestoreAutosave(Scene& scene, const std::string& guid, const std::string& text,
+                                           std::string& error) {
+    if (!SceneSerializer::ValidateJson(text, error) || !Track(guid, error)) {
+        return false;
+    }
+    auto& document = *Find(guid);
+    if (!Read(document, error)) {
+        return false;
+    }
+    const auto previous = document.working;
+    document.working = Canonical(text, &document.displayName);
+    document.lastSerializedSnapshot.clear();
+    ++document.revision;
+    if (guid != active_) {
+        return true;
+    }
+    // Activate saves the current scene first, which would overwrite what was just restored.
+    active_.clear();
+    if (!Activate(scene, guid, error)) {
+        active_ = guid;
+        document.working = previous;
+        return false;
+    }
+    return true;
+}
 bool SceneDocumentManager::IsDirty(const std::string& guid) const {
     const auto* document = Find(guid);
     if (document == nullptr || !document->loaded) {
@@ -660,7 +685,7 @@ std::shared_ptr<SceneNavigationState> SceneDocumentManager::Freeze(const GamePro
                             error = path->string + ": " + file.GetLastError();
                             return {};
                         }
-                        navigation->scripts[key] = file.GetGraph().ToJson();
+                        navigation->scripts[key] = file.GraphJson();
                     }
                 }
             }

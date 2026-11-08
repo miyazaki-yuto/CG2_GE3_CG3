@@ -29,18 +29,20 @@
 | レイトレーシング | ⚠️ | 静的な基本色のDXR反射のみ | [ShaderGraphEditor](Source/Editor/ShaderGraphEditor.md) |
 | Visual Script | ✅ | ノード編集、実行、デバッグ、状態、関数、目的別処理 | [VisualScriptExperience](Source/Scripting/VisualScriptExperience.md)、[VisualScriptBehaviors](Source/Scripting/VisualScriptBehaviors.md) |
 | C++スクリプト | ✅ | Native Script、公開設定、イベント。ホットリロードはなし | [EngineAPI](Source/Scripting/EngineAPI.md) |
-| Physics | ⚠️ | Collider、Rigidbody、Raycast、カプセル移動、地形判定。ジョイントはなし | [CharacterCollision](Source/Components/CharacterCollision.md)、[VisualScriptInputPhysics](Source/Scripting/VisualScriptInputPhysics.md) |
+| Physics | ⚠️ | 1オブジェクトに複数のCollider（判定名で区別）、Rigidbody、Raycast、カプセル移動、地形判定。ジョイントはなし | [CharacterCollision](Source/Components/CharacterCollision.md)、[VisualScriptInputPhysics](Source/Scripting/VisualScriptInputPhysics.md) |
 | Animation | ✅ | Bone、Skinning、クリップ、クロスフェード、速度ブレンド | [AnimationBlending](Source/Components/AnimationBlending.md) |
 | Particle | ✅ | Particle Emitter（1万個まで） | |
 | ゲームUI | ✅ | Text、Button、Gauge、Panel、ScrollView、Image、9スライス、角丸、ボタンの状態表示、円形ゲージ、文字揃えとリッチテキスト、アンカー、UI編集画面、パッド／キーボード操作、多言語表示 | [UIEditor](Source/Editor/UIEditor.md)、[VisualScriptGameUI](Source/Scripting/VisualScriptGameUI.md) |
-| Input | ✅ | キーボード、マウス、アクション割り当て、XInput 4台（プレイヤーごと） | [VisualScriptInputPhysics](Source/Scripting/VisualScriptInputPhysics.md) |
-| Audio | ✅ | WAV／OGG再生、大きいOGGのストリーミング、BGM・効果音・ボイス別の音量、3D音響 | [VisualScriptPresentation](Source/Scripting/VisualScriptPresentation.md) |
+| Input | ✅ | キーボード、マウス、アクション割り当て、XInput 4台（プレイヤーごと）、ゲーム内のキー変更と保存、パッドの振動 | [VisualScriptInputPhysics](Source/Scripting/VisualScriptInputPhysics.md) |
+| Audio | ✅ | WAV／OGG／MP3再生、大きいOGGとMP3のストリーミング、BGM・効果音・ボイス別の音量、3D音響 | [VisualScriptPresentation](Source/Scripting/VisualScriptPresentation.md) |
 | セーブ | ✅ | 共有変数と指定オブジェクトの状態、スロット管理、セーブした場面への移動 | [VisualScriptGameUI](Source/Scripting/VisualScriptGameUI.md) |
 | Asset管理 | ✅ | GUID、`.meta`、アセットブラウザー、取り込み | [AssetBrowser](Source/Editor/AssetBrowser.md) |
 | Prefab | ⚠️ | 保存、生成、Override、適用、復帰。入れ子とVariantはなし | [PrefabEditing](Source/Editor/PrefabEditing.md) |
 | ImGui Editor | ✅ | Docking、Undo／Redo、コマンドパレット、キー設定、DPI追従 | [Tools/Team/README](Tools/Team/README.md) |
+| 初心者向け | ✅ | 問題パネル（日本語の説明と直し方）、編集中の自動検証とヒエラルキーの印、再生中の表示と値を残す操作、シーンのひな形、ガイド、ノードの使用例、かんたん／標準／詳細の表示、ゴミ箱と使用箇所の確認、取り込みの整理と警告、gitのボタン | [BeginnerTools](Source/Editor/BeginnerTools.md) |
+| マップ編集 | ✅ | シーンビューを歩く／飛ぶ（2回Spaceで切り替え）、右クリックで配置・左クリックで撤去、緑／赤のゴースト、面への吸着（床・天井・壁）、グリッド／自由配置と回転・高さ、重なりと自分の体の確認、続けて置く、Undo、共有パレットと個人のホットバー、インベントリへのドラッグ登録、当たり判定の自動付与 | [MapEditor](Source/Editor/MapEditor.md) |
 | Scene View Gizmo | ✅ | 移動、回転、拡縮、Light／Camera表示 | |
-| 共同制作 | ✅ | 外部変更の検出、競合比較、一括検証、設定ガイド | [Coauthoring](Source/Editor/Coauthoring.md)、[Tools/Team/README](Tools/Team/README.md) |
+| 共同制作 | ✅ | 外部変更の検出、競合比較、一括検証、設定ガイド、ゲーム構成での「だれが編集中か」の札（`git lfs lock`） | [Coauthoring](Source/Editor/Coauthoring.md)、[Tools/Team/README](Tools/Team/README.md) |
 | ゲームの配布 | ✅ | `BuildGame.ps1` での書き出し、パック化、シェーダー事前変換、全画面、画面設定 | [Tools/Team/README](Tools/Team/README.md) |
 
 ## 1. 現在のエンジン概要
@@ -1008,7 +1010,7 @@ Unityのようなプロパティ単位のOverrideやNested Prefabはまだ実装
 - 経路探索（NavMesh）
 - タイムライン、カットシーン、動画再生
 - ジョイント、ラグドール、異なる骨格へのリターゲット、Morph Target
-- MP3など、WAVとOGG以外の音声形式。音声エフェクト（リバーブなど）
+- WAV、OGG、MP3以外の音声形式。音声エフェクト（リバーブなど）
 - ネットワーク、マルチプレイ
 - UIの自動レイアウト、スティックによるUI操作
 
@@ -1028,8 +1030,8 @@ Unityのようなプロパティ単位のOverrideやNested Prefabはまだ実装
 
 - シーンの追加読み込み（サブシーン）
 - 入れ子Prefab、Prefab Variant
-- シーンの自動マージ、ロックサーバー
-- C++のホットリロード
+- 自前のロックサーバー（`git lfs lock` を使います）
+- シーンのマージでの、IDが重なったオブジェクトの自動解決
 - Visual Scriptの複数ファイル共有関数ライブラリ、複数フレームにまたがるサブグラフ
 
 ## 23. 現在の制限
@@ -1038,7 +1040,7 @@ Unityのようなプロパティ単位のOverrideやNested Prefabはまだ実装
 
 | 項目 | 上限 |
 | --- | --- |
-| テクスチャ | 4096枚（色用とNormal Map用は別枠。解放の仕組みはなし） |
+| テクスチャ | 同時に4096枚（色用とNormal Map用は別枠。ゲームではシーン切り替え時に使わないものを解放します） |
 | フレームごとの動的バッファ | 16MB単位で自動追加 |
 | ライト | Directional 8、Point 64、Spot 32 |
 | パーティクル | 10000個 |
@@ -1050,7 +1052,6 @@ Unityのようなプロパティ単位のOverrideやNested Prefabはまだ実装
 | イベント | 待機128件、1フレーム128件、連鎖32段 |
 
 - Windows x64とDirectX 12のみで動作します。
-- 1つのオブジェクトで使うColliderは1つです。
 - シーンの読み込みの最後（モデルの構築とシーンの生成）は同期処理です。トランジションがない切り替えは全体が同期です。
 
 ## 24. 確認方法

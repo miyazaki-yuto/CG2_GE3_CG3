@@ -55,6 +55,9 @@ class VisualScriptEditor {
     void Draw(GameObject* selectedGameObject);
     void FocusAuthoringNode(const std::string& graph,const std::string& node){guideFocusGraph_=graph;guideFocusNode_=node;FocusBehaviorGraph(graph);}
     void FocusBehaviorGraph(const std::string& id){behaviorFocusGraph_=id;}
+    // Shows a node by its runtime ID the next time the selected object's graph is drawn (the
+    // problem list uses it). graph "" or "main" is the object's own graph.
+    void FocusRuntimeNode(const std::string& graph,int node){runtimeFocusGraph_=graph.empty()?"main":graph;runtimeFocusNode_=node;}
     std::string TakeBehaviorAssetRequest(std::string& graph){graph=std::move(behaviorOpenGraph_);return std::exchange(behaviorOpenAsset_,{});}
     void DrawDocument(VisualScriptComponent& component,const std::string& name,uint64_t identity);
 private:
@@ -62,7 +65,11 @@ private:
 
   public:
   private:
-    std::string commonAssetRequest_,guideFocusGraph_,guideFocusNode_;
+    std::string commonAssetRequest_,guideFocusGraph_,guideFocusNode_,runtimeFocusGraph_;
+    int runtimeFocusNode_=0,exampleNodeRequested_=0;
+    bool drewThisFrame_=false;
+    bool authoringDirty_=false;
+    double authoringDirtyNext_=0;
     void DrawExplanations(VisualScriptComponent&);
     void DrawCustomizationBar(VisualScriptComponent&);
     bool customizationSave_=false,customizationCompare_=false;

@@ -155,6 +155,17 @@ void AssetBrowser::Entry(const AssetCatalog::Entry& original, bool locked) {
             }
         }
     }
+    // Who is editing this file (git lfs lock), as a tag in the corner.
+    const TeamLocks::Lock* teamLock = !entry.directory && findLock ? findLock(entry.path) : nullptr;
+    if (teamLock != nullptr) {
+        const std::string tag = teamLock->mine ? "自分" : (teamLock->owner.empty() ? "だれか" : teamLock->owner);
+        const ImVec2 itemMin = ImGui::GetItemRectMin(), itemMax = ImGui::GetItemRectMax();
+        const ImVec2 size = ImGui::CalcTextSize(tag.c_str());
+        const ImVec2 first{itemMax.x - size.x - 10, itemMin.y + 2}, last{itemMax.x - 2, itemMin.y + size.y + 4};
+        auto* tagDraw = ImGui::GetWindowDrawList();
+        tagDraw->AddRectFilled(first, last, teamLock->mine ? IM_COL32(52, 112, 190, 230) : IM_COL32(205, 120, 38, 230), 3);
+        tagDraw->AddText({first.x + 4, first.y + 1}, IM_COL32(255, 255, 255, 255), tag.c_str());
+    }
     if (!locked && !entry.directory && entry.type && ImGui::BeginDragDropSource()) {
         if (guid.empty())
             guid = catalog_.Register(entry.path, message_);
@@ -173,6 +184,10 @@ void AssetBrowser::Entry(const AssetCatalog::Entry& original, bool locked) {
     if (ImGui::IsItemHovered()) {
         ImGui::BeginTooltip();
         ImGui::TextUnformatted(entry.relative.c_str());
+        if (teamLock != nullptr) {
+            ImGui::TextColored(teamLock->mine ? ImVec4(0.45f, 0.7f, 1.0f, 1) : ImVec4(1.0f, 0.68f, 0.3f, 1), "%s が編集中です",
+                               teamLock->mine ? "自分" : (teamLock->owner.empty() ? "だれか" : teamLock->owner.c_str()));
+        }
         if (!entry.directory && entry.type)
             ImGui::TextUnformatted(guid.empty() ? "未登録（使用時に登録）"
                                                 : AssetManager::TypeName(*entry.type));
@@ -190,6 +205,16 @@ void AssetBrowser::Entry(const AssetCatalog::Entry& original, bool locked) {
         }
         if (ImGui::MenuItem("保存場所を表示###RevealAsset"))
             actions_.push_back({ActionType::ShowLocation, {}, entry.path, {}});
+        if (!entry.directory && requestLock) {
+            if (teamLock == nullptr) {
+                if (ImGui::MenuItem("編集中にする（チームに知らせる）###LockAsset")) requestLock(entry.path, true);
+            } else if (teamLock->mine) {
+                if (ImGui::MenuItem("編集を終える###UnlockAsset")) requestLock(entry.path, false);
+            } else {
+                ImGui::TextDisabled("%s さんが編集中", teamLock->owner.empty() ? "だれか" : teamLock->owner.c_str());
+            }
+        }
+        if (ImGui::MenuItem("ゴミ箱へ移動...###TrashAsset", nullptr, false, !locked)) BeginTrash(entry.path);
         if (ImGui::MenuItem("移動・名前変更...###MoveAsset", nullptr, false, !locked)) {
             if (!entry.directory && entry.type && guid.empty())
                 guid = catalog_.Register(entry.path, message_);
@@ -223,9 +248,19 @@ void AssetBrowser::FileDialog(bool locked) {
             filePreview_ = {};
         if (importing_ && ImGui::Button("ファイルを選択...###BrowseImport")) {
             const auto path = BrowseFile();
-            if (!path.empty())
+            if (!path.empty()) {
                 Buffer(source_, path);
+                if (autoOrganize_)
+                    Buffer(destination_, ImportRules::SuggestDestination(assets_->GetAssetRootDirectory(), path, folder_));
+            }
             filePreview_ = {};
+            importWarnings_.clear();
+        }
+        if (importing_) {
+            ImGui::SameLine();
+            if (ImGui::Checkbox("種類ごとのフォルダーに分ける（おすすめ）###AutoOrganizeImport", &autoOrganize_) && autoOrganize_ && source_[0])
+                Buffer(destination_, ImportRules::SuggestDestination(assets_->GetAssetRootDirectory(), source_.data(), folder_));
+            ImGui::SetItemTooltip("画像は Textures、音は Audio、モデルは Models/名前 のように、決まった場所へ入れます。チームで探しやすくなります。");
         }
         ImGui::SetNextItemWidth(640);
         if (ImGui::InputText(importing_ ? "取り込み先フォルダー###AssetDestination"
@@ -234,9 +269,11 @@ void AssetBrowser::FileDialog(bool locked) {
             filePreview_ = {};
         ImGui::BeginDisabled(locked);
         if (ImGui::Button("検証・プレビュー###PlanAssetFiles")) {
-            if (importing_)
+            if (importing_) {
+                importWarnings_ = ImportRules::CheckAll(source_.data());
                 AssetFileOperations::PlanImport(*assets_, source_.data(), destination_.data(),
                                                 filePreview_, message_);
+            }
             else {
                 const auto sourceKey = AssetPaths::Key(source_.data());
                 for (const auto& entry : catalog_.Entries())
@@ -246,6 +283,15 @@ void AssetBrowser::FileDialog(bool locked) {
                 AssetFileOperations::PlanMove(*assets_, source_.data(), destination_.data(),
                                               filePreview_, message_);
             }
+        }
+        if (importing_ && !importWarnings_.empty()) {
+            // Heavy files still import; the warning says what it costs and what to do instead.
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 640);
+            for (const auto& warning : importWarnings_) {
+                ImGui::TextColored({1.0f, 0.75f, 0.3f, 1.0f}, "注意: %s", warning.title.c_str());
+                ImGui::TextDisabled("  %s", warning.hint.c_str());
+            }
+            ImGui::PopTextWrapPos();
         }
         if (filePreview_.valid) {
             ImGui::Text("対象: %zuファイル", filePreview_.files.size());
@@ -308,12 +354,18 @@ void AssetBrowser::Draw(bool locked) {
     if (ImGui::Button("画面効果セットを作成"))
         actions_.push_back({ActionType::NewPostStack, {}, {}, {}});
     ImGui::SameLine();
+    if (ImGui::Button("ゴミ箱###OpenAssetTrash")) {
+        trashListOpen_ = true;
+        trashItems_ = AssetTrash::List(ProjectRoot());
+    }
+    ImGui::SameLine();
     if (ImGui::Button("取り込み...###ImportAssets")) {
         importing_ = true;
         fileDialog_ = true;
         filePreview_ = {};
         Buffer(source_, "");
         Buffer(destination_, folder_);
+        importWarnings_.clear();
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -410,6 +462,7 @@ void AssetBrowser::Draw(bool locked) {
         ImGui::TextWrapped("%s", message_.c_str());
     ImGui::EndGroup();
     FileDialog(locked);
+    TrashDialogs(locked);
     TemplateDialog(locked);
     ImGui::End();
     ModelImportService::Preview reimport;
@@ -435,6 +488,120 @@ void AssetBrowser::Draw(bool locked) {
                                              : previews_.Error(previewGuid_).c_str());
         }
         ImGui::End();
+    }
+#else
+    (void)locked;
+#endif
+}
+
+std::string AssetBrowser::ProjectRoot() const {
+    return AssetPaths::Text(std::filesystem::absolute(AssetPaths::From(assets_->GetAssetRootDirectory())).parent_path());
+}
+
+void AssetBrowser::BeginTrash(const std::string& path) {
+    const auto root = ProjectRoot();
+    trashPath_ = path;
+    trashError_.clear();
+    const auto needles = AssetTrash::Needles(root, path);
+    std::vector<std::string> skip;
+    for (const auto& needle : needles) {
+        if (needle.find('/') != std::string::npos) {
+            skip.push_back(needle);
+            skip.push_back(needle + ".meta");
+        }
+    }
+    // A folder: everything inside it goes too, so files there do not count as uses.
+    const auto relative = AssetPaths::From(path).lexically_relative(AssetPaths::From(root));
+    skip.push_back(AssetPaths::Text(relative));
+    trashUsages_ = AssetTrash::FindUsages(root, assets_->GetAssetRootDirectory(), needles, skip);
+    trashOpen_ = true;
+}
+
+void AssetBrowser::TrashDialogs(bool locked) {
+#ifdef USE_IMGUI
+    if (trashOpen_) {
+        trashOpen_ = false;
+        ImGui::OpenPopup("ゴミ箱へ移動###AssetTrashConfirm");
+    }
+    if (ImGui::BeginPopupModal("ゴミ箱へ移動###AssetTrashConfirm", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted(trashPath_.c_str());
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 34);
+        if (trashUsages_.empty()) {
+            ImGui::TextColored({0.55f, 0.85f, 0.55f, 1}, "保存されたファイルの中で、これを使っている所は見つかりませんでした。");
+        } else {
+            ImGui::TextColored({1.0f, 0.72f, 0.3f, 1}, "これを使っているファイルが %zu 個あります。ゴミ箱へ移すと、そこで「見つかりません」になります。",
+                               trashUsages_.size());
+            ImGui::BeginChild("TrashUsages", {ImGui::GetFontSize() * 34, 160}, true);
+            for (const auto& usage : trashUsages_) ImGui::BulletText("%s（%zu か所）", usage.file.c_str(), usage.count);
+            ImGui::EndChild();
+        }
+        ImGui::TextDisabled("まだ保存していないシーンの変更は調べていません。ゴミ箱の中身は「ゴミ箱」ボタンから元に戻せます。");
+        ImGui::PopTextWrapPos();
+        ImGui::BeginDisabled(locked);
+        if (ImGui::Button(trashUsages_.empty() ? "ゴミ箱へ移動###ConfirmTrash" : "使われていても移動する###ConfirmTrash")) {
+            AssetTrash::Item item;
+            if (AssetTrash::Move(ProjectRoot(), trashPath_, item, trashError_)) {
+                assets_->RefreshAssets();
+                Refresh();
+                message_ = "ゴミ箱へ移しました: " + item.originalPath + "（「ゴミ箱」から元に戻せます）";
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("やめる###CancelTrash")) ImGui::CloseCurrentPopup();
+        if (!trashError_.empty()) ImGui::TextColored({1.0f, 0.48f, 0.4f, 1}, "%s", trashError_.c_str());
+        ImGui::EndPopup();
+    }
+
+    if (trashListOpen_) {
+        trashListOpen_ = false;
+        ImGui::OpenPopup("ゴミ箱###AssetTrashList");
+    }
+    if (ImGui::BeginPopupModal("ゴミ箱###AssetTrashList", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        if (trashItems_.empty()) ImGui::TextDisabled("ゴミ箱は空です。");
+        ImGui::BeginChild("TrashItems", {ImGui::GetFontSize() * 36, 220}, true);
+        for (size_t i = 0; i < trashItems_.size(); ++i) {
+            const auto& item = trashItems_[i];
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::BeginDisabled(locked);
+            if (ImGui::SmallButton("元に戻す")) {
+                if (AssetTrash::Restore(ProjectRoot(), item, trashError_)) {
+                    assets_->RefreshAssets();
+                    Refresh();
+                    message_ = "元に戻しました: " + item.originalPath;
+                    trashItems_ = AssetTrash::List(ProjectRoot());
+                    ImGui::EndDisabled();
+                    ImGui::PopID();
+                    break;
+                }
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::Text("%s  %s%s", item.when.c_str(), item.originalPath.c_str(), item.directory ? "（フォルダー）" : "");
+            ImGui::PopID();
+        }
+        ImGui::EndChild();
+        ImGui::TextDisabled("ゴミ箱は自分のPCの .local/Trash にあり、チームには共有されません。");
+        ImGui::BeginDisabled(trashItems_.empty());
+        if (ImGui::Button("ゴミ箱を空にする...###EmptyTrash")) trashConfirmEmpty_ = true;
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("閉じる###CloseTrash")) {
+            trashConfirmEmpty_ = false;
+            ImGui::CloseCurrentPopup();
+        }
+        if (trashConfirmEmpty_) {
+            ImGui::TextColored({1.0f, 0.48f, 0.4f, 1}, "%zu 件を完全に削除します。元に戻せません。", trashItems_.size());
+            if (ImGui::Button("完全に削除する###ConfirmEmptyTrash")) {
+                if (AssetTrash::Empty(ProjectRoot(), trashError_)) trashItems_.clear();
+                trashConfirmEmpty_ = false;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("やめる###CancelEmptyTrash")) trashConfirmEmpty_ = false;
+        }
+        if (!trashError_.empty()) ImGui::TextColored({1.0f, 0.48f, 0.4f, 1}, "%s", trashError_.c_str());
+        ImGui::EndPopup();
     }
 #else
     (void)locked;

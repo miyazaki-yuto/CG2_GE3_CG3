@@ -266,7 +266,7 @@ bool Editor::ClonePrefabScript(VisualScriptComponent &script) {
     std::string before;
     if (!CaptureSceneSnapshot(*script.GetOwner()->GetScene(), before))
         return false;
-    if (!VisualScriptAuthoring::WriteText(name, script.GetGraph().ToJson(), lastMessage_))
+    if (!VisualScriptAuthoring::WriteText(name, script.GraphJson(), lastMessage_))
         return false;
     auto state = script.CaptureAuthoringState();
     state.path = name;state.guid.clear();if(assetManager_)state.guid=assetManager_->ImportVisualScript(name,&lastMessage_);

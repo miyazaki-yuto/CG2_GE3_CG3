@@ -1,4 +1,5 @@
 #include "Engine.h"
+#include "Diagnostics.h"
 #include "AssetManager.h"
 #include "AudioManager.h"
 #include "DirectXCommon.h"
@@ -223,7 +224,7 @@ void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 	// モデル・テクスチャは以降、ファイルパスではなくAssetManagerのGUIDで参照する
 	assetManager_ = std::make_unique<AssetManager>();
 	if (!assetManager_->Initialize(graphics_.get(), "Resources")) {
-		OutputDebugStringA((assetManager_->GetLastError() + "\n").c_str());
+		// AssetManager has reported the failure to Diagnostics already.
 	}
 	prefabManager_ = std::make_unique<PrefabManager>();
 	prefabManager_->Initialize(
@@ -232,7 +233,7 @@ void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 	// XAudio2はDirectX 12とは独立したシステムだが、Engineが寿命をまとめて管理する
 	audioManager_ = std::make_unique<AudioManager>();
 	if (!audioManager_->Initialize()) {
-		OutputDebugStringA((audioManager_->GetLastError() + "\n").c_str());
+		// AudioManager has reported the failure to Diagnostics already.
 		audioManager_.reset();
 	}
 
@@ -322,7 +323,7 @@ void Engine::LoadGameConfiguration() {
 		if (project.Load("Resources/GameProject.json", error)) {
 			gameInfo_ = project.GetState().info;
 		} else {
-			OutputDebugStringA(("Game project settings: " + error + "\n").c_str());
+			Diagnostics::Report(Diagnostics::Severity::Warning, Diagnostics::Source::Project, "Game project settings: " + error);
 		}
 	}
 #ifndef USE_IMGUI
@@ -332,7 +333,7 @@ void Engine::LoadGameConfiguration() {
 		std::string error;
 		// A damaged settings file must not stop the game from starting.
 		if (!display_.Load(file, error)) {
-			OutputDebugStringA(("Display settings: " + error + "\n").c_str());
+			Diagnostics::Report(Diagnostics::Severity::Warning, Diagnostics::Source::Project, "Display settings: " + error);
 		}
 	}
 #endif
@@ -349,7 +350,7 @@ void Engine::SaveDisplaySettings() {
 	}
 	std::string error;
 	if (!display_.Save(GameDataDirectory(gameInfo_.company, gameInfo_.DataFolder()) / "Display.json", error)) {
-		OutputDebugStringA(("Display settings: " + error + "\n").c_str());
+		Diagnostics::Report(Diagnostics::Severity::Warning, Diagnostics::Source::Project, "Display settings: " + error);
 	}
 #endif
 }
@@ -382,8 +383,11 @@ void Engine::SetFullscreen(bool enabled) {
 void Engine::ApplyDisplayRequest(DisplayRequest& request) {
 	const DisplayRequest pending = std::exchange(request, {});
 #ifndef USE_IMGUI
-	if (!pending.fullscreen && !pending.vsync && !pending.renderScale && !pending.language) {
+	if (!pending.fullscreen && !pending.vsync && !pending.renderScale && !pending.language && !pending.vibration) {
 		return;
+	}
+	if (pending.vibration) {
+		display_.vibration = *pending.vibration;
 	}
 	if (pending.language) {
 		display_.language = *pending.language;

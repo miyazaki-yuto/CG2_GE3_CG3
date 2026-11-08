@@ -1,5 +1,7 @@
 ﻿#include "InputManager.h"
 
+#include "VisualScriptJson.h"
+
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -42,6 +44,9 @@ void AddMissingUIActions(InputManager::ActionBindings& actions) {
 
 InputManager::~InputManager() {
     ReleasePointer();
+    // A pad left running after the game closes keeps shaking.
+    StopVibration();
+    AdvanceVibration(0);
     // Acquireしたデバイスは、COMオブジェクトを解放する前に入力の占有を解除する。
     if (mouseDevice_ != nullptr) {
         mouseDevice_->Unacquire();
@@ -139,6 +144,7 @@ void InputManager::Initialize(HWND hWnd) {
         LoadActionBindings("Resources/InputActions.cfg", actionError_);
     }
     UpdateActions(true);
+    lastVibrationTick_ = std::chrono::steady_clock::now();
 }
 
 void InputManager::Update() {
@@ -166,8 +172,12 @@ void InputManager::Update() {
     isGamepadConnected_ =
         XInputGetState(0, &currentGamepad_) == ERROR_SUCCESS;
     PollOtherPads();
+    UpdateRebind();
     UpdateActions();
     UpdatePointerCapture();
+    const auto now = std::chrono::steady_clock::now();
+    AdvanceVibration(std::chrono::duration<float>(now - lastVibrationTick_).count());
+    lastVibrationTick_ = now;
 }
 
 bool InputManager::ReadDeviceState(
@@ -382,6 +392,16 @@ void InputManager::ResetActionBindings() {
         {"Fire", {{S::MouseButton, 0, 1}, {S::RightTrigger, 0, 1}}}
     };
     AddMissingUIActions(actions_);
+    baseActions_ = actions_;
+    RebuildActions();
+}
+
+void InputManager::RebuildActions() {
+    actions_ = baseActions_;
+    for (const auto& [name, bindings] : userActions_) {
+        // An action the project has since removed is simply not used.
+        if (const auto found = actions_.find(name); found != actions_.end()) { found->second = bindings; }
+    }
     UpdateActions(true);
 }
 
@@ -401,8 +421,8 @@ bool InputManager::SetActionBindings(const ActionBindings& bindings, std::string
             }
         }
     }
-    actions_ = bindings;
-    UpdateActions(true);
+    baseActions_ = bindings;
+    RebuildActions();
     error.clear(); return true;
 }
 
@@ -412,8 +432,8 @@ bool InputManager::SaveActionBindings(const std::string& path, std::string& erro
     if (file.has_parent_path()) { std::filesystem::create_directories(file.parent_path(), ec); }
     if (ec) { error = "入力設定の保存先を作成できません。"; return false; }
     std::ofstream out(file, std::ios::binary | std::ios::trunc);
-    out << "CG2InputActions 1\n" << actions_.size() << '\n' << std::setprecision(9);
-    for (const auto& [name, bindings] : actions_) {
+    out << "CG2InputActions 1\n" << baseActions_.size() << '\n' << std::setprecision(9);
+    for (const auto& [name, bindings] : baseActions_) {
         out << std::quoted(name) << ' ' << bindings.size() << '\n';
         for (const auto& item : bindings) { out << static_cast<int>(item.source) << ' ' << item.code << ' ' << item.scale << '\n'; }
     }
@@ -509,19 +529,19 @@ const std::map<std::string, InputManager::ActionState>* InputManager::ActionStat
 }
 float InputManager::GetActionValue(const std::string& name, int player) const {
     const auto* states = ActionStates(player);
-    if (states == nullptr) { return 0.0f; }
+    if (states == nullptr || ActionsSuppressed()) { return 0.0f; }
     const auto it = states->find(name); return it != states->end() ? it->second.current : 0.0f;
 }
 bool InputManager::IsActionPressed(const std::string& name, int player) const { return std::abs(GetActionValue(name, player)) > 0.5f; }
 bool InputManager::IsActionTriggered(const std::string& name, int player) const {
     const auto* states = ActionStates(player);
-    if (states == nullptr) { return false; }
+    if (states == nullptr || ActionsSuppressed()) { return false; }
     const auto it = states->find(name);
     return it != states->end() && std::abs(it->second.current) > 0.5f && std::abs(it->second.previous) <= 0.5f;
 }
 bool InputManager::IsActionReleased(const std::string& name, int player) const {
     const auto* states = ActionStates(player);
-    if (states == nullptr) { return false; }
+    if (states == nullptr || ActionsSuppressed()) { return false; }
     const auto it = states->find(name);
     return it != states->end() && std::abs(it->second.current) <= 0.5f && std::abs(it->second.previous) > 0.5f;
 }
@@ -538,9 +558,360 @@ void InputManager::SetPadForTest(int player, const XINPUT_STATE& state, bool con
         other.current = state;
         other.connected = connected;
     }
+    UpdateRebind();
+    UpdateActions();
+}
+void InputManager::SetKeyForTest(int virtualKey, bool down) {
+    previousKeyboard_ = currentKeyboard_;
+    const int key = VirtualKeyToDirectInputKey(virtualKey);
+    if (key >= 0 && key < 256) { currentKeyboard_[static_cast<size_t>(key)] = down ? 0x80 : 0; }
+    UpdateRebind();
     UpdateActions();
 }
 #endif
+
+namespace {
+InputManager::RebindDevice DeviceOf(InputActionSource source) {
+    using S = InputActionSource;
+    return source == S::Key || source == S::MouseButton || source == S::MouseDeltaX || source == S::MouseDeltaY ||
+                   source == S::MouseWheel
+               ? InputManager::RebindDevice::KeyboardMouse
+               : InputManager::RebindDevice::Gamepad;
+}
+}
+
+bool InputManager::BeginRebind(const std::string& name, int slot, RebindDevice device) {
+    if (!actions_.contains(name) || slot < 0 || slot > 32) { return false; }
+    rebindAction_ = name;
+    rebindSlot_ = slot;
+    rebindDevice_ = device;
+    rebindConflict_.clear();
+    rebindFinished_ = false;
+    rebindState_ = RebindState::Listening;
+    return true;
+}
+
+void InputManager::CancelRebind() {
+    if (rebindState_ != RebindState::Listening) { return; }
+    rebindState_ = RebindState::Cancelled;
+    rebindFinished_ = true;
+    rebindHeld_ = false;
+}
+
+bool InputManager::ConsumeRebindFinished() {
+    return std::exchange(rebindFinished_, false);
+}
+
+bool InputManager::FinishRebind(const ActionBinding& pressed) {
+    auto bindings = actions_.at(rebindAction_);
+    int seen = 0;
+    bool replaced = false;
+    ActionBinding assigned = pressed;
+    for (auto& binding : bindings) {
+        if (DeviceOf(binding.source) != rebindDevice_) { continue; }
+        if (seen++ == rebindSlot_) {
+            // "Move left" stays negative whatever key is chosen for it. A stick pushed the negative
+            // way flips the sign, so pushing it still produces what the action expects.
+            assigned.scale = binding.scale * (pressed.scale < 0 ? -1.0f : 1.0f);
+            binding = assigned;
+            replaced = true;
+            break;
+        }
+    }
+    if (!replaced) { bindings.push_back(assigned); }
+    rebindConflict_.clear();
+    for (const auto& [name, others] : actions_) {
+        if (name == rebindAction_) { continue; }
+        for (const auto& other : others) {
+            if (other.source == assigned.source && other.code == assigned.code) { rebindConflict_ = name; }
+        }
+    }
+    userActions_[rebindAction_] = std::move(bindings);
+    rebindPressed_ = assigned;
+    rebindHeld_ = true; // Otherwise the press that was just assigned would also act as a game input.
+    rebindState_ = RebindState::Done;
+    rebindFinished_ = true;
+    RebuildActions();
+    return SaveUserBindings();
+}
+
+void InputManager::UpdateRebind() {
+    if (rebindHeld_ && std::abs(ReadActionBinding(rebindPressed_)) <= 0.5f) {
+        bool anyPad = false;
+        for (int player = 0; player < kMaximumPlayers; ++player) {
+            anyPad = anyPad || std::abs(ReadActionBinding(rebindPressed_, false, player)) > 0.5f;
+        }
+        if (!anyPad) { rebindHeld_ = false; }
+    }
+    if (rebindState_ != RebindState::Listening) { return; }
+    if (IsKeyTriggered(VK_ESCAPE)) {
+        CancelRebind();
+        return;
+    }
+    using S = InputActionSource;
+    if (rebindDevice_ == RebindDevice::KeyboardMouse) {
+        for (int key = 8; key < 256; ++key) {
+            // The left and right forms of Shift and the like are covered by the general key.
+            if (key == VK_ESCAPE || (key >= VK_LSHIFT && key <= VK_RMENU)) { continue; }
+            if (IsKeyTriggered(key)) {
+                FinishRebind({S::Key, key, 1});
+                return;
+            }
+        }
+        for (int button = 0; button < 5; ++button) {
+            if (IsMouseTriggered(static_cast<MouseButton>(button))) {
+                FinishRebind({S::MouseButton, button, 1});
+                return;
+            }
+        }
+        return;
+    }
+    for (int player = 0; player < kMaximumPlayers; ++player) {
+        const auto* now = PadState(player);
+        const auto* before = PadState(player, true);
+        if (now == nullptr || before == nullptr) { continue; }
+        const WORD pressed = now->Gamepad.wButtons & static_cast<WORD>(~before->Gamepad.wButtons);
+        for (int bit = 0; bit < 16; ++bit) {
+            if ((pressed & (1 << bit)) != 0) {
+                FinishRebind({S::GamepadButton, 1 << bit, 1});
+                return;
+            }
+        }
+        const std::pair<S, std::pair<float, float>> analog[] = {
+            {S::LeftTrigger, {NormalizeTrigger(now->Gamepad.bLeftTrigger), NormalizeTrigger(before->Gamepad.bLeftTrigger)}},
+            {S::RightTrigger, {NormalizeTrigger(now->Gamepad.bRightTrigger), NormalizeTrigger(before->Gamepad.bRightTrigger)}},
+            {S::LeftStickX, {NormalizeThumbStick(now->Gamepad.sThumbLX, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE), NormalizeThumbStick(before->Gamepad.sThumbLX, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)}},
+            {S::LeftStickY, {NormalizeThumbStick(now->Gamepad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE), NormalizeThumbStick(before->Gamepad.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)}},
+            {S::RightStickX, {NormalizeThumbStick(now->Gamepad.sThumbRX, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE), NormalizeThumbStick(before->Gamepad.sThumbRX, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE)}},
+            {S::RightStickY, {NormalizeThumbStick(now->Gamepad.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE), NormalizeThumbStick(before->Gamepad.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE)}},
+        };
+        for (const auto& [source, values] : analog) {
+            if (std::abs(values.first) > 0.5f && std::abs(values.second) <= 0.5f) {
+                FinishRebind({source, 0, values.first < 0 ? -1.0f : 1.0f});
+                return;
+            }
+        }
+    }
+}
+
+bool InputManager::LoadUserBindings(const std::filesystem::path& file) {
+    userBindingsFile_ = file;
+    userActions_.clear();
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(file, ec)) {
+        RebuildActions();
+        return true;
+    }
+    using namespace VisualScriptJson;
+    std::ifstream in(file, std::ios::binary);
+    std::ostringstream buffer;
+    buffer << in.rdbuf();
+    JsonValue root;
+    std::string error;
+    ActionBindings loaded;
+    bool valid = JsonParser(buffer.str()).Parse(root, error);
+    const auto* actions = valid ? root.Find("actions") : nullptr;
+    valid = actions != nullptr && actions->type == JsonValue::Type::Object && actions->object.size() <= 128;
+    if (valid) {
+        for (const auto& [name, list] : actions->object) {
+            if (list.type != JsonValue::Type::Array || list.array.size() > 32) { valid = false; break; }
+            auto& target = loaded[name];
+            for (const auto& item : list.array) {
+                const auto* source = item.Find("source");
+                const auto* code = item.Find("code");
+                const auto* scale = item.Find("scale");
+                if (!source || !code || !scale || source->number < 0 ||
+                    source->number > static_cast<int>(ActionSource::MouseWheel) || !std::isfinite(scale->number) ||
+                    std::abs(scale->number) > 100) {
+                    valid = false;
+                    break;
+                }
+                target.push_back({static_cast<ActionSource>(static_cast<int>(source->number)), static_cast<int>(code->number), static_cast<float>(scale->number)});
+            }
+        }
+    }
+    if (!valid) {
+        actionError_ = "キー設定のファイルが壊れているので、初期設定を使います。";
+        RebuildActions();
+        return false;
+    }
+    userActions_ = std::move(loaded);
+    RebuildActions();
+    return true;
+}
+
+void InputManager::ClearUserBindings() {
+    CancelRebind();
+    rebindState_ = RebindState::Idle;
+    rebindHeld_ = false;
+    userBindingsFile_.clear();
+    userActions_.clear();
+    RebuildActions();
+}
+
+void InputManager::ResetUserBindings(const std::string& name) {
+    if (name.empty()) {
+        userActions_.clear();
+    } else {
+        userActions_.erase(name);
+    }
+    RebuildActions();
+    SaveUserBindings();
+}
+
+bool InputManager::SaveUserBindings() {
+    if (userBindingsFile_.empty()) { return true; }
+    using namespace VisualScriptJson;
+    auto actions = Object();
+    for (const auto& [name, bindings] : userActions_) {
+        auto list = Array();
+        for (const auto& binding : bindings) {
+            auto item = Object();
+            item.object = {{"source", Number(static_cast<int>(binding.source))}, {"code", Number(binding.code)}, {"scale", Number(binding.scale)}};
+            list.array.push_back(std::move(item));
+        }
+        actions.object[name] = std::move(list);
+    }
+    auto root = Object();
+    root.object = {{"version", Number(1)}, {"actions", std::move(actions)}};
+    std::error_code ec;
+    if (userBindingsFile_.has_parent_path()) { std::filesystem::create_directories(userBindingsFile_.parent_path(), ec); }
+    auto temp = userBindingsFile_;
+    temp += L".tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        out << Dump(root, true) << '\n';
+        out.flush();
+        if (!out.good()) {
+            actionError_ = "キー設定を保存できません。";
+            return false;
+        }
+    }
+    std::filesystem::rename(temp, userBindingsFile_, ec);
+    if (ec) {
+        actionError_ = "キー設定を保存できません。";
+        std::filesystem::remove(temp, ec);
+        return false;
+    }
+    return true;
+}
+
+std::string InputManager::DescribeBinding(const ActionBinding& binding) {
+    using S = ActionSource;
+    switch (binding.source) {
+    case S::Key: {
+        LONG packed = static_cast<LONG>(MapVirtualKeyW(static_cast<UINT>(binding.code), MAPVK_VK_TO_VSC)) << 16;
+        // Arrows and the like share scan codes with the number pad unless marked as extended.
+        const int code = binding.code;
+        if ((code >= VK_PRIOR && code <= VK_DOWN) || code == VK_INSERT || code == VK_DELETE) { packed |= 1L << 24; }
+        wchar_t name[64]{};
+        const int length = GetKeyNameTextW(packed, name, static_cast<int>(std::size(name)));
+        if (length <= 0) { return "?"; }
+        const int bytes = WideCharToMultiByte(CP_UTF8, 0, name, length, nullptr, 0, nullptr, nullptr);
+        std::string text(static_cast<size_t>(bytes), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, name, length, text.data(), bytes, nullptr, nullptr);
+        return text;
+    }
+    case S::MouseButton: {
+        static const char* names[] = {"左クリック", "右クリック", "中クリック", "マウス4", "マウス5"};
+        return binding.code >= 0 && binding.code < 5 ? names[binding.code] : "?";
+    }
+    case S::GamepadButton:
+        switch (binding.code) {
+        case XINPUT_GAMEPAD_A: return "A";
+        case XINPUT_GAMEPAD_B: return "B";
+        case XINPUT_GAMEPAD_X: return "X";
+        case XINPUT_GAMEPAD_Y: return "Y";
+        case XINPUT_GAMEPAD_LEFT_SHOULDER: return "LB";
+        case XINPUT_GAMEPAD_RIGHT_SHOULDER: return "RB";
+        case XINPUT_GAMEPAD_START: return "Start";
+        case XINPUT_GAMEPAD_BACK: return "Back";
+        case XINPUT_GAMEPAD_LEFT_THUMB: return "L3";
+        case XINPUT_GAMEPAD_RIGHT_THUMB: return "R3";
+        case XINPUT_GAMEPAD_DPAD_UP: return "十字キー上";
+        case XINPUT_GAMEPAD_DPAD_DOWN: return "十字キー下";
+        case XINPUT_GAMEPAD_DPAD_LEFT: return "十字キー左";
+        case XINPUT_GAMEPAD_DPAD_RIGHT: return "十字キー右";
+        default: return "?";
+        }
+    case S::LeftStickX: return "左スティック横";
+    case S::LeftStickY: return "左スティック縦";
+    case S::RightStickX: return "右スティック横";
+    case S::RightStickY: return "右スティック縦";
+    case S::LeftTrigger: return "LT";
+    case S::RightTrigger: return "RT";
+    case S::MouseDeltaX: return "マウス横";
+    case S::MouseDeltaY: return "マウス縦";
+    case S::MouseWheel: return "ホイール";
+    }
+    return "?";
+}
+
+std::string InputManager::DescribeAction(const std::string& name, RebindDevice device, int slot) const {
+    const auto found = actions_.find(name);
+    if (found == actions_.end()) { return {}; }
+    int seen = 0;
+    for (const auto& binding : found->second) {
+        if (DeviceOf(binding.source) == device && seen++ == slot) { return DescribeBinding(binding); }
+    }
+    return {};
+}
+
+void InputManager::SetVibration(int player, float low, float high, float seconds) {
+    if (player < 0 || player >= kMaximumPlayers || !std::isfinite(low) || !std::isfinite(high) || !std::isfinite(seconds) || seconds <= 0) { return; }
+    auto& state = vibrations_[static_cast<size_t>(player)];
+    low = std::clamp(low, 0.0f, 1.0f);
+    high = std::clamp(high, 0.0f, 1.0f);
+    if (state.lowSeconds <= 0 || low >= state.low) {
+        state.low = low;
+        state.lowSeconds = seconds;
+    }
+    if (state.highSeconds <= 0 || high >= state.high) {
+        state.high = high;
+        state.highSeconds = seconds;
+    }
+}
+
+void InputManager::StopVibration(int player) {
+    for (int index = 0; index < kMaximumPlayers; ++index) {
+        if (player >= 0 && player != index) { continue; }
+        auto& state = vibrations_[static_cast<size_t>(index)];
+        state.low = state.high = state.lowSeconds = state.highSeconds = 0;
+    }
+}
+
+void InputManager::SetVibrationStrength(float strength) {
+    vibrationStrength_ = std::isfinite(strength) ? std::clamp(strength, 0.0f, 1.0f) : 1.0f;
+}
+
+std::pair<float, float> InputManager::GetVibration(int player) const {
+    if (player < 0 || player >= kMaximumPlayers) { return {0.0f, 0.0f}; }
+    const auto& state = vibrations_[static_cast<size_t>(player)];
+    return {state.sentLow, state.sentHigh};
+}
+
+void InputManager::AdvanceVibration(float seconds) {
+    const bool background = hWnd_ != nullptr && GetForegroundWindow() != hWnd_;
+    for (int player = 0; player < kMaximumPlayers; ++player) {
+        auto& state = vibrations_[static_cast<size_t>(player)];
+        state.lowSeconds = (std::max)(0.0f, state.lowSeconds - seconds);
+        state.highSeconds = (std::max)(0.0f, state.highSeconds - seconds);
+        if (state.lowSeconds <= 0) { state.low = 0; }
+        if (state.highSeconds <= 0) { state.high = 0; }
+        const bool silent = background || vibrationSuspended_;
+        const float low = silent ? 0.0f : state.low * vibrationStrength_;
+        const float high = silent ? 0.0f : state.high * vibrationStrength_;
+        if (low == state.sentLow && high == state.sentHigh) { continue; }
+        state.sentLow = low;
+        state.sentHigh = high;
+        if (hWnd_ != nullptr && PadState(player) != nullptr) {
+            XINPUT_VIBRATION vibration{};
+            vibration.wLeftMotorSpeed = static_cast<WORD>(low * 65535.0f);
+            vibration.wRightMotorSpeed = static_cast<WORD>(high * 65535.0f);
+            XInputSetState(static_cast<DWORD>(player), &vibration);
+        }
+    }
+}
 
 void InputManager::PollOtherPads() {
     const bool pollEmptySlots = ++padPollFrame_ % 60 == 0;

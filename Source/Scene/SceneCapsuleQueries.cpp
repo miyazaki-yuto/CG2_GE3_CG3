@@ -11,8 +11,11 @@ bool Eligible(const GameObject& o, uint32_t mask, bool triggers, GameObject::Id 
     for (auto* parent = o.GetParent(); parent; parent = parent->GetParent())
         if (parent->GetId() == ignore || parent->GetId() == support)
             return false;
-    const auto* c = o.GetComponent<ColliderComponent>();
-    return c && c->IsEnabled() && (triggers || !c->IsTrigger());
+    (void)triggers;
+    return true;
+}
+bool Usable(const ColliderComponent& c, bool triggers) {
+    return c.IsEnabled() && (triggers || !c.IsTrigger());
 }
 bool Overlaps(const ColliderComponent::WorldAabb& a, const ColliderComponent::WorldAabb& b) {
     return a.minimum.x <= b.maximum.x && a.maximum.x >= b.minimum.x && a.minimum.y <= b.maximum.y &&
@@ -43,21 +46,23 @@ bool Scene::CapsuleCast(const ColliderComponent::WorldCapsule& capsule, const Ve
     for (const auto& o : gameObjects_) {
         if (!Eligible(*o, mask, triggers, ignore, support))
             continue;
-        auto* collider = o->GetComponent<ColliderComponent>();
-        if (!Overlaps(bounds, collider->GetWorldAabb()))
-            continue;
-        CapsuleGeometry::CastHit candidate;
-        if (!CapsuleGeometry::Cast(capsule, *collider, displacement, skin, candidate) ||
-            (found && candidate.fraction >= nearest))
-            continue;
-        found = true;
-        nearest = candidate.fraction;
-        hit.object = o.get();
-        hit.point = candidate.point;
-        hit.normal = candidate.normal;
-        hit.distance = nearest * displacement.Length();
-        hit.startedOverlapping = candidate.startedOverlapping;
-        hit.penetration = (std::max)(0.f, -candidate.separation);
+        for (const auto& component : o->GetComponents()) {
+            auto* collider = dynamic_cast<ColliderComponent*>(component.get());
+            if (!collider || !Usable(*collider, triggers) || !Overlaps(bounds, collider->GetWorldAabb()))
+                continue;
+            CapsuleGeometry::CastHit candidate;
+            if (!CapsuleGeometry::Cast(capsule, *collider, displacement, skin, candidate) ||
+                (found && candidate.fraction >= nearest))
+                continue;
+            found = true;
+            nearest = candidate.fraction;
+            hit.object = o.get();
+            hit.point = candidate.point;
+            hit.normal = candidate.normal;
+            hit.distance = nearest * displacement.Length();
+            hit.startedOverlapping = candidate.startedOverlapping;
+            hit.penetration = (std::max)(0.f, -candidate.separation);
+        }
     }
     return found;
 }
@@ -71,11 +76,13 @@ std::vector<Scene::CapsuleOverlap> Scene::OverlapCapsule(
     for (const auto& o : gameObjects_) {
         if (!Eligible(*o, mask, triggers, ignore))
             continue;
-        auto* collider = o->GetComponent<ColliderComponent>();
-        if (!Overlaps(bounds, collider->GetWorldAabb()))
-            continue;
-        for (const auto& contact : CapsuleGeometry::Contacts(capsule, *collider, margin))
-            hits.push_back({o.get(), contact});
+        for (const auto& component : o->GetComponents()) {
+            auto* collider = dynamic_cast<ColliderComponent*>(component.get());
+            if (!collider || !Usable(*collider, triggers) || !Overlaps(bounds, collider->GetWorldAabb()))
+                continue;
+            for (const auto& contact : CapsuleGeometry::Contacts(capsule, *collider, margin))
+                hits.push_back({o.get(), contact});
+        }
     }
     return hits;
 }

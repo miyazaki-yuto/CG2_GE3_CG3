@@ -45,6 +45,11 @@ public:
     bool ChangeScene(const std::string& path, std::string& error) const { return Session().RequestScene(path, error); }
     bool Save(const std::string& slot, std::string& error) const { return GameSave::Save(World(), slot, error); }
     bool Load(const std::string& slot, std::string& error) const { return GameSave::Load(World(), slot, error); }
+    // 0 pauses. UI and transitions keep running in real time.
+    void SetTimeScale(float scale) const { Session().SetTimeScale(scale); }
+    void HitStop(float scale, float realSeconds) const { Session().HoldTimeScale(scale, realSeconds); }
+    bool IsGamePaused() const { return Session().IsGamePaused(); }
+    float UnscaledDelta() const { return Session().unscaledDelta; }
     AudioManager* Audio() const { return World().GetAudioManager(); }
     ShaderManager* Shaders() const { return World().GetShaderManager(); }
     bool SetText(GameObject& target, const std::string& text) const;

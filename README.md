@@ -4,37 +4,41 @@ DirectX 12 で動く Windows 向けの 2D・3D ゲームエンジンです。初
 
 ## はじめかた
 
-### C++ を変更しない人（企画・デザイン・ノード担当）
+全員が Visual Studio 2026 からエディターを起動します。
 
-1. [Git](https://git-scm.com/) と [Git LFS](https://git-lfs.com/) を入れて、リポジトリを取得します。
+1. 次のものを入れます。
+   - Visual Studio 2026（C++ によるデスクトップ開発）
+   - [Git](https://git-scm.com/) と [Git LFS](https://git-lfs.com/)
 
    ```powershell
-   winget install Git.Git
-   winget install GitHub.GitLFS
-   git lfs install
-   git clone <リポジトリのURL>
+   winget install --source winget Git.Git
+   winget install --source winget GitHub.GitLFS
    ```
 
-2. プログラム担当から受け取ったエディターのフォルダーを `Artifacts` に置きます。
-3. `Start.cmd` をダブルクリックします。
+2. リポジトリを取得して、準備を実行します。外部ライブラリのビルドに時間がかかります。
 
-### C++ を変更する人
+   ```powershell
+   git clone <リポジトリのURL>
+   cd <取得したフォルダー>
+   ./Tools/Team/Setup.ps1
+   ```
 
-Visual Studio 2026（C++ によるデスクトップ開発）が必要です。
+3. `CG2.slnx` を開き、上の構成を **Development** にして `F5` を押します。
 
-```powershell
-./Tools/Team/Setup.ps1
-./Tools/Team/Build.ps1 -Configuration Development -Package
-```
+`git pull` のあとも `F5` を押すだけで、変わった部分がビルドされます。エンジンに影響する変更は [CHANGELOG.md](CHANGELOG.md) に書いてあります。
 
-不足しているツールは `Setup.ps1` がインストール方法と一緒に知らせます。`-Package` で作られた `Artifacts/Editor-...` フォルダーを、他のメンバーに渡せます。
+不具合を見つけたら、GitHub の Issue に「エンジンの不具合」のテンプレートで報告してください。エンジンのコードを直すのは担当者 1 人です。
+
+### Visual Studio を入れずに試す
+
+`Artifacts` にエディターのフォルダーを置くと、`Start.cmd` で起動できます。
 
 ## ビルド構成
 
 | 構成 | 用途 |
 | --- | --- |
-| Debug | C++ のデバッグ。起動時にセルフテストを実行します |
-| Development | 普段の制作。エディターを含みます |
+| Development | **普段の制作。** エディターを含みます |
+| Debug | エンジンの不具合調査。起動時にセルフテストを実行するので、起動に時間がかかります |
 | Release | ゲーム本体。エディターを含みません。配布は `Tools/Team/BuildGame.ps1` で書き出します |
 
 ## 資料
@@ -42,6 +46,7 @@ Visual Studio 2026（C++ によるデスクトップ開発）が必要です。
 | 知りたいこと | 資料 |
 | --- | --- |
 | チームでの作業手順、キー設定、検証 | [Tools/Team/README.md](Tools/Team/README.md) |
+| エンジンの変更履歴 | [CHANGELOG.md](CHANGELOG.md) |
 | できること、できないことの一覧 | [IMPLEMENTED_FEATURES.md](IMPLEMENTED_FEATURES.md) |
 | サンプルからゲームを作り始める | [Resources/Starters/README.md](Resources/Starters/README.md) |
 | 初心者と上級者の共同制作 | [Source/Editor/Coauthoring.md](Source/Editor/Coauthoring.md) |

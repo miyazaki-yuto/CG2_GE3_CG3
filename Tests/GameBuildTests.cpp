@@ -13,6 +13,8 @@
 #include "Graphics.h"
 #include "LightComponent.h"
 #include "ModelRendererComponent.h"
+#include "PlayModeManager.h"
+#include "SceneSerializer.h"
 #include "Scene.h"
 #include "ScenePreloader.h"
 #include "TextureManager.h"
@@ -607,8 +609,91 @@ void TestUIStyleDrawing(Engine& engine) {
     fs::remove("Resources/UITest.png", ec);
 }
 
+// Freed between scenes: what the next scene does not use goes, and its number can return safely.
+void TestAssetRelease(Engine& engine) {
+    auto* graphics = engine.GetGraphics();
+    auto* assets = engine.GetAssetManager();
+    auto* textures = graphics->GetTextureManager();
+    auto* commands = graphics->Renderer().Device().dx->GetCommandList();
+    std::string error;
+    graphics->BeginDraw();
+    textures->PinLoaded();
+    constexpr uint8_t rgba[] = {255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255};
+    const int pinned = textures->LoadTextureFromRgbaMemory("ReleasePinned", rgba, 2, 2, commands);
+    textures->Pin(pinned);
+    const int unused = textures->LoadTextureFromRgbaMemory("ReleaseUnused", rgba, 2, 2, commands);
+    const int kept = textures->LoadTextureFromRgbaMemory("ReleaseKept", rgba, 2, 2, commands);
+    uint32_t width = 0, height = 0;
+    Check(textures->GetTextureSize(unused, width, height) && width == 2, "a new texture exists");
+    const size_t live = textures->GetLiveTextureCount();
+    textures->BeginGeneration();
+    Check(textures->LoadTextureFromRgbaMemory("ReleaseKept", rgba, 2, 2, commands) == kept, "loading again counts as a use");
+    const size_t released = textures->ReleaseUnused(commands);
+    Check(released == 1, "only the unused texture is released");
+    Check(!textures->GetTextureSize(unused, width, height), "the released texture is gone");
+    Check(textures->GetTextureSize(kept, width, height), "a used texture stays");
+    Check(textures->GetTextureSize(pinned, width, height), "a pinned texture stays");
+    Check(textures->GetLiveTextureCount() <= live, "the count of live textures drops");
+    const size_t highest = textures->GetTextureCount();
+    const int reused = textures->LoadTextureFromRgbaMemory("ReleaseNew", rgba, 2, 2, commands);
+    Check(reused == unused && textures->GetTextureCount() == highest, "a released number is used again before a new one");
+    const int again = textures->LoadTextureFromRgbaMemory("ReleaseUnused", rgba, 2, 2, commands);
+    Check(again >= 0 && again != reused, "a released image can load again");
+    graphics->EndDraw();
+    graphics->FlushGpu();
+
+    // The real cycle: moving between scenes frees a model the next scene does not use.
+    const auto modelGuid = assets->ImportModel("Resources/plane/plane.obj", &error);
+    Check(!modelGuid.empty(), "the release test model imports");
+    const int white = graphics->LoadTexture("Resources/White.png");
+    graphics->GetTextureManager()->PinLoaded();
+    SceneSerializer serializer;
+    serializer.Initialize(assets, graphics, engine.GetInputManager(), white, {});
+    graphics->BeginDraw();
+    {
+        Scene withModel("WithModel");
+        withModel.SetAssetManager(assets);
+        auto model = assets->LoadModel(modelGuid, false, &error);
+        withModel.CreateGameObject("Thing").AddComponent<ModelRendererComponent>(model, white, modelGuid);
+        Check(serializer.Save(withModel, "Resources/ReleaseA.json", error), "the first level saves");
+        Scene empty("Empty");
+        empty.SetAssetManager(assets);
+        Check(serializer.Save(empty, "Resources/ReleaseB.json", error), "the second level saves");
+    }
+    Scene edit("Edit");
+    edit.SetAssetManager(assets);
+    edit.SetMediaServices(engine.GetAudioManager(), graphics->GetShaderManager());
+    PlayModeManager mode;
+    mode.Initialize(assets, graphics, engine.GetInputManager(), white, {});
+    mode.SetReleaseUnusedAssets(true);
+    Check(mode.StartPlay(edit, error), "play starts for the release test");
+    auto session = mode.GetActiveScene(edit).GetGameSession();
+    const auto go = [&](const char* path) {
+        Check(session->RequestScene(path, error), "a scene change is accepted");
+        Check(mode.ApplyPendingSceneChange(error), "the scene changes");
+        graphics->EndDraw();
+        graphics->BeginDraw();
+    };
+    go("Resources/ReleaseA.json");
+    std::weak_ptr<Model> model = assets->LoadModel(modelGuid, false, &error);
+    Check(!model.expired(), "the first level holds its model");
+    go("Resources/ReleaseB.json");
+    Check(model.expired(), "leaving the level frees its model");
+    go("Resources/ReleaseA.json");
+    Check(mode.GetActiveScene(edit).FindGameObject("Thing") != nullptr, "coming back rebuilds the level");
+    const auto picture = Render(*graphics, mode.GetActiveScene(edit), 64);
+    Check(!picture.empty(), "the rebuilt level renders");
+    Check(mode.StopPlay(edit, error), "play stops after the release test");
+    graphics->EndDraw();
+    graphics->FlushGpu();
+    std::error_code ec;
+    fs::remove("Resources/ReleaseA.json", ec);
+    fs::remove("Resources/ReleaseB.json", ec);
+}
+
 void TestGpu() {
     Engine engine;    engine.Initialize(GetModuleHandle(nullptr), SW_HIDE);
+    TestAssetRelease(engine);
     TestUIDrawing(engine);
     TestUIStyleDrawing(engine);
     auto* graphics = engine.GetGraphics();

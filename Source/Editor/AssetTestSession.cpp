@@ -69,7 +69,7 @@ bool AssetTestSession::Open(GameObject &root, const Coauthor::Guide &guide,
           if (auto *script =
                   original ? original->GetComponent<VisualScriptComponent>()
                            : nullptr)
-            component.object["graphJson"] = String(script->GetGraph().ToJson());
+            component.object["graphJson"] = String(script->GraphJson());
         }
       std::erase_if(components, [&](const auto &c) {
         const auto type = Coauthor::Text(c, "type");

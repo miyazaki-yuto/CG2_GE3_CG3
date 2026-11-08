@@ -11,7 +11,9 @@
 #include <Xinput.h>
 
 #include <array>
+#include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <string>
 #include <vector>
@@ -77,6 +79,37 @@ public:
     void RestoreFrameState(const FrameState& state);
     void Initialize(HWND hWnd);
 
+    // --- Player settings. A player's changes sit on top of the project's actions in their own file,
+    // so an action added by a game update still arrives with its default. ---
+    enum class RebindDevice { KeyboardMouse, Gamepad };
+    enum class RebindState { Idle, Listening, Done, Cancelled };
+    // The next new press replaces this action's slot-th binding on that device, and is saved. Esc cancels.
+    bool BeginRebind(const std::string& name, int slot, RebindDevice device);
+    void CancelRebind();
+    RebindState GetRebindState() const { return rebindState_; }
+    // True until someone reads it, so a menu can react once.
+    bool ConsumeRebindFinished();
+    // Which other action also uses the last assigned input. Empty when there is none.
+    const std::string& GetRebindConflict() const { return rebindConflict_; }
+    // A damaged file is ignored and reported through GetActionError, and the defaults stay.
+    bool LoadUserBindings(const std::filesystem::path& file);
+    void ClearUserBindings();
+    // An empty name resets every action. Saved like a rebind.
+    void ResetUserBindings(const std::string& name = {});
+    // What to show a player, such as "Space" or "A ボタン".
+    static std::string DescribeBinding(const ActionBinding& binding);
+    std::string DescribeAction(const std::string& name, RebindDevice device, int slot = 0) const;
+    const ActionBindings& GetProjectBindings() const { return baseActions_; }
+
+    // --- Vibration, 0 to 1 per motor. The stronger request wins while both last. ---
+    void SetVibration(int player, float low, float high, float seconds);
+    void StopVibration(int player = -1); // Below 0 stops everyone.
+    void SetVibrationStrength(float strength); // 0 turns it off for players who dislike it.
+    float GetVibrationStrength() const { return vibrationStrength_; }
+    // While paused or in the background, motors stay off and the requests keep counting down.
+    void SetVibrationSuspended(bool suspended) { vibrationSuspended_ = suspended; }
+    std::pair<float, float> GetVibration(int player) const;
+
     // Engine::ProcessMessageから1フレームに1回呼ぶ。
     void Update();
 
@@ -110,6 +143,8 @@ public:
     float GetRightTrigger(int player = 0) const;
 #ifdef _DEBUG
     void SetPadForTest(int player, const XINPUT_STATE& state, bool connected);
+    void SetKeyForTest(int virtualKey, bool down);
+    void AdvanceVibrationForTest(float seconds) { AdvanceVibration(seconds); }
 #endif
 
 private:
@@ -127,6 +162,12 @@ private:
     void UpdateActions(bool initialize = false);
     float ReadActionBinding(const ActionBinding& binding, bool previous = false, int player = 0) const;
     void PollOtherPads();
+    void UpdateRebind();
+    bool FinishRebind(const ActionBinding& pressed);
+    void RebuildActions();
+    bool SaveUserBindings();
+    void AdvanceVibration(float seconds);
+    bool ActionsSuppressed() const { return rebindState_ == RebindState::Listening || rebindHeld_; }
     // Null when that player has no pad connected.
     const XINPUT_STATE* PadState(int player, bool previous = false) const;
     const std::map<std::string, ActionState>* ActionStates(int player) const;
@@ -168,6 +209,25 @@ private:
         std::map<std::string, ActionState> actions;
     };
     std::array<OtherPlayer, kMaximumPlayers - 1> others_{};
+    struct Vibration {
+        float low = 0, high = 0, lowSeconds = 0, highSeconds = 0;
+        float sentLow = 0, sentHigh = 0; // What the motors were last told.
+    };
+    std::array<Vibration, kMaximumPlayers> vibrations_{};
+    float vibrationStrength_ = 1;
+    bool vibrationSuspended_ = false;
+    std::chrono::steady_clock::time_point lastVibrationTick_{};
+
+    ActionBindings baseActions_;
+    ActionBindings userActions_;
+    std::filesystem::path userBindingsFile_;
+    RebindState rebindState_ = RebindState::Idle;
+    std::string rebindAction_, rebindConflict_;
+    int rebindSlot_ = 0;
+    RebindDevice rebindDevice_ = RebindDevice::KeyboardMouse;
+    bool rebindHeld_ = false, rebindFinished_ = false;
+    ActionBinding rebindPressed_;
+
     // Asking Windows about an empty pad slot is slow, so empty slots are checked about once a second.
     uint32_t padPollFrame_ = 0;
 };

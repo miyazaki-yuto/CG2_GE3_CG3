@@ -1,14 +1,16 @@
 <Solution>
   <Configurations>
-    <BuildType Name="Debug" />
     <BuildType Name="Development" />
+    <BuildType Name="Debug" />
     <BuildType Name="Release" />
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/ソリューション項目/">
     <File Path=".editorconfig" />
     <File Path=".gitmodules" />
-    <File Path=".github/workflows/windows-build.yml" />
+    <File Path=".github/workflows/team-build.yml" />
+    <File Path="CHANGELOG.md" />
+    <File Path="README.md" />
     <File Path="Directory.Build.targets" />
     <File Path="SetupAssimp.ps1" />
   </Folder>

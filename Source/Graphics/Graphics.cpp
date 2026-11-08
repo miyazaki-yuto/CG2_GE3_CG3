@@ -1,4 +1,5 @@
 #include "Graphics.h"
+#include "Diagnostics.h"
 #include "TeamWorkspace.h"
 
 #include "DX12Utility.h"
@@ -1691,6 +1692,13 @@ int Graphics::LoadTexture(const std::string& filePath, bool useSrgb) {
         filePath, dxCommon_->GetCommandList(), useSrgb);
 }
 
+size_t Graphics::ReleaseUnusedTextures() {
+    assert(textureManager_ != nullptr);
+    gameUIRenderer_.ForgetImages();
+    uiEditorRenderer_.ForgetImages();
+    return textureManager_->ReleaseUnused(dxCommon_->GetCommandList());
+}
+
 std::unique_ptr<Model> Graphics::CreateModel(
     const std::string& modelFilePath, const ModelImportSettings* settings) {
     assert(dxCommon_ != nullptr);
@@ -1711,8 +1719,7 @@ std::unique_ptr<Model> Graphics::CreateModel(
         shadowRootSignature_.Get(),
         shadowPipelineState_.Get(),
         modelFilePath, settings)) {
-        const std::string message = model->GetLastError() + "\n";
-        OutputDebugStringA(message.c_str());
+        Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Asset, model->GetLastError(), Diagnostics::Place{0, {}, {}, 0, {}, modelFilePath});
         return nullptr;
     }
     model->SetSkySphere(false);
@@ -1744,8 +1751,7 @@ std::unique_ptr<Model> Graphics::CreateSkySphereModel(
         shadowRootSignature_.Get(),
         shadowPipelineState_.Get(),
         modelFilePath)) {
-        const std::string message = model->GetLastError() + "\n";
-        OutputDebugStringA(message.c_str());
+        Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Asset, model->GetLastError(), Diagnostics::Place{0, {}, {}, 0, {}, modelFilePath});
         return nullptr;
     }
     model->SetSkySphere(true);

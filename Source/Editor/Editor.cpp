@@ -7,6 +7,7 @@
 #include "ModelRendererComponent.h"
 #include "Model.h"
 #include "EditorCommands.h"
+#include "FrameProfiler.h"
 
 #include <algorithm>
 #include <iterator>
@@ -40,6 +41,8 @@ void Editor::Initialize(
     history_.Initialize(&sceneSerializer_);
     history_.SetAssetManager(assetManager_);
     assetBrowser_.Initialize(assetManager_);
+    assetBrowser_.findLock = [this](const std::string& path) { return FindTeamLockFor(path); };
+    assetBrowser_.requestLock = [this](const std::string& path, bool acquire) { RequestTeamLockFor(path, acquire); };
     materialAssets_.Initialize(assetManager_, graphics_);
     postEffectsEditor_.Initialize(assetManager_, graphics_);
     shaderGraphEditor_.SetMaterialCreatedHandler([this](const std::string& guid) {
@@ -63,6 +66,8 @@ void Editor::Draw(EditorContext& context) {
 #ifdef USE_IMGUI
     Scene& scene = context.scene;
     isPlaying_ = context.isPlaying;
+    ApplyKeptValues(scene); // The first frame after stopping, before anything draws the scene.
+    if (isPlaying_ && mapEdit_.active) EndMapEdit(scene); // Playing shows the game, not the map tools.
     const auto session = scene.GetGameSession();
     if (context.isPlaying && session != nullptr && session->GetDebugStopSerial() != debugStopSerial_) {
         debugStopSerial_ = session->GetDebugStopSerial();
@@ -70,33 +75,48 @@ void Editor::Draw(EditorContext& context) {
     }
     const bool executionLocked = scene.HasPendingDebugFrame();
     ImGui::BeginDisabled(executionLocked);
-    DrawDockSpace();
-    DrawViewportWindows(scene, context.isPlaying);
-    uiEditorView_.Draw(*this, scene, context.isPlaying || executionLocked);
+    { CG2_PROFILE("editor: dock"); DrawDockSpace(); }
+    { CG2_PROFILE("editor: viewports"); DrawViewportWindows(scene, context.isPlaying); }
+    { CG2_PROFILE("editor: ui editor"); uiEditorView_.Draw(*this, scene, context.isPlaying || executionLocked); }
     ImGui::EndDisabled();
     ImGui::BeginDisabled(prefabDocuments_.IsOpen());
-    DrawPlayModeToolbar(scene, context.isPlaying, context.playModeMessage);
+    { CG2_PROFILE("editor: play toolbar"); DrawPlayModeToolbar(scene, context.isPlaying, context.playModeMessage); }
     ImGui::EndDisabled();
     ImGui::BeginDisabled(executionLocked);
-    if(!prefabDocuments_.IsOpen())compositionView_.Draw(*this, scene, context.isPlaying);
-    if (!executionLocked) { HandleUndoRedoShortcuts(scene); ProcessEditorCommands(); }
-    assetBrowser_.Draw(context.isPlaying||executionLocked);
+    { CG2_PROFILE("editor: composition"); if(!prefabDocuments_.IsOpen())compositionView_.Draw(*this, scene, context.isPlaying); }
+    // Map editing uses G, R and the number keys itself; the editor shortcuts wait, Undo stays.
+    { CG2_PROFILE("editor: shortcuts"); if (!executionLocked) { HandleUndoRedoShortcuts(scene); if (!mapEdit_.active) ProcessEditorCommands(); } }
+    { CG2_PROFILE("editor: assets"); assetBrowser_.Draw(context.isPlaying||executionLocked); }
     DrawMaterialSlotPopup(scene);
-    DrawHierarchy(scene);
-    DrawInspector(scene);
+    { CG2_PROFILE("editor: hierarchy"); DrawHierarchy(scene); }
+    { CG2_PROFILE("editor: inspector"); DrawInspector(scene); }
     DrawCustomizationDialog(scene);
-    coauthorEditor_.Draw(*this,scene,context.isPlaying||executionLocked);
-    inputPanel_.Draw(inputManager_);
-    DrawGameSettings(scene);
-    if (graphics_)
+    { CG2_PROFILE("editor: coauthor"); coauthorEditor_.Draw(*this,scene,context.isPlaying||executionLocked); }
+    { CG2_PROFILE("editor: input panel"); inputPanel_.Draw(inputManager_); }
+    { CG2_PROFILE("editor: game settings"); DrawGameSettings(scene); }
+    if (!experienceLoaded_ && teamReady_) {
+        experienceLoaded_ = true;
+        EditorExperience::Level saved = EditorExperience::Level::Simple;
+        // Nothing saved yet: someone new to this folder starts with the simple view.
+        SetExperience(EditorExperience::Load(teamRoot_, saved) ? saved : EditorExperience::Level::Simple, false);
+    }
+    // The simple view leaves out the panels where a wrong click can break the look of the game.
+    const bool advancedPanels = EditorExperience::ShowsAdvancedPanels(experience_);
+    if (graphics_ && advancedPanels)
         graphics_->Renderer().DrawEditor(context.isPlaying || executionLocked);
-    DrawTeamWorkspace(scene);
-    performancePanel_.Draw();
-    lightingPanel_.Draw(
-        graphics_, graphics_ != nullptr
-        ? graphics_->GetLightingManager()
-        : nullptr);
-    soundPanel_.Draw(scene,context.isPlaying);
+    { CG2_PROFILE("editor: team"); DrawTeamWorkspace(scene); }
+    { CG2_PROFILE("editor: checks"); UpdateEditorChecks(scene); }
+    { CG2_PROFILE("editor: problems"); problemsPanel_.Draw(*this, scene, context.isPlaying); }
+    { CG2_PROFILE("editor: guide"); DrawGuide(scene); }
+    { CG2_PROFILE("editor: map inventory"); DrawMapInventory(scene); }
+    if (advancedPanels) {
+        performancePanel_.Draw();
+        lightingPanel_.Draw(
+            graphics_, graphics_ != nullptr
+            ? graphics_->GetLightingManager()
+            : nullptr);
+    }
+    { CG2_PROFILE("editor: sound"); soundPanel_.Draw(scene,context.isPlaying); }
     std::shared_ptr<Model> previewModel;
     if (auto* object = scene.FindGameObject(selectedGameObjectId_))
         if (auto* model = object->GetComponent<ModelRendererComponent>())
@@ -139,7 +159,7 @@ void Editor::Draw(EditorContext& context) {
     } else
         shaderGraphEditor_.SetApplyHandler({});
     shaderGraphEditor_.SetMaterialAssetLocked(context.isPlaying || executionLocked);
-    shaderGraphEditor_.Draw();
+    { CG2_PROFILE("editor: shader graph"); shaderGraphEditor_.Draw(); }
     shaderGraphEditor_.SetApplyHandler({});
     postEffectsEditor_.Draw(context.isPlaying || executionLocked, [this](const std::string& guid) {
         const auto path = assetManager_->GetAssetPath(guid);
@@ -155,15 +175,15 @@ void Editor::Draw(EditorContext& context) {
                     std::u8string(reinterpret_cast<const char8_t*>(path.data()), path.size())));
         });
     ImGui::EndDisabled();
-    if(!scriptAssets_.Draw(context.isPlaying||executionLocked,lastMessage_))visualScriptEditor_.Draw(scene.FindGameObject(selectedGameObjectId_));
-    DrawCommandPalette();
+    { CG2_PROFILE("editor: visual script"); if(!scriptAssets_.Draw(context.isPlaying||executionLocked,lastMessage_))visualScriptEditor_.Draw(scene.FindGameObject(selectedGameObjectId_)); }
+    { CG2_PROFILE("editor: palette"); DrawCommandPalette(); }
     DrawKeybindingsWindow();
     if(visualScriptEditor_.TakeCustomizationSaveRequest())if(auto* object=scene.FindGameObject(selectedGameObjectId_))RequestCustomizationSave(*object);
     {std::string graph;auto asset=visualScriptEditor_.TakeBehaviorAssetRequest(graph);if(asset.empty())asset=scriptAssets_.TakeBehaviorRequest(graph);
      if(!asset.empty()&&assetManager_&&!context.isPlaying&&!executionLocked){if(scriptAssets_.Open(*assetManager_,scene,asset,lastMessage_)){scriptAssets_.FocusBehavior(asset,graph);focusScriptAssetRequested_=true;}}}
 
-    if(!context.isPlaying&&!executionLocked){std::string error;if(!scriptAssets_.Synchronize(scene,error))lastMessage_=error;else if(compositionEnabled_&&!scriptAssets_.SynchronizeShared(documents_,error))lastMessage_=error;}
-    if(!isPlaying_&&!ImGui::IsAnyItemActive()) { CommitUIHistory(scene); CommitParameterHistory(scene); }
+    { CG2_PROFILE("editor: script sync"); if(!context.isPlaying&&!executionLocked){std::string error;if(!scriptAssets_.Synchronize(scene,error))lastMessage_=error;else if(compositionEnabled_&&!scriptAssets_.SynchronizeShared(documents_,error))lastMessage_=error;} }
+    { CG2_PROFILE("editor: ui history"); if(!isPlaying_&&!ImGui::IsAnyItemActive()) { CommitUIHistory(scene); CommitParameterHistory(scene); } }
     if(focusScriptAssetRequested_){if(auto* view=ImGui::FindWindowByName("ビジュアルスクリプト###Visual Script");view&&!view->Appearing){ImGui::FocusWindow(view);if(view->DockNode&&view->DockNode->TabBar)view->DockNode->TabBar->NextSelectedTabId=view->TabId;focusScriptAssetRequested_=false;}}
     if (focusSceneViewRequested_) {
         if (auto* view=ImGui::FindWindowByName("シーンビュー###Scene View"); view!=nullptr&&!view->Appearing) {
@@ -176,8 +196,10 @@ void Editor::Draw(EditorContext& context) {
         !executionLocked && !transformGizmoActive_ && !uiEditorView_.Active() &&
         !ImGui::IsAnyItemActive() && ImGui::GetTime() >= nextDocumentCapture_) {
         nextDocumentCapture_ = ImGui::GetTime() + 0.25;
-        std::string error; if (!documents_.Capture(scene, error)) { lastMessage_ = error; }
+        CG2_PROFILE("editor: document capture"); std::string error; if (!documents_.Capture(scene, error)) { lastMessage_ = error; }
     }
+    CaptureKeptValues(scene);
+    DrawPlayModeFrame();
 #else
     (void)context;
 #endif

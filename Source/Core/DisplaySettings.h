@@ -11,6 +11,7 @@ struct DisplaySettings {
     float renderScale = 1.0f;
     int windowWidth = 0, windowHeight = 0; // 0 uses the size from the game's project settings.
     std::string language; // Empty uses the game's default language.
+    float vibration = 1.0f; // Pad vibration strength. 0 turns it off.
 
     static constexpr float kMinimumRenderScale = 0.25f;
     static constexpr float kMaximumRenderScale = 1.0f;
@@ -24,6 +25,7 @@ struct DisplayRequest {
     std::optional<bool> fullscreen, vsync;
     std::optional<float> renderScale;
     std::optional<std::string> language;
+    std::optional<float> vibration;
 };
 
 // %LOCALAPPDATA%\<company>\<game>. Without LOCALAPPDATA it falls back to the working folder.

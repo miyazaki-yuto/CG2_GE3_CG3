@@ -10,6 +10,9 @@ struct Vector3 {
 	// 値を指定出来るコンストラクタ
 	constexpr Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
 
+	// 中身が同じか（グラフの変更確認に使う）
+	bool operator==(const Vector3&) const = default;
+
 	//--operatorオーバーロード--//
 
 	// 足し算を出来るようにする

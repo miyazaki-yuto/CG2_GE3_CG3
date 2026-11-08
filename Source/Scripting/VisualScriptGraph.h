@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include <optional>
+#include <memory>
 
 enum class VisualScriptValueType {
     Execution,
@@ -273,6 +274,19 @@ enum class VisualScriptNodeType {
     SnapUIGauge,
     SetUITextReveal,
     GetUITextLength,
+    SetTimeScale,
+    HitStop,
+    PauseGame,
+    ResumeGame,
+    IsGamePaused,
+    GetUnscaledDelta,
+    VibratePad,
+    StopVibration,
+    SetVibrationStrength,
+    BeginRebind,
+    IsRebinding,
+    ShowBinding,
+    ResetBindings,
 
 };
 
@@ -281,6 +295,7 @@ struct VisualScriptVariableMetadata {
     std::string displayName, description, category;
     bool hasRange = false;
     float minimum = 0, maximum = 100, step = 0.1f;
+    bool operator==(const VisualScriptVariableMetadata&) const = default;
 };
 
 struct VisualScriptVariable {
@@ -291,6 +306,7 @@ struct VisualScriptVariable {
     Vector3 vectorValue{};
     std::string id;
     VisualScriptVariableMetadata metadata;
+    bool operator==(const VisualScriptVariable&) const = default;
 };
 
 struct VisualScriptPinDefinition {
@@ -304,6 +320,7 @@ struct VisualScriptFunctionPort {
     bool boolValue = false;
     float floatValue = 0;
     Vector3 vectorValue{};
+    bool operator==(const VisualScriptFunctionPort&) const = default;
 };
 
 struct VisualScriptNode {
@@ -340,6 +357,7 @@ struct VisualScriptNode {
     int key = 0x57;
     int player = 0; // Which player's input an input node reads, 0 to 3.
     bool boolValue = true;
+    bool operator==(const VisualScriptNode&) const = default;
 };
 
 struct VisualScriptLink {
@@ -348,6 +366,7 @@ struct VisualScriptLink {
     int sourcePinIndex = 0;
     int targetNodeId = 0;
     int targetPinIndex = 0;
+    bool operator==(const VisualScriptLink&) const = default;
 };
 
 // Editor annotations are persisted with the graph, never evaluated by Runtime.
@@ -359,6 +378,7 @@ struct VisualScriptCommentFrame {
     uint32_t color = 0xFF88705Cu;
     bool moveMembers = false;
     std::vector<int> memberNodeIds;
+    bool operator==(const VisualScriptCommentFrame&) const = default;
 };
 
 struct VisualScriptFunction;
@@ -372,7 +392,7 @@ class VisualScriptGraph {
     const std::string& GetGraphId() const {
         return graphId_;
     }
-    std::vector<BehaviorDefinition>& GetBehaviors() { return behaviors_; }
+    std::vector<BehaviorDefinition>& GetBehaviors() { Touch(); return behaviors_; }
     const std::vector<BehaviorDefinition>& GetBehaviors() const { return behaviors_; }
     BehaviorDefinition* FindBehavior(const std::string& id);
     const BehaviorDefinition* FindBehavior(const std::string& id) const;
@@ -382,7 +402,7 @@ class VisualScriptGraph {
     void RefreshBehaviorSignatures();
     VisualScriptGraph* FindGraph(const std::string& id);
     const VisualScriptGraph* FindGraph(const std::string& id) const;
-    std::vector<VisualScriptFunction>& GetFunctions() { return functions_; }
+    std::vector<VisualScriptFunction>& GetFunctions() { Touch(); return functions_; }
     const std::vector<VisualScriptFunction>& GetFunctions() const { return functions_; }
     VisualScriptFunction* FindFunction(const std::string& id);
     const VisualScriptFunction* FindFunction(const std::string& id) const;
@@ -413,7 +433,7 @@ class VisualScriptGraph {
     VisualScriptCommentFrame* FindCommentFrame(int id);
     const VisualScriptCommentFrame* FindCommentFrame(int id) const;
     const std::vector<VisualScriptCommentFrame>& GetCommentFrames() const { return commentFrames_; }
-    std::vector<VisualScriptCommentFrame>& GetCommentFrames() { return commentFrames_; }
+    std::vector<VisualScriptCommentFrame>& GetCommentFrames() { Touch(); return commentFrames_; }
     // Atomic membership update: no implicit reassignment to another frame.
     bool SetGroupMembers(int frameId, const std::vector<int>& nodes, std::string& error);
     bool FitCommentFrame(int id, float nodeWidth = 260, float nodeHeight = 340);
@@ -474,12 +494,12 @@ class VisualScriptGraph {
         int targetPinIndex) const;
 
     const std::vector<VisualScriptNode>& GetNodes() const { return nodes_; }
-    std::vector<VisualScriptNode>& GetNodes() { return nodes_; }
+    std::vector<VisualScriptNode>& GetNodes() { Touch(); return nodes_; }
     const std::vector<VisualScriptLink>& GetLinks() const { return links_; }
     const std::vector<VisualScriptVariable>& GetVariables() const {
         return variables_;
     }
-    std::vector<VisualScriptVariable>& GetVariables() { return variables_; }
+    std::vector<VisualScriptVariable>& GetVariables() { Touch(); return variables_; }
 
     std::string ToJson() const;
     bool LoadFromJson(const std::string& json, std::string& error);
@@ -519,10 +539,29 @@ class VisualScriptGraph {
         const std::string& text,
         VisualScriptValueType& type);
 
+    // A number that changes whenever this graph, or a function or behavior inside it, may have
+    // changed. Numbers are never reused, so equal numbers mean equal contents (a copy keeps the number
+    // of what it copied). Used to keep a big graph's JSON instead of writing it again.
+    uint64_t Revision() const;
+    // Every member that can change the graph calls this; also for code that edits through a
+    // reference it kept.
+    void Touch() const;
+    // Same data, ignoring the caches. Lets ToJson tell "may have changed" (the editor hands the
+    // graph out for writing every frame) from a real change, at a fraction of the cost of writing.
+    bool SameContent(const VisualScriptGraph& other) const;
+    bool operator==(const VisualScriptGraph& other) const { return SameContent(other); }
+    void DropCaches() const;
+
 private:
     friend class VisualScriptAuthoring;
     bool WouldCreateCycle(int sourceNodeId, int targetNodeId, const std::vector<int>& ignoredLinks) const;
 
+    static uint64_t NewRevision();
+    mutable uint64_t revision_ = NewRevision();
+    mutable uint64_t jsonRevision_ = 0; // The Revision jsonCache_ was written for.
+    mutable std::string jsonCache_;
+    // The data jsonCache_ was written from (without its own caches).
+    mutable std::shared_ptr<const VisualScriptGraph> jsonSnapshot_;
     std::string graphId_ = "main";
     std::vector<VisualScriptFunction> functions_;
     std::vector<BehaviorDefinition> behaviors_;
@@ -541,6 +580,7 @@ struct VisualScriptFunction {
     bool pure = false, subgraph = false;
     std::vector<VisualScriptFunctionPort> inputs, outputs;
     VisualScriptGraph graph;
+    bool operator==(const VisualScriptFunction&) const = default;
 };
 
 // Published fields use immutable IDs. Asset fields are settings; numeric/object fields may be wired.
@@ -552,8 +592,9 @@ struct BehaviorParameter {
     float minimum = 0, maximum = 1, step = .1f;
     bool hasRange = false;
     std::string role; // self, camera, material, texture, audio
-    struct Binding { int node = 0; std::string field; };
+    struct Binding { int node = 0; std::string field; bool operator==(const Binding&) const = default; };
     std::vector<Binding> bindings;
+    bool operator==(const BehaviorParameter&) const = default;
 };
 struct BehaviorDefinition {
     std::string id, name, description, category, sourceAsset;
@@ -562,4 +603,5 @@ struct BehaviorDefinition {
     int defaultCondition = 0;
     std::vector<BehaviorParameter> parameters;
     VisualScriptGraph graph;
+    bool operator==(const BehaviorDefinition&) const = default;
 };

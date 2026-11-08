@@ -165,6 +165,15 @@ public:
         std::vector<uint32_t>& indices,
         std::string& materialTexturePath);
 
+    // Every texture this model keeps a number for, so they stay alive with it.
+    void CollectTextureHandles(std::vector<int>& handles) const {
+        for (const auto& material : materials_) {
+            handles.push_back(material.textureHandle);
+            handles.push_back(material.normalTextureHandle);
+            handles.push_back(material.metallicRoughnessTextureHandle);
+        }
+    }
+
     // 座標・色・テクスチャ・UV変換を指定してモデルを描画する。
     void Draw(
         const Matrix4x4& worldMatrix,

@@ -79,6 +79,19 @@ public:
     void ClearPreparedTextures();
     size_t ConsumedPreparedCountForTest() const { return consumedPrepared_; }
     size_t GetTextureCount() const { return textureCount_; }
+    size_t GetLiveTextureCount() const { return textureCount_ - freeSlots_.size(); }
+
+    // --- Freeing textures between scenes. Numbers are held in many places, so only this cycle may
+    // free one: start a generation, load what the next scene needs, then release what nothing
+    // asked for. Every load counts as a use. ---
+    void BeginGeneration() { ++generation_; }
+    void MarkUsed(int textureIndex);
+    // Never released: engine defaults and font pages.
+    void Pin(int textureIndex);
+    void PinLoaded();
+    // The GPU must be idle. Returns how many were released. A released number shows magenta until it
+    // is reused, so anything still holding one is visible on screen rather than showing another image.
+    size_t ReleaseUnused(ID3D12GraphicsCommandList* commandList);
     static constexpr UINT kFeatureDescriptorsPerFrame = 64;
     static constexpr UINT kFeatureDescriptorCount = kFeatureDescriptorsPerFrame * 2;
     static constexpr UINT kGraphDescriptorsPerFrame = 8192;
@@ -213,6 +226,11 @@ public:
     UINT graphCursor_ = 0;
     std::map<std::array<int, 8>, D3D12_GPU_DESCRIPTOR_HANDLE> graphTables_;
     UINT featureFrame_ = 0, featureCursor_ = 1, spotShadowSlot_ = 0;
+    uint64_t generation_ = 0;
+    std::array<uint64_t, kMaxTextures> lastUsed_{};
+    std::array<bool, kMaxTextures> pinned_{};
+    std::vector<uint32_t> freeSlots_;
+    int releasedTexture_ = -1;
     int CreateTextureFromImage(const std::string& cacheKey, const std::string& sourcePath,
                                const DirectX::ScratchImage& mipImages,
                                ID3D12GraphicsCommandList* commandList);

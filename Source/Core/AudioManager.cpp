@@ -1,6 +1,7 @@
 #include "AudioManager.h"
+#include "Diagnostics.h"
 #include "Vector3.h"
-#include "VorbisDecoder.h"
+#include "AudioDecoder.h"
 
 #include <Windows.h>
 
@@ -100,10 +101,7 @@ int AudioManager::LoadWave(const std::string& filePath) {
 
     auto sound = std::make_unique<Sound>();
     sound->path = filePath;
-    std::string extension = MakePathFromUtf8(filePath).extension().string();
-    std::transform(extension.begin(), extension.end(), extension.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (!(extension == ".ogg" ? LoadOggFile(filePath, *sound) : LoadWaveFile(filePath, *sound))) {
+    if (!(CreateAudioDecoder(filePath) != nullptr ? LoadCompressedFile(filePath, *sound) : LoadWaveFile(filePath, *sound))) {
         return -1;
     }
 
@@ -139,7 +137,7 @@ int AudioManager::CreateInstance(int sourceHandle) {
     if (source->stream != nullptr && !OpenStream(*sound)) { return -1; }
     if (!CreateVoice(*sound)) { SetError("CreateSourceVoice failed for audio instance."); return -1; }
     for (size_t i = 0; i < sounds_.size(); ++i) {
-        if (sounds_[i] == nullptr) { sounds_[i] = std::move(sound); lastError_.clear(); return static_cast<int>(i); }
+        if (sounds_[i] == nullptr && !(i < retiredHandles_.size() && retiredHandles_[i])) { sounds_[i] = std::move(sound); lastError_.clear(); return static_cast<int>(i); }
     }
     if (sounds_.size() >= static_cast<size_t>((std::numeric_limits<int>::max)())) { SetError("Too many audio instances."); return -1; }
     const int handle = static_cast<int>(sounds_.size());
@@ -260,7 +258,7 @@ bool AudioManager::Play(int soundHandle, bool loop) {
 
     if (sound->stream != nullptr) {
         if (!sound->stream->decoder->SeekToStart()) {
-            SetError("OGG stream could not restart: " + sound->path);
+            SetError("Audio stream could not restart: " + sound->path);
             return false;
         }
         sound->stream->finished = false;
@@ -395,7 +393,54 @@ const AudioManager::Sound* AudioManager::GetSound(int soundHandle) const {
 
 void AudioManager::SetError(const std::string& message) {
     lastError_ = message;
-    OutputDebugStringA((message + "\n").c_str());
+    Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Audio, message);
+}
+
+void AudioManager::SetBusPaused(AudioBus bus, bool paused) {
+    for (size_t handle = 0; handle < sounds_.size(); ++handle) {
+        if (sounds_[handle] == nullptr) { continue; } // A released instance.
+        auto& sound = *sounds_[handle];
+        if (sound.bus != bus || !sound.sourceVoice) { continue; }
+        if (paused) {
+            if (!sound.pausedWithBus && !sound.isPaused && !sound.isStopped && IsPlaying(static_cast<int>(handle))) {
+                sound.sourceVoice->Stop();
+                sound.pausedWithBus = true;
+            }
+        } else if (sound.pausedWithBus) {
+            sound.pausedWithBus = false;
+            sound.sourceVoice->Start();
+        }
+    }
+}
+
+size_t AudioManager::ReleaseUnusedSounds() {
+    size_t released = 0;
+    for (size_t handle = 0; handle < sounds_.size(); ++handle) {
+        auto& sound = sounds_[handle];
+        if (sound == nullptr || sound->isInstance || sound->isPaused || sound->pausedWithBus || IsPlaying(static_cast<int>(handle))) {
+            continue;
+        }
+        soundCache_.erase(sound->path);
+        sound.reset();
+        // Instances reuse empty slots, so this number is kept out of that. Otherwise someone holding
+        // it would start a different sound.
+        if (retiredHandles_.size() <= handle) { retiredHandles_.resize(handle + 1, false); }
+        retiredHandles_[handle] = true;
+        ++released;
+    }
+    return released;
+}
+
+size_t AudioManager::GetLoadedSoundCount() const {
+    size_t count = 0;
+    for (const auto& sound : sounds_) {
+        if (sound != nullptr) { ++count; }
+    }
+    return count;
+}
+
+void AudioManager::ResumeAllBuses() {
+    for (AudioBus bus : {AudioBus::Music, AudioBus::Effects, AudioBus::Voice}) { SetBusPaused(bus, false); }
 }
 
 void AudioManager::SetPlaybackPaused(bool paused) {
@@ -414,13 +459,14 @@ constexpr std::uintmax_t kStreamThreshold = 1024 * 1024;
 constexpr size_t kStreamBufferFramesDivisor = 4; // A quarter second in each buffer.
 }
 
-bool AudioManager::LoadOggFile(const std::string& filePath, Sound& sound) {
+bool AudioManager::LoadCompressedFile(const std::string& filePath, Sound& sound) {
     std::error_code ec;
     const auto size = std::filesystem::file_size(MakePathFromUtf8(filePath), ec);
     if (!ec && size >= kStreamThreshold) {
         return OpenStream(sound);
     }
-    VorbisDecoder decoder;
+    const auto decoderPointer = CreateAudioDecoder(filePath);
+    auto& decoder = *decoderPointer;
     std::string error;
     if (!decoder.Open(filePath, error)) {
         SetError(error);
@@ -434,10 +480,21 @@ bool AudioManager::LoadOggFile(const std::string& filePath, Sound& sound) {
     format.wBitsPerSample = 16;
     format.nBlockAlign = static_cast<WORD>(format.nChannels * 2);
     format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
-    std::vector<short> samples(decoder.FrameCount() * format.nChannels);
-    const size_t frames = decoder.Read(samples.data(), decoder.FrameCount());
+    // Read to the end, because the length some formats report is an estimate.
+    std::vector<short> samples((decoder.FrameCount() + 4096) * format.nChannels);
+    size_t frames = 0;
+    for (;;) {
+        const size_t capacity = samples.size() / format.nChannels - frames;
+        if (capacity == 0) {
+            samples.resize(samples.size() * 2);
+            continue;
+        }
+        const size_t read = decoder.Read(samples.data() + frames * format.nChannels, capacity);
+        if (read == 0) { break; }
+        frames += read;
+    }
     if (frames == 0) {
-        SetError("OGG file has no audio: " + filePath);
+        SetError("Audio file has no sound: " + filePath);
         return false;
     }
     sound.audioData->resize(frames * format.nBlockAlign);
@@ -446,8 +503,12 @@ bool AudioManager::LoadOggFile(const std::string& filePath, Sound& sound) {
 }
 
 bool AudioManager::OpenStream(Sound& sound) {
-    auto decoder = std::make_shared<VorbisDecoder>();
+    std::shared_ptr<AudioDecoder> decoder = CreateAudioDecoder(sound.path);
     std::string error;
+    if (decoder == nullptr) {
+        SetError("This audio format cannot stream: " + sound.path);
+        return false;
+    }
     if (!decoder->Open(sound.path, error)) {
         SetError(error);
         return false;

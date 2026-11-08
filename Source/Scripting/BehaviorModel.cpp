@@ -580,7 +580,7 @@ bool CopyLocal(VisualScriptGraph &document, int call, AssetManager *assets, std:
     return true;
 }
 } // namespace Behaviors
-BehaviorDefinition *VisualScriptGraph::FindBehavior(const std::string &id) {
+BehaviorDefinition *VisualScriptGraph::FindBehavior(const std::string &id) { Touch();
     for (auto &d : behaviors_)
         if (d.id == id)
             return &d;
@@ -592,7 +592,7 @@ const BehaviorDefinition *VisualScriptGraph::FindBehavior(const std::string &id)
             return &d;
     return nullptr;
 }
-BehaviorDefinition &VisualScriptGraph::AddBehavior(const std::string &name, bool whileCondition) {
+BehaviorDefinition &VisualScriptGraph::AddBehavior(const std::string &name, bool whileCondition) { Touch();
     BehaviorDefinition d;
     d.id = "behavior-" + VisualScriptParameters::NewId();
     d.name = name;
@@ -605,7 +605,7 @@ BehaviorDefinition &VisualScriptGraph::AddBehavior(const std::string &name, bool
     return behaviors_.back();
 }
 VisualScriptNode &VisualScriptGraph::AddBehaviorCall(const BehaviorDefinition &d, float x,
-                                                     float y) {
+                                                     float y) { Touch();
     const auto id = d.id;
     auto &n = AddNode(N::RunBehavior, x, y);
     n.behaviorId = id;
@@ -622,7 +622,7 @@ VisualScriptNode &VisualScriptGraph::AddBehaviorCall(const BehaviorDefinition &d
         }
     return n;
 }
-bool VisualScriptGraph::RemoveBehavior(const std::string &id, std::string &error) {
+bool VisualScriptGraph::RemoveBehavior(const std::string &id, std::string &error) { Touch();
     const auto used = [&](const VisualScriptGraph &graph) {
         return std::any_of(graph.GetNodes().begin(), graph.GetNodes().end(), [&](const auto &n) {
             return n.type == N::RunBehavior && n.behaviorAsset.empty() && n.behaviorId == id;
@@ -642,7 +642,7 @@ bool VisualScriptGraph::RemoveBehavior(const std::string &id, std::string &error
     error.clear();
     return true;
 }
-void VisualScriptGraph::RefreshBehaviorSignatures() {
+void VisualScriptGraph::RefreshBehaviorSignatures() { Touch();
     const auto refresh = [&](VisualScriptGraph &graph) {
         for (auto &n : graph.nodes_)
             if (n.type == N::RunBehavior && n.behaviorAsset.empty())

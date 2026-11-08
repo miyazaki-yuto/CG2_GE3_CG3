@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include "FrameProfiler.h"
 #include "AssetManager.h"
 #include "CameraComponent.h"
 #include "DebugCamera.h"
@@ -87,6 +88,17 @@ bool Editor::InitializeComposition(Scene& scene, std::string& error, const std::
     }
     compositionEnabled_ = true;
     InitializeTeamWorkspace(scene);
+    nextAutosave_ = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count() + 60.0;
+    // A copy of a scene this project does not have, such as one left by a deleted branch, cannot be
+    // restored, so it is removed instead of being asked about at every start.
+    for (auto& entry : EditorAutosave::List(teamRoot_)) {
+        std::string ignored;
+        if (documents_.Track(entry.guid, ignored)) {
+            autosaveRecovery_.push_back(std::move(entry));
+        } else {
+            EditorAutosave::Remove(teamRoot_, entry.guid);
+        }
+    }
     compositionError_.clear();
     PathBuffer(scenePath_, documents_.Find(active)->path);
     documents_.Find(active)->history = history_;
@@ -163,13 +175,17 @@ bool Editor::RequestOpenScene(const std::string& path) {
 }
 bool Editor::ProcessCompositionFrame(Scene& scene) {
 #ifdef USE_IMGUI
-    const bool teamChanged = ProcessTeamFrame(scene);
-    const bool assetChanged = ProcessAssetFrame(scene) || teamChanged;
+    bool teamChanged = false;
+    { CG2_PROFILE("composition: team"); teamChanged = ProcessTeamFrame(scene); }
+    const bool templateChanged = ApplyPendingSceneTemplate(scene);
+    bool assetChanged = false;
+    { CG2_PROFILE("composition: assets"); assetChanged = ProcessAssetFrame(scene) || teamChanged || templateChanged; }
     if(ProcessPrefabFrame(scene))return true;
     if(prefabDocuments_.IsOpen())return assetChanged;
     const auto pollTime=std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     if(prefabManager_&&compositionEnabled_&&pollTime>=nextPrefabDocumentPoll_){
         nextPrefabDocumentPoll_=pollTime+1.0;std::string error;
+        CG2_PROFILE("composition: prefab poll");
         if(!documents_.RefreshPrefabDocuments(*prefabManager_,{},error,true))lastMessage_=error;
     }
     if (!compositionEnabled_ || scene.IsRuntimeUpdateEnabled() || scene.HasPendingDebugFrame() ||
@@ -177,6 +193,10 @@ bool Editor::ProcessCompositionFrame(Scene& scene) {
         return assetChanged;
     }
     bool changed = assetChanged;
+    if (ProcessAutosaveRecovery(scene)) {
+        changed = true;
+    }
+    { CG2_PROFILE("composition: autosave"); RunAutosave(scene); }
     if (!pendingCompositionGuid_.empty()) {
         const auto guid = std::exchange(pendingCompositionGuid_, {});
         std::string error;
@@ -261,6 +281,7 @@ bool Editor::ProcessCompositionFrame(Scene& scene) {
 }
 bool Editor::SaveCompositionScene(Scene& scene, bool all, bool overwrite) {
     std::string error;
+    projectCheckRequested_ = true; // The saved files are what the project check reads.
     if(!scriptAssets_.Synchronize(scene,error)){lastMessage_=error;return false;}
     if(all&&!scriptAssets_.SaveAll(error)){lastMessage_=error;return false;}
     if(!scriptAssets_.Synchronize(scene,error)||(compositionEnabled_&&!scriptAssets_.SynchronizeShared(documents_,error))){lastMessage_=error;return false;}
@@ -383,4 +404,42 @@ bool Editor::CaptureCompositionPreview(Scene& scene, const std::string& guid, st
             graphics_->GetDebugCamera()->GetPosition());
     }
     return result;
+}
+bool Editor::ApplyPendingSceneTemplate(Scene& scene) {
+#ifndef USE_IMGUI
+    (void)scene;
+    return false;
+#else
+    if (!pendingSceneTemplate_ || isPlaying_ || assetManager_ == nullptr) {
+        return false;
+    }
+    auto pending = std::move(*pendingSceneTemplate_);
+    pendingSceneTemplate_.reset();
+    if (!ApplyAssetFilePlan(scene, std::move(pending.result.plan))) {
+        return false; // ApplyAssetFilePlan has said why in lastMessage_.
+    }
+    assetBrowser_.Refresh();
+    std::string first, error;
+    for (const auto& file : pending.result.scenes) {
+        const auto guid = assetManager_->ImportScene(file.path, &error);
+        if (guid.empty() || !documents_.Track(guid, error) || (!gameProject_.Contains(guid) && !gameProject_.Add(guid, error))) {
+            lastMessage_ = "シーンのファイルは作りましたが、ゲーム構成に入れられませんでした: " + error;
+            return true;
+        }
+        if (file.first) {
+            // A title screen leads the game: first in the composition, and optionally where it starts.
+            if (!gameProject_.Move(guid, 0, error) || (pending.makeStartup && !gameProject_.SetStartup(guid, error))) {
+                lastMessage_ = error;
+            }
+        }
+        if (first.empty()) {
+            first = guid;
+        }
+    }
+    if (!first.empty()) {
+        RequestCompositionScene(first);
+    }
+    lastMessage_ = "ひな形からシーンを作りました。再生ボタンで動きを確かめてください。ゲーム構成を保存すると並び順も残ります。";
+    return true;
+#endif
 }

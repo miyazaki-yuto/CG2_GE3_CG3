@@ -1,0 +1,136 @@
+{
+  "format": "CG2Scene",
+  "version": 2,
+  "name": "test タイトル",
+  "hierarchyDrawOrder": true,
+  "uiCanvas": {"version":1,"width":1280,"height":720,"scaleMode":0},
+  "lighting": {
+    "mode": "Current",
+    "specularStrength": 1,
+    "specularShininess": 32,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "toneMapping": "ACES",
+    "exposure": 0,
+    "antiAliasing": "FXAA",
+    "ssaoEnabled": false,
+    "ssaoStrength": 0.699999988,
+    "bloomEnabled": false,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1
+  },
+  "gameObjects": [
+    {
+      "id": 1,
+      "authoringId": "18309c44-a108-4f7d-9131-7ca23f380598",
+      "siblingOrder": 0,
+      "name": "Title",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "8B45F7B8-30B8-4F3D-B5DF-6AB3E091E879",
+          "type":"UIElement","enabled":true,"kind":0,"position":[0, 140, 0],"size":[1280, 120, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0, 0, 0, 0],"textColor":[1, 1, 1, 1],"text":"test","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"uiStyle":{"text":{"h":1,"letterSpacing":0,"lineSpacing":1.25,"overflow":0,"padding":[4,2,0,0],"richText":false,"v":0,"wordWrap":true}},"fontSize":64,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "authoringId": "8b27690d-9f40-484c-9991-523311551955",
+      "siblingOrder": 1,
+      "name": "Start",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "7BBE5BCA-3136-4563-B9BE-2CBD5FAE9B87",
+          "type":"UIElement","enabled":true,"kind":1,"position":[460, 360, 0],"size":[360, 64, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"はじめる","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"uiStyle":{"text":{"h":1,"letterSpacing":0,"lineSpacing":1.25,"overflow":0,"padding":[4,2,0,0],"richText":false,"v":1,"wordWrap":true}},"fontSize":24,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        },
+        {
+          "prefabComponentId": "2D6C69EC-8FAA-4FD6-82D2-35AFED5612E1",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"3F3D83B7-4DC7-4078-A619-ACD7D9CF5877\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ボタンクリック\",\"stringValue\":\"Click\",\"type\":\"EventButtonClick\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"8E21FA7A-A582-46A3-9188-2DE0B6C3EC08\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"次のシーンへ\",\"stringValue\":\"\",\"type\":\"NextScene\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":280,\"y\":0}],\"variables\":[]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "authoringId": "33507661-55b2-4af2-a0a0-9ca9a54d7bbc",
+      "siblingOrder": 2,
+      "name": "Settings",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "024B5282-BC84-483D-B592-9B8861397475",
+          "type":"UIElement","enabled":true,"kind":1,"position":[460, 450, 0],"size":[360, 64, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"設定","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"uiStyle":{"text":{"h":1,"letterSpacing":0,"lineSpacing":1.25,"overflow":0,"padding":[4,2,0,0],"richText":false,"v":1,"wordWrap":true}},"fontSize":24,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        },
+        {
+          "prefabComponentId": "B8E39181-D348-4D31-8806-019A927E6C82",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "",
+          "graphJson": "{\"commentFrames\":[],\"formatVersion\":13,\"functions\":[],\"graphId\":\"main\",\"links\":[{\"id\":1,\"sourceNode\":1,\"sourcePin\":0,\"targetNode\":2,\"targetPin\":0}],\"nodes\":[{\"authoringId\":\"C24634A6-8852-4596-9805-4D654FEFC19F\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":1,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"ボタンクリック\",\"stringValue\":\"Click\",\"type\":\"EventButtonClick\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":0,\"y\":0},{\"authoringId\":\"A18E9645-160A-4605-B32F-E3B64C51FF9C\",\"boolValue\":true,\"floatValue\":0,\"floatValueB\":0,\"id\":2,\"inputCode\":0,\"key\":87,\"layerMask\":4294967295,\"name\":\"指定シーンへ\",\"stringValue\":\"18FE953D-47EC-4E48-BF86-23D8A9F5642C\",\"type\":\"GoToScene\",\"vectorValue\":[0,0,0],\"vectorValueB\":[0,-1,0],\"x\":280,\"y\":0}],\"variables\":[]}\n",
+          "scriptPath": "",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "authoringId": "d8621505-1d46-4122-9df3-c854468a08be",
+      "siblingOrder": 3,
+      "name": "Help",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "7C00DE31-A913-42AF-AFEC-FB1E6BE61639",
+          "type":"UIElement","enabled":true,"kind":0,"position":[0, 640, 0],"size":[1280, 40, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0, 0, 0, 0],"textColor":[1, 1, 1, 1],"text":"マウスでクリック、またはパッド・キーボードで選んで決定します。","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"uiStyle":{"text":{"h":1,"letterSpacing":0,"lineSpacing":1.25,"overflow":0,"padding":[4,2,0,0],"richText":false,"v":0,"wordWrap":true}},"fontSize":20,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        }
+      ]
+    }
+  ]
+}

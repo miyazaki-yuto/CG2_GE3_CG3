@@ -1,0 +1,389 @@
+{
+  "format": "CG2Scene",
+  "version": 2,
+  "name": "tyu-toriaru Test",
+  "hierarchyDrawOrder": true,
+  "uiCanvas": {"version":1,"width":1280,"height":720,"scaleMode":0},
+  "lighting": {
+    "mode": "Current",
+    "specularStrength": 1,
+    "specularShininess": 32,
+    "environmentEnabled": false,
+    "environmentIntensity": 0.25,
+    "environmentRotation": 0,
+    "environmentTextureGuid": "",
+    "toneMapping": "ACES",
+    "exposure": 0,
+    "antiAliasing": "FXAA",
+    "ssaoEnabled": false,
+    "ssaoStrength": 0.699999988,
+    "bloomEnabled": false,
+    "bloomIntensity": 0.180000007,
+    "bloomThreshold": 1
+  },
+  "gameObjects": [
+    {
+      "id": 1,
+      "authoringId": "04b60fcd-f325-4d5e-8ff6-757065300ed6",
+      "siblingOrder": 0,
+      "name": "tyu-toriaru",
+      "tag": "Player",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "5A93F4C6-068D-4868-B751-7000475A9DE6",
+          "type": "CharacterMotor", "enabled": true, "settingsJson": "{\"acceleration\":30,\"airControl\":0.5,\"airDash\":false,\"collisionMovement\":true,\"controlsEnabled\":true,\"coyoteTime\":0.10000000149011612,\"dashCooldown\":0.60000002384185791,\"dashDuration\":0.15000000596046448,\"dashEnabled\":true,\"dashForward\":false,\"dashGravity\":false,\"dashSpeed\":14,\"deceleration\":40,\"externalDrag\":5,\"extraJumps\":0,\"fallGravity\":1.7999999523162842,\"followMovingGround\":true,\"groundProbe\":0.079999998211860657,\"groundSnap\":0.25,\"horizontalOnly\":false,\"jumpBuffer\":0.11999999731779099,\"jumpCut\":0.5,\"jumpEnabled\":false,\"jumpSpeed\":6,\"plane\":0,\"reference\":0,\"riseGravity\":1,\"runMultiplier\":1.6000000238418579,\"skinWidth\":0.019999999552965164,\"slideOnSteepSlope\":true,\"slopeLimit\":45,\"speed\":5,\"stepDuringDash\":false,\"stepHeight\":0.30000001192092896,\"variableJump\":true,\"version\":1}", "graphDriven": true, "referenceId": 0
+        },
+        {
+          "prefabComponentId": "D8F9D2E6-0096-435A-A0C8-6155B7B894CB",
+          "type": "VisualScript",
+          "enabled": true,
+          "customizationJson": "",
+          "scriptGuid": "29299731-FA69-4A9E-BAC3-BA090F26E4A3",
+          "scriptPath": "Resources/Scenes/tyu-toriaru/tyu-toriaru_Controls.vscript",
+          "breakpoints": [],
+          "functionBreakpoints": {},
+          "parametersJson": "{\"bindingId\":\"\",\"overrides\":[],\"prefabDefaults\":[],\"prefabGuid\":\"\",\"version\":1}",
+          "objectReferences": []
+        },
+        {
+          "prefabComponentId": "9A890F9B-FC13-4FAB-B58D-4CDD886DBA93",
+          "type": "AssetGuide", "enabled": true, "guideGuid": "E4F6523D-B575-4034-9BC4-F71BAD9C3208", "roles": {}
+        },
+        {
+          "prefabComponentId": "6273D1A2-DDDF-4D4E-9452-D8A6CBE3C185",
+          "type": "Rigidbody",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "velocity": [0, 0, 0],
+          "acceleration": [0, 0, 0],
+          "useGravity": false,
+          "drag": 0,
+          "restitution": 0,
+          "friction": 0
+        },
+        {
+          "prefabComponentId": "55A85278-21F4-4DA9-88D0-F4C55104BE1A",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "Capsule",
+          "center": [0, 0.899999976, 0],
+          "radius": 0.349999994,
+          "height": 1.79999995,
+          "halfExtents": [0.349999994, 0.899999976, 0.349999994],
+          "trigger": false,
+          "debugDraw": false
+        },
+        {
+          "prefabComponentId": "83EDBFE7-96E7-4794-A1D1-DC4316317FE1",
+          "type": "PlayerCameraRig", "enabled": true, "settingsJson": "{\"automaticUpdate\":false,\"avoidObstacles\":true,\"boundsEnabled\":false,\"collisionRadius\":0.20000000298023224,\"deadZoneX\":0,\"deadZoneY\":0,\"distance\":18,\"eyeHeight\":1.6000000238418579,\"fov\":1.0499999523162842,\"height\":0.89999997615814209,\"invertY\":false,\"lockPointer\":false,\"lookAhead\":0.15000000596046448,\"maxPitch\":1.3999999761581421,\"maxX\":10000,\"maxY\":10000,\"maxZ\":10000,\"minPitch\":-1.3999999761581421,\"minX\":-10000,\"minY\":-10000,\"minZ\":-10000,\"mode\":0,\"sensitivity\":0.0024999999441206455,\"sharpness\":8,\"shoulder\":0,\"stickSpeed\":2.2000000476837158,\"version\":1}", "targetId": 1, "cameraId": 3, "visualId": 2
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "authoringId": "5b960356-8f38-4a01-82d0-8eae124c1539",
+      "siblingOrder": 0,
+      "name": "Visual",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": 1,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0.899999976, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "DC847CEB-83A9-47D9-B781-5E841B2900B0",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.119999997, 0.720000029, 0.939999998, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.349999994, -0.899999976, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [-0.349999994, 0.899999976, 0, 1], "uv": [0, 0], "normal": [0, 0, -1] },
+            { "position": [0.349999994, 0.899999976, 0, 1], "uv": [1, 0], "normal": [0, 0, -1] }
+          ]
+        },
+        {
+          "prefabComponentId": "2D4B7C3A-862D-497C-A20F-68106DE0807A",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.119999997, 0.720000029, 0.939999998, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-0.349999994, -0.899999976, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [0.349999994, 0.899999976, 0, 1], "uv": [1, 0], "normal": [0, 0, -1] },
+            { "position": [0.349999994, -0.899999976, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "authoringId": "f4459875-7b72-403e-9939-6e25b0cf36a2",
+      "siblingOrder": 1,
+      "name": "Player Camera",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": 1,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0.899999976, -18]
+      },
+      "components": [
+        {
+          "prefabComponentId": "362B85C5-7AB1-480C-B7FB-35FA97940578",
+          "type": "Camera",
+          "enabled": true,
+          "inputEnabled": false,
+          "target": [0, 0.899999976, 0],
+          "yaw": -0,
+          "pitch": -0,
+          "distance": 18,
+          "orthographic": true,
+          "fovY": 0.550000012,
+          "nearClip": 0.0299999993,
+          "renderFeaturesJson": "{}",
+          "farClip": 1000
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "authoringId": "65fc8a45-6536-4524-bb0c-d2d8867333e2",
+      "siblingOrder": 1,
+      "name": "Test Floor",
+      "tag": "Ground",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 1]
+      },
+      "components": [
+        {
+          "prefabComponentId": "14D69340-D244-4C00-92E8-29FFA2CCF579",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.119999997, 0.150000006, 0.180000007, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-8, -6, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [-8, 6, 0, 1], "uv": [0, 0], "normal": [0, 0, -1] },
+            { "position": [8, 6, 0, 1], "uv": [1, 0], "normal": [0, 0, -1] }
+          ]
+        },
+        {
+          "prefabComponentId": "F967F014-3652-4861-A75C-E7985C4CA472",
+          "type": "PrimitiveRenderer",
+          "enabled": true,
+          "renderOrder": 0,
+          "blendMode": "Normal",
+          "lightingEnabled": false,
+          "primitiveType": "Triangle",
+          "color": [0.119999997, 0.150000006, 0.180000007, 1],
+          "uvTransform": {
+            "scale": [1, 1],
+            "rotation": 0,
+            "position": [0, 0]
+          },
+          "textureGuid": "",
+          "triangleVertices": [
+            { "position": [-8, -6, 0, 1], "uv": [0, 1], "normal": [0, 0, -1] },
+            { "position": [8, 6, 0, 1], "uv": [1, 0], "normal": [0, 0, -1] },
+            { "position": [8, -6, 0, 1], "uv": [1, 1], "normal": [0, 0, -1] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "authoringId": "f7e5289e-a859-4ba0-92a3-54e2d8ba448d",
+      "siblingOrder": 2,
+      "name": "Boundary 0",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [-8, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "284A6E45-D8A0-4B07-8FBE-FF8DD957F33B",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [0.5, 6, 0.5],
+          "trigger": false,
+          "debugDraw": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "authoringId": "a681b9a1-b704-4811-8111-934950ca0f45",
+      "siblingOrder": 3,
+      "name": "Boundary 1",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [8, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "93400A4A-3EA4-434F-A927-8916F380D5C3",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [0.5, 6, 0.5],
+          "trigger": false,
+          "debugDraw": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "authoringId": "dcbc0bee-b54b-4e11-a20e-dbd9911f5cb2",
+      "siblingOrder": 4,
+      "name": "Boundary 2",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, -6, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "9769F466-8AB2-43B7-B3AD-3F7885B94DEE",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [8, 0.5, 0.5],
+          "trigger": false,
+          "debugDraw": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "authoringId": "a9232cbe-5ce6-46dc-8ceb-01e912e1a406",
+      "siblingOrder": 5,
+      "name": "Boundary 3",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 6, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "4C201BDC-EFAE-42BB-A9FF-7EC9CD005A4B",
+          "type": "Collider",
+          "enabled": true,
+          "renderOrder": 999,
+          "blendMode": "Normal",
+          "colliderType": "AABB",
+          "center": [0, 0, 0],
+          "radius": 0.5,
+          "height": 1.79999995,
+          "halfExtents": [8, 0.5, 0.5],
+          "trigger": false,
+          "debugDraw": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "authoringId": "a73712f3-cc85-4a4c-a7b6-af7522a5f1a2",
+      "siblingOrder": 6,
+      "name": "Controls Help",
+      "tag": "Untagged",
+      "layer": 0,
+      "active": true,
+      "parentId": null,
+      "transform": {
+        "scale": [1, 1, 1],
+        "rotation": [0, 0, 0],
+        "position": [0, 0, 0]
+      },
+      "components": [
+        {
+          "prefabComponentId": "950FC521-EF18-480B-8BC0-61145AFCE4BF",
+          "type":"UIElement","enabled":true,"kind":0,"position":[20, 20, 0],"size":[900, 100, 0],"anchorMin":[0, 0, 0],"anchorMax":[0, 0, 0],"pivot":[0, 0, 0],"color":[0.119999997, 0.140000001, 0.180000007, 0.949999988],"textColor":[1, 1, 1, 1],"text":"WASD / Left Stick   Jump: Space / A\nRun: Shift / L3   Dash: Q / B\nMouse: Click Game View / Right drag   Esc: Release","clickEvent":"Click","fontGuid":"","fontWeight":400,"fontItalic":false,"outlineEnabled":false,"outlineColor":[0, 0, 0, 1],"outlineWidth":2,"shadowEnabled":false,"shadowColor":[0, 0, 0, 0.5],"shadowOffset":[3, 3, 0],"shadowSoftness":2,"fontSize":20,"value":100,"maximum":100,"order":0,"visible":true,"interactable":true
+        }
+      ]
+    }
+  ]
+}

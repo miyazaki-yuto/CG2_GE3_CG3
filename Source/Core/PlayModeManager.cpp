@@ -195,6 +195,10 @@ bool PlayModeManager::ApplyPendingSceneChange(std::string& resultMessage, float 
     transitionPath_.clear();
     transitionGuid_.clear();
     CaptureBreakpoints(*playScene_,navigation);
+    // Each load during the next scene's construction counts as a use of that texture.
+    if (releaseUnusedAssets_ && graphics_ != nullptr && graphics_->GetTextureManager() != nullptr) {
+        graphics_->GetTextureManager()->BeginGeneration();
+    }
     auto next = std::make_unique<Scene>(); std::string previous;
     if (!sceneSerializer_.SerializeToString(*playScene_, previous, resultMessage)) {
         transition.Reveal();
@@ -218,10 +222,19 @@ bool PlayModeManager::ApplyPendingSceneChange(std::string& resultMessage, float 
     next->SetPrefabManager(playScene_->GetPrefabManager());
     next->SetMediaServices(playScene_->GetAudioManager(),playScene_->GetShaderManager());
     GameSave::RememberScene(*playScene_);
+    session->ResetTime();
+    if (auto* audio = playScene_->GetAudioManager()) { audio->ResumeAllBuses(); }
     next->SetGameSession(session); next->SetRuntimeUpdateEnabled(true);
     playScene_ = std::move(next);
     if (graphics_ != nullptr && graphics_->GetTextureManager() != nullptr) {
         graphics_->GetTextureManager()->ClearPreparedTextures();
+    }
+    if (releaseUnusedAssets_ && assetManager_ != nullptr) {
+        // The GPU was flushed above and the old scene is destroyed, so nothing still draws with them.
+        assetManager_->ReleaseUnusedAssets();
+    }
+    if (releaseUnusedAssets_) {
+        if (auto* audio = playScene_->GetAudioManager()) { audio->ReleaseUnusedSounds(); }
     }
     if (navigation != nullptr) { navigation->currentGuid = guid; }
     if (session->IsPaused())
@@ -274,7 +287,7 @@ bool PlayModeManager::StopPlay(
     transitionGuid_.clear();
     playScene_->GetGameSession()->Transition().Reset();
     playScene_->CancelDebugFrame();
-    if (auto* audio = playScene_->GetAudioManager()) { audio->SetPlaybackPaused(false); }
+    if (auto* audio = playScene_->GetAudioManager()) { audio->SetPlaybackPaused(false); audio->ResumeAllBuses(); }
     playScene_->SetRuntimeUpdateEnabled(false);
     playScene_.reset();
     mode_ = Mode::Edit;

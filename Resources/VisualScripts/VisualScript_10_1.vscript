@@ -1,0 +1,132 @@
+{
+  "commentFrames": [],
+  "formatVersion": 13,
+  "functions": [],
+  "graphId": "main",
+  "links": [
+    {
+      "id": 1,
+      "sourceNode": 1,
+      "sourcePin": 0,
+      "targetNode": 3,
+      "targetPin": 0
+    },
+    {
+      "id": 2,
+      "sourceNode": 2,
+      "sourcePin": 0,
+      "targetNode": 3,
+      "targetPin": 1
+    },
+    {
+      "id": 3,
+      "sourceNode": 3,
+      "sourcePin": 0,
+      "targetNode": 4,
+      "targetPin": 0
+    }
+  ],
+  "nodes": [
+    {
+      "authoringId": "3C6A5855-25FE-4357-BD73-1BB58BC28E1D",
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 1,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "毎フレーム",
+      "stringValue": "",
+      "type": "EventUpdate",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 40,
+      "y": 80
+    },
+    {
+      "authoringId": "A63358B6-8053-4338-BB28-07D8CCA29889",
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 2,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "キーを押している",
+      "stringValue": "",
+      "type": "KeyPressed",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 40,
+      "y": 330
+    },
+    {
+      "authoringId": "D5F79BDC-1196-4682-974E-7F6FA3C12AB3",
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 3,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "もし～なら",
+      "stringValue": "",
+      "type": "Branch",
+      "vectorValue": [
+        0,
+        0,
+        0
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 340,
+      "y": 110
+    },
+    {
+      "authoringId": "861D4A92-B32F-4392-BCFE-A0BDA6CB968B",
+      "boolValue": true,
+      "floatValue": 0,
+      "floatValueB": 0,
+      "id": 4,
+      "inputCode": 0,
+      "key": 87,
+      "layerMask": 4294967295,
+      "name": "移動する",
+      "stringValue": "",
+      "type": "Translate",
+      "vectorValue": [
+        0,
+        0,
+        3
+      ],
+      "vectorValueB": [
+        0,
+        -1,
+        0
+      ],
+      "x": 650,
+      "y": 110
+    }
+  ],
+  "variables": []
+}

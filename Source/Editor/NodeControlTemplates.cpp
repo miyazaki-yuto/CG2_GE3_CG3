@@ -31,7 +31,7 @@ static std::string Revision(GameObject &o) {
   auto *m = o.GetComponent<CharacterMotorComponent>();
   auto *r = o.GetComponent<PlayerCameraRig>();
   return VisualScriptAuthoring::TextRevision(
-      (s ? s->GetGraph().ToJson() : "") + (m ? m->settings.ToJson() : "") +
+      (s ? s->GraphJson() : "") + (m ? m->settings.ToJson() : "") +
       (r ? r->settings.ToJson() : "") +
       (r ? std::to_string(r->cameraId) + ":" + std::to_string(r->targetId) +
                ":" + std::to_string(r->visualId)

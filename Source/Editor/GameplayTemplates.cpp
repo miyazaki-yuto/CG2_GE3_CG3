@@ -159,7 +159,7 @@ bool Build(AssetManager& assets, const std::string& folder, const Options& sourc
         if(!NodeControlTemplates::CopyEvents(assets,eventsPath,script->GetGraph(),files,guids,error))return false;
         if(!script->SaveGraph()){error=script->GetLastError();return false;}
         script->SetScriptPath(scriptsPath);script->SetScriptGuid(scriptGuid);
-        files.emplace_back(scriptsPath,script->GetGraph().ToJson());guids[scriptsPath]=scriptGuid;
+        files.emplace_back(scriptsPath,script->GraphJson());guids[scriptsPath]=scriptGuid;
         const auto guidePath=AssetPaths::Text(AssetPaths::From(folder)/AssetPaths::From(name+"_Guide.assetguide.json"));
         const auto guideGuid=VisualScriptParameters::NewId();
         files.emplace_back(guidePath,NodeControlTemplates::Guide(script->GetGraph()));guids[guidePath]=guideGuid;

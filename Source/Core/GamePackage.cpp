@@ -199,6 +199,23 @@ bool Unpack(const std::filesystem::path& package, const std::filesystem::path& d
     return true;
 }
 
+std::filesystem::path FindPlainRoot(const std::filesystem::path& executableFolder) {
+    std::error_code ec;
+    auto folder = executableFolder;
+    // Build/bin/x64/<Configuration> is four levels below the root.
+    for (int level = 0; level < 6; ++level) {
+        if (std::filesystem::is_directory(folder / "Resources", ec) &&
+            std::filesystem::is_directory(folder / "Shaders", ec)) {
+            return folder;
+        }
+        if (!folder.has_parent_path() || folder.parent_path() == folder) {
+            break;
+        }
+        folder = folder.parent_path();
+    }
+    return executableFolder;
+}
+
 bool PrepareRuntime(std::string& error) {
     wchar_t exePath[MAX_PATH * 4]{};
     if (GetModuleFileNameW(nullptr, exePath, static_cast<DWORD>(std::size(exePath))) == 0) {
@@ -209,7 +226,7 @@ bool PrepareRuntime(std::string& error) {
     const auto package = executable.parent_path() / "Game.pak";
     std::error_code ec;
     if (!std::filesystem::is_regular_file(package, ec)) {
-        std::filesystem::current_path(executable.parent_path(), ec);
+        std::filesystem::current_path(FindPlainRoot(executable.parent_path()), ec);
         return true; // Plain folder layout.
     }
     wchar_t localData[MAX_PATH]{};

@@ -47,7 +47,7 @@ std::string Stamp(GameObject &root, SceneSerializer &serializer) {
     Require(serializer.SerializeHierarchyToString(*root.GetScene(), root, text, error), error);
     Walk(root, [&](GameObject &object) {
         if (auto *script = object.GetComponent<VisualScriptComponent>())
-            text += script->GetGraph().ToJson() + script->ParameterRevision() +
+            text += script->GraphJson() + script->ParameterRevision() +
                     script->CustomizationJson();
     });
     return VisualScriptAuthoring::TextRevision(text);

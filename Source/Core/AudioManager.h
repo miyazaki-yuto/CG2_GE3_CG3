@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-class VorbisDecoder;
+class AudioDecoder;
 struct Vector3;
 
 // Sounds play through one of these, so a player can turn music down without touching effects.
@@ -27,6 +27,10 @@ public:
     void SetBusVolume(AudioBus bus, float volume);
     float GetBusVolume(AudioBus bus) const;
     bool SetSoundBus(int soundHandle, AudioBus bus);
+    // Stops what this category is playing now and resumes exactly those sounds later. Sounds started
+    // while paused still play, so a pause menu can make its own noises.
+    void SetBusPaused(AudioBus bus, bool paused);
+    void ResumeAllBuses();
     // The listener is the player's ears, usually the camera.
     void SetListener(const Vector3& position, const Vector3& forward, const Vector3& up);
     // Full volume within minDistance, silent past maxDistance, panned by direction.
@@ -47,9 +51,9 @@ public:
     bool Initialize();
     std::weak_ptr<void> GetLifetimeToken() const { return lifetimeToken_; }
 
-    // WAV（XAudio2が対応する形式）またはOGG Vorbisを読み込み、音声ハンドルを返す。
+    // WAV（XAudio2が対応する形式）、OGG Vorbis、MP3を読み込み、音声ハンドルを返す。
     // 読み込みに失敗した場合は-1を返す。同じパスはキャッシュされる。
-    // Large OGG files are streamed from disk instead of decoded into memory.
+    // Large OGG and MP3 files are streamed from disk instead of decoded into memory.
     int LoadWave(const std::string& filePath);
 
     // loop=trueの場合は、Stopが呼ばれるまで音声を繰り返す。
@@ -61,6 +65,11 @@ public:
     void Resume(int soundHandle);
     void SetVolume(int soundHandle, float volume);
     void SetMasterVolume(float volume);
+
+    // Between scenes: frees loaded sounds that are not playing. They load again on their next use.
+    // A number held across this stops working rather than playing another sound.
+    size_t ReleaseUnusedSounds();
+    size_t GetLoadedSoundCount() const;
 
     void SetPlaybackPaused(bool paused);
     bool IsPlaybackPaused() const { return playbackPaused_; }
@@ -89,7 +98,7 @@ private:
 
     struct Stream {
         static constexpr size_t kBuffers = 3;
-        std::shared_ptr<VorbisDecoder> decoder;
+        std::shared_ptr<AudioDecoder> decoder;
         std::array<std::vector<short>, kBuffers> buffers;
         size_t next = 0;
         bool finished = false;
@@ -113,11 +122,12 @@ private:
         SourceVoicePtr sourceVoice;
         bool loop = false;
         bool isPaused = false;
+        bool pausedWithBus = false;
         bool isStopped = true;
     };
 
     bool LoadWaveFile(const std::string& filePath, Sound& sound);
-    bool LoadOggFile(const std::string& filePath, Sound& sound);
+    bool LoadCompressedFile(const std::string& filePath, Sound& sound);
     bool OpenStream(Sound& sound);
     bool CreateVoice(Sound& sound);
     IXAudio2Voice* BusVoice(AudioBus bus) const;
@@ -137,6 +147,7 @@ private:
     int outputChannels_ = 2;
     std::vector<std::unique_ptr<Sound>> sounds_;
     std::unordered_map<std::string, int> soundCache_;
+    std::vector<bool> retiredHandles_;
     std::string lastError_;
     bool playbackPaused_ = false;
     std::shared_ptr<void> lifetimeToken_ = std::make_shared<int>(0);

@@ -35,6 +35,10 @@ try {
         & git lfs install --local; if($LASTEXITCODE){throw 'Git LFS initialization failed.'}
         & git lfs pull; if($LASTEXITCODE){throw 'Git LFS download failed.'}
     }
+    # Lets Git combine scene edits by object. The setting is per clone, so everyone runs this.
+    & git config merge.cg2document.name 'CG2 document merge'
+    & git config merge.cg2document.driver 'powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Team/MergeDocument.ps1 %O %A %B'
+    if($LASTEXITCODE){throw 'Registering the merge driver failed.'}
     $source=Join-Path $projectRoot 'externals/assimp'
     if (!(Test-Path -LiteralPath (Join-Path $source 'CMakeLists.txt'))) {throw 'Assimp source is missing.'}
     $buildDirectory=Join-Path $projectRoot $settings.assimpBuild
@@ -44,6 +48,6 @@ try {
         & cmake --build $buildDirectory --config $config --parallel 4
         if($LASTEXITCODE){throw ('Assimp '+$config+' build failed.')}
     }
-    Write-Output 'Setup complete. Run Tools/Team/Build.ps1.'
+    Write-Output 'Setup complete. Open CG2.slnx in Visual Studio 2026, choose Development and press F5.'
 } finally {Pop-Location}
 

@@ -69,6 +69,26 @@ int main(){
   editor.teamActionKey_=SceneNavigationState::PathKey(scriptChange->path);editor.teamActionRevision_=scriptChange->revision;editor.teamReloadRequested_=true;editor.teamAutomatic_=false;frame();Check(currentScript->GetGraph().FindNode(node)->floatValue==3,"Shared script not reloaded");Check(editor.scriptAssets_.Active()->GetGraph().FindNode(node)->floatValue==3,"Dirty standalone script document not reloaded");Check(scene.FindGameObject(playerId)->GetTransform().GetWorldPosition().x==12,"Script reload discarded inspector changes");Check(currentScript->GetGraph().FindNode(node)->authoringId==nodeIdentity,"Node identity lost");
   editor.SavePersonalWorkspace(scene);Editor reopened;reopened.Initialize(&assets,&prefabs,nullptr,&input,-1,{},{});Check(reopened.InitializeComposition(scene,error,project.GetPath(),scenePath),error);Check(reopened.selectedGameObjectId_==playerId,"Selection not restored on restart");
   std::cout<<"PASS: automatic reload rechecks edits, malformed external data is isolated, shared graph reload preserves inspector changes and identities\n";
+  // Unsaved edits survive a crash: a new editor offers them, restores them and copies them again.
+  {
+    Scene edited;Check(serializer.Load(edited,scenePath,error),error);edited.FindGameObject(playerId)->GetTransform().GetLocalTransform().translate.x=33;std::string editedText;Check(serializer.SerializeToString(edited,editedText,error),error);
+    Check(EditorAutosave::Write(rootText,{sceneGuid,scenePath,editedText,EditorAutosave::Hash(Read(scenePath))},error),error);
+    Check(EditorAutosave::Write(rootText,{"not-in-this-project","Resources/Gone.json","{}",0},error),error);
+    Scene crashed("A");crashed.SetAssetManager(&assets);crashed.SetPrefabManager(&prefabs);Check(serializer.Load(crashed,scenePath,error),error);
+    Editor recovered;recovered.Initialize(&assets,&prefabs,nullptr,&input,-1,{},{});Check(recovered.InitializeComposition(crashed,error,project.GetPath(),scenePath),error);
+    Check(recovered.autosaveRecovery_.size()==1&&recovered.autosaveRecovery_.front().guid==sceneGuid,"Recovery did not offer exactly the copy of a known scene");
+    Check(EditorAutosave::List(rootText).size()==1,"Copy of an unknown scene was kept");
+    Check(crashed.FindGameObject(playerId)->GetTransform().GetWorldPosition().x!=33,"A copy applied before being chosen");
+    const auto step=[&]{ImGui::NewFrame();recovered.ProcessCompositionFrame(crashed);ImGui::Render();};
+    recovered.nextAutosave_=1e30;step();Check(EditorAutosave::List(rootText).front().text==editedText,"An open question overwrote the copy");
+    recovered.autosaveRestoreRequested_=true;step();
+    Check(crashed.FindGameObject(playerId)->GetTransform().GetWorldPosition().x==33,"Recovered edit is not in the scene");
+    Check(recovered.documents_.IsDirty(sceneGuid),"Recovered edit is not marked unsaved");Check(recovered.autosaveRecovery_.empty(),"Recovery question stayed open");
+    step();const auto again=EditorAutosave::List(rootText);Check(again.size()==1&&again.front().guid==sceneGuid&&recovered.autosavedRevisions_.contains(sceneGuid),"Recovered edit was not copied again");
+    Check(recovered.SaveCompositionScene(crashed,false,true),recovered.lastMessage_);recovered.nextAutosave_=0;step();Check(EditorAutosave::List(rootText).empty(),"A saved scene kept its copy");
+    Write(scenePath,diskScene);
+    std::cout<<"PASS: autosave offers known scenes only, restores on request, copies again and clears after saving\n";
+  }
   // Direct disk validation must detect duplicate sidecars, unresolved references and invalid graph links.
   Write(base+"/Duplicate.vscript",Read(scriptPath));Write(base+"/Duplicate.vscript.meta",Read(scriptPath+".meta"));
   auto report=W::ValidateProject(rootText);Check(!report.Ok()&&std::any_of(report.issues.begin(),report.issues.end(),[](const auto& i){return i.message.find("Duplicate GUID")!=std::string::npos;}),"Duplicate GUID hidden by import registry");

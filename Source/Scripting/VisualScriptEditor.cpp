@@ -1,4 +1,5 @@
 #include "BehaviorModel.h"
+#include "NodeExamples.h"
 #include "EditorCommands.h"
 #include "EditorTheme.h"
 #include "CoauthorNodeUI.h"
@@ -237,16 +238,23 @@ std::string GetKeyName(int key) {
 
 } // namespace
 
-void VisualScriptEditor::Draw(GameObject* selectedGameObject){DrawInternal(selectedGameObject,nullptr,{},0);}
-void VisualScriptEditor::DrawDocument(VisualScriptComponent& component,const std::string& name,uint64_t identity){DrawInternal(nullptr,&component,name,identity);}
+void VisualScriptEditor::Draw(GameObject* selectedGameObject){
+    DrawInternal(selectedGameObject,nullptr,{},0);
+    // Edits made this frame went through references handed out earlier: mark them, so a cached
+    // JSON read in between cannot stay behind.
+    if(drewThisFrame_&&selectedGameObject)for(const auto& c:selectedGameObject->GetComponents())if(const auto* s=dynamic_cast<const VisualScriptComponent*>(c.get()))s->MarkGraphChanged();
+}
+void VisualScriptEditor::DrawDocument(VisualScriptComponent& component,const std::string& name,uint64_t identity){DrawInternal(nullptr,&component,name,identity);if(drewThisFrame_)component.MarkGraphChanged();}
 void VisualScriptEditor::DrawInternal(GameObject* selectedGameObject,VisualScriptComponent* file,const std::string& name,uint64_t identity) {
 #ifdef USE_IMGUI
+    drewThisFrame_ = false;
     hoveredValueNodeId_ = 0;
     connectionHint_.clear();
     if (!ImGui::Begin("ビジュアルスクリプト###Visual Script")) {
         ImGui::End();
         return;
     }
+    drewThisFrame_ = true;
     const uint64_t ownerId=selectedGameObject?selectedGameObject->GetId():identity;
     VisualScriptComponent* component = file?file:selectedGameObject != nullptr
         ? selectedGameObject->GetComponent<VisualScriptComponent>()
@@ -323,6 +331,7 @@ void VisualScriptEditor::DrawInternal(GameObject* selectedGameObject,VisualScrip
     }
     ApplyGraphNavigation();
     if(!behaviorFocusGraph_.empty()){NavigateGraph(behaviorFocusGraph_);behaviorFocusGraph_.clear();ApplyGraphNavigation();}
+    if(runtimeFocusNode_!=0){const auto* body=component->GetGraph().FindGraph(runtimeFocusGraph_);if(body&&body->FindNode(runtimeFocusNode_))NavigateGraph(runtimeFocusGraph_,runtimeFocusNode_);runtimeFocusNode_=0;ApplyGraphNavigation();}
     if(!guideFocusNode_.empty()){auto* body=component->GetGraph().FindGraph(guideFocusGraph_);if(body)for(const auto& node:body->GetNodes())if(node.authoringId==guideFocusNode_)RequestNodeFocus(*body,node.id);guideFocusNode_.clear();}
     DrawExplanations(*component);
     DrawCustomizationBar(*component);
@@ -874,6 +883,20 @@ void VisualScriptEditor::DrawInternal(GameObject* selectedGameObject,VisualScrip
         duplicateSelectionRequested_ = false;
         DuplicateSelectedNodes(graph);
     }
+    if (exampleNodeRequested_ != 0) {
+        const int anchor = std::exchange(exampleNodeRequested_, 0);
+        const VisualScriptGraph before = graph;
+        std::vector<int> added;
+        std::string message;
+        if (NodeExamples::Insert(graph, anchor, added, message)) {
+            PushUndo(before);
+            selectedNodeIds_ = added;
+            selectedNodeId_ = added.empty() ? 0 : added.back();
+            status_ = message.empty() ? "使用例を置きました。Ctrl+Zで取り消せます。" : message + " Ctrl+Zで取り消せます。";
+        } else {
+            status_ = message;
+        }
+    }
     if (arrangeSelectionRequested_) {
         arrangeSelectionRequested_ = false;
         ArrangeNodes(graph);
@@ -1006,6 +1029,11 @@ void VisualScriptEditor::DrawNode(
             ImGui::BeginTooltip();
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 360);
             ImGui::TextUnformatted(entry->description);
+            if (const auto* example = NodeExamples::Find(node.type)) {
+                ImGui::Spacing();
+                ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.55f, 1.0f), "%s", example->summary.c_str());
+                ImGui::TextDisabled("右クリックの「使用例をこのグラフに追加」で、この例をそのまま置けます。");
+            }
             if (editMode_ == EditMode::Detailed)
                 ImGui::TextDisabled("%s / #%d", VisualScriptGraph::GetNodeTypeName(node.type),
                                     node.id);
@@ -1029,6 +1057,7 @@ void VisualScriptEditor::DrawNode(
                 publishName_.fill(0);std::copy_n(parameter.displayName.data(),(std::min)(parameter.displayName.size(),publishName_.size()-1),publishName_.data());publishDescription_.fill(0);publishMetadata_={};
             }ImGui::EndMenu();
         }
+        if (NodeExamples::Find(node.type) != nullptr && ImGui::MenuItem("使用例をこのグラフに追加")) { exampleNodeRequested_ = node.id; }
         if (ImGui::MenuItem("コピー", "Ctrl+C")) { CopySelectedNodes(ActiveGraph(component.GetGraph())); }
         if (ImGui::MenuItem("複製", "Ctrl+D")) { duplicateSelectionRequested_ = true; }
         if (ImGui::MenuItem("グループ化", "Ctrl+G", false, !selectedNodeIds_.empty())) { groupSelectionRequested_ = true; }
@@ -1508,6 +1537,81 @@ void VisualScriptEditor::DrawNode(
             }
             break;
         }
+        case VisualScriptNodeType::SetTimeScale:
+        case VisualScriptNodeType::SetVibrationStrength: {
+            setPropertyCursor(0);
+            ImGui::SetNextItemWidth(propertyWidth);
+            const VisualScriptGraph before = graph;
+            if (node.type == VisualScriptNodeType::SetTimeScale) {
+                ImGui::DragFloat("速さ###TimeScale", &node.floatValue, 0.01f, 0.0f, 100.0f, "%.2f");
+            } else {
+                ImGui::SliderFloat("強さ###VibrationStrength", &node.floatValue, 0.0f, 1.0f, "%.2f");
+            }
+            recordActivation(before);
+            break;
+        }
+        case VisualScriptNodeType::HitStop: {
+            setPropertyCursor(0);
+            ImGui::SetNextItemWidth(propertyWidth);
+            const VisualScriptGraph before = graph;
+            float values[2] = {node.floatValue, node.floatValueB};
+            if (ImGui::DragFloat2("速さ / 実時間の秒###HitStop", values, 0.01f, 0.0f, 60.0f, "%.2f")) {
+                node.floatValue = values[0];
+                node.floatValueB = values[1];
+            }
+            recordActivation(before);
+            break;
+        }
+        case VisualScriptNodeType::PauseGame: {
+            setPropertyCursor(0);
+            const VisualScriptGraph before = graph;
+            ImGui::Checkbox("効果音とボイスも止める###PauseSound", &node.boolValue);
+            recordActivation(before);
+            break;
+        }
+        case VisualScriptNodeType::VibratePad:
+        case VisualScriptNodeType::StopVibration: {
+            setPropertyCursor(0);
+            playerField();
+            if (node.type == VisualScriptNodeType::VibratePad) {
+                setPropertyCursor(28);
+                ImGui::SetNextItemWidth(propertyWidth);
+                const VisualScriptGraph before = graph;
+                float values[3] = {node.floatValue, node.floatValueB, node.vectorValue.x};
+                if (ImGui::DragFloat3("低音 / 高音 / 秒###Vibration", values, 0.01f, 0.0f, 60.0f, "%.2f")) {
+                    node.floatValue = (std::min)(values[0], 1.0f);
+                    node.floatValueB = (std::min)(values[1], 1.0f);
+                    node.vectorValue.x = values[2];
+                }
+                recordActivation(before);
+            }
+            break;
+        }
+        case VisualScriptNodeType::BeginRebind:
+        case VisualScriptNodeType::ShowBinding: {
+            std::array<char, 128> text{};
+            std::copy_n(node.stringValue.data(), (std::min)(node.stringValue.size(), text.size() - 1), text.data());
+            setPropertyCursor(0);
+            ImGui::SetNextItemWidth(propertyWidth);
+            const VisualScriptGraph beforeName = graph;
+            if (ImGui::InputText("アクション###RebindAction", text.data(), text.size())) node.stringValue = text.data();
+            recordActivation(beforeName);
+            setPropertyCursor(28);
+            ImGui::SetNextItemWidth(propertyWidth);
+            const VisualScriptGraph beforeDevice = graph;
+            int device = node.inputCode == 1 ? 1 : 0;
+            const char* devices[] = {"キーボードとマウス", "パッド"};
+            if (ImGui::Combo("###RebindDevice", &device, devices, 2)) {
+                PushUndo(beforeDevice);
+                node.inputCode = static_cast<uint32_t>(device);
+            }
+            setPropertyCursor(56);
+            ImGui::SetNextItemWidth(propertyWidth);
+            const VisualScriptGraph beforeSlot = graph;
+            ImGui::SliderInt("何番目###RebindSlot", &node.key, 0, 7);
+            recordActivation(beforeSlot);
+            break;
+        }
         case VisualScriptNodeType::SetUIInteractable: {
             setPropertyCursor(0);
             const VisualScriptGraph before = graph;
@@ -1570,7 +1674,11 @@ void VisualScriptEditor::DrawNode(
         case VisualScriptNodeType::LoadGame:
         case VisualScriptNodeType::SaveExists:
         case VisualScriptNodeType::DeleteSave:
-        case VisualScriptNodeType::SetLanguage: {
+        case VisualScriptNodeType::SetLanguage:
+        case VisualScriptNodeType::EventCollisionEnter:
+        case VisualScriptNodeType::EventCollisionStay:
+        case VisualScriptNodeType::EventCollisionExit:
+        case VisualScriptNodeType::ResetBindings: {
             std::array<char, 1024> text{};
             std::copy_n(node.stringValue.data(),
                         (std::min)(node.stringValue.size(), text.size() - 1), text.data());
@@ -1802,7 +1910,7 @@ void VisualScriptEditor::DrawNode(
                     std::transform(
                         extension.begin(), extension.end(), extension.begin(),
                         [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-                    if (extension != ".wav" && extension != ".ogg") {
+                    if (extension != ".wav" && extension != ".ogg" && extension != ".mp3") {
                         continue;
                     }
                     const auto utf8 = it->path().generic_u8string();
@@ -3693,13 +3801,15 @@ void VisualScriptEditor::DrawAuthoringPanel(VisualScriptComponent& component) {
             ImGui::EndDisabled();
         }
     }
-    const std::string header=std::string("スクリプト編集・ファイル同期")+(component.IsGraphDirty()?" *未保存":"")+"###VisualScriptAuthoring";
+    // Shown every frame, but working out "unsaved" means writing the whole graph: twice a second is enough.
+    if(ImGui::GetTime()>=authoringDirtyNext_){authoringDirtyNext_=ImGui::GetTime()+0.5;authoringDirty_=component.IsGraphDirty();}
+    const std::string header=std::string("スクリプト編集・ファイル同期")+(authoringDirty_?" *未保存":"")+"###VisualScriptAuthoring";
     if(!ImGui::CollapsingHeader(header.c_str()))return;
     ImGui::TextWrapped("仕様JSONと現在のグラフJSONをAIへ渡し、返ってきた編集JSONを検証してから一括適用します。");
     ImGui::Checkbox("未保存の変更がなければ外部更新を自動反映###AutoReloadVisualScript",&authoringAutoReload_);
     ImGui::SameLine();if(ImGui::SmallButton("外部更新を確認###CheckVisualScriptFile"))authoringNextPoll_=0;
     if(playing)ImGui::TextDisabled("再生中の自動反映は停止します。手動の適用・読込は実行時変数とタイマーを初期化します。");
-    if(component.IsGraphDirty()) {
+    if(authoringDirty_) {
         ImGui::BeginDisabled(executionLocked_||authoringFileState_.status==FileStatus::Missing||authoringFileState_.status==FileStatus::ReadError||component.GetScriptPath().empty());
         if(ImGui::Button("未保存変更を破棄して読み直す###DiscardLocalVisualScript"))adoptExternal(true);
         ImGui::EndDisabled();

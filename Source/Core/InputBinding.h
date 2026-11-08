@@ -20,5 +20,6 @@ struct InputActionBinding {
     InputActionSource source = InputActionSource::Key;
     int code = 0;
     float scale = 1.0f;
+    bool operator==(const InputActionBinding&) const = default;
 };
 using InputBindingOverride = std::optional<std::vector<InputActionBinding>>;

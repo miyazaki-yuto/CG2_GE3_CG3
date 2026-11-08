@@ -416,6 +416,17 @@ void Scene::UpdateRuntimeFrame(float deltaTime) {
     if (!runtimeUpdateEnabled_) {
         return;
     }
+    bool frozen = false;
+    if (gameSession_ != nullptr && !gameSession_->Transition().Initializing()) {
+        deltaTime = gameSession_->AdvanceTime(deltaTime);
+        frozen = gameSession_->IsGamePaused();
+    }
+    // The pause menu needs the mouse, and it comes back when the rig steps again.
+    if (frozen && !wasFrozen_) {
+        for (const auto& object : gameObjects_)
+            if (auto* rig = object->GetComponent<PlayerCameraRig>()) rig->ReleasePointer();
+    }
+    wasFrozen_ = frozen;
 
     // All scripts, collisions and queued callbacks in this update share one frame.
     // GameSession preserves the counter across scene transitions.
@@ -461,9 +472,12 @@ void Scene::UpdateRuntimeFrame(float deltaTime) {
     beforePhysicsPhase_=true;
     phase(VisualScriptNodeType::EventBeforePhysics);
     beforePhysicsPhase_=false;
+    // Paused, nothing moves: collisions would only repeat Stay events, and physics divides by time.
+    if (!frozen) {
     for(size_t index=0;index<updateCount;++index)gameObjects_[index]->UpdateCharacterPhysics(deltaTime);
     ProcessCollisions();
     for(size_t index=0;index<updateCount;++index)if(auto* motor=gameObjects_[index]->GetComponent<CharacterMotorComponent>();motor&&motor->IsEnabled())motor->PostPhysics();
+    }
     phase(VisualScriptNodeType::EventAfterPhysics);
     for(size_t index=0;index<updateCount;++index)
         if(auto* script=gameObjects_[index]->GetComponent<VisualScriptComponent>())script->UpdateBehaviors(deltaTime);
@@ -474,10 +488,10 @@ void Scene::UpdateRuntimeFrame(float deltaTime) {
     for (size_t index = 0; index < updateCount; ++index)
         if (auto* script = gameObjects_[index]->GetComponent<VisualScriptComponent>())
             script->FlushStateChanges();
-    for(size_t index=0;index<updateCount;++index)if(auto* rig=gameObjects_[index]->GetComponent<PlayerCameraRig>();rig&&rig->IsEnabled()){if(gameObjects_[index]->IsActiveInHierarchy())rig->LateStep(deltaTime);else rig->OnDisable();}
+    if (!frozen) for(size_t index=0;index<updateCount;++index)if(auto* rig=gameObjects_[index]->GetComponent<PlayerCameraRig>();rig&&rig->IsEnabled()){if(gameObjects_[index]->IsActiveInHierarchy())rig->LateStep(deltaTime);else rig->OnDisable();}
     phase(VisualScriptNodeType::EventCameraUpdate);
     // Resolve follow cameras after gameplay and contact correction, independent of hierarchy order.
-    for (size_t index = 0; index < updateCount; ++index) gameObjects_[index]->UpdateCameraComponents(deltaTime);
+    if (!frozen) for (size_t index = 0; index < updateCount; ++index) gameObjects_[index]->UpdateCameraComponents(deltaTime);
     RemoveDestroyedGameObjects();
 }
 
@@ -489,6 +503,7 @@ void Scene::DispatchCollision(
     if (owner == nullptr || owner->IsPendingDestroy()) {
         return;
     }
+    dispatchingCollider_ = &source;
     const size_t componentCount = owner->GetComponents().size();
     for (size_t index = 0; index < componentCount; ++index) {
         Component* component = owner->GetComponents()[index].get();
@@ -507,6 +522,7 @@ void Scene::DispatchCollision(
             break;
         }
     }
+    dispatchingCollider_ = nullptr;
 }
 
 void Scene::ProcessCollisions() {
@@ -550,15 +566,18 @@ void Scene::ProcessCollisions() {
             !gameObject->IsActiveInHierarchy()) {
             continue;
         }
-        ColliderComponent* collider =
-            gameObject->GetComponent<ColliderComponent>();
-        if (collider != nullptr && collider->IsEnabled()) {
-            collider->SetColliding(false);
-            auto bounds = collider->GetWorldAabb();
-            const float skin = margin(*collider);
-            bounds.minimum = bounds.minimum - Vector3{skin, skin, skin};
-            bounds.maximum = bounds.maximum + Vector3{skin, skin, skin};
-            proxies.push_back({collider, bounds});
+        for (const auto& component : gameObject->GetComponents()) {
+            auto* collider = dynamic_cast<ColliderComponent*>(component.get());
+            if (collider != nullptr) {
+                collider->SetColliding(false);
+            }
+            if (collider != nullptr && collider->IsEnabled()) {
+                auto bounds = collider->GetWorldAabb();
+                const float skin = margin(*collider);
+                bounds.minimum = bounds.minimum - Vector3{skin, skin, skin};
+                bounds.maximum = bounds.maximum + Vector3{skin, skin, skin};
+                proxies.push_back({collider, bounds});
+            }
         }
     }
 
@@ -574,7 +593,10 @@ void Scene::ProcessCollisions() {
     lastBroadPhaseCandidateCount_ = 0;
     lastNarrowPhaseTestCount_ = 0;
 
-    std::set<std::pair<GameObject::Id, GameObject::Id>> currentPairs;
+    const auto pairOf = [](const ColliderComponent& a, const ColliderComponent& b) {
+        return std::minmax(a.GetRuntimeId(), b.GetRuntimeId());
+    };
+    std::set<std::pair<uint64_t, uint64_t>> currentPairs;
     std::vector<CollisionRecord> collisions;
     std::vector<const BroadPhaseProxy*> active;
     for (BroadPhaseProxy& proxy : proxies) {
@@ -589,6 +611,10 @@ void Scene::ProcessCollisions() {
             if (!OverlapsOnYZ(candidate->bounds, proxy.bounds)) {
                 continue;
             }
+            // A body and its own attack range overlap all the time and that means nothing.
+            if (candidate->collider->GetOwner() == proxy.collider->GetOwner()) {
+                continue;
+            }
             ++lastBroadPhaseCandidateCount_;
             ColliderComponent& left = *candidate->collider;
             ColliderComponent& right = *proxy.collider;
@@ -598,15 +624,7 @@ void Scene::ProcessCollisions() {
                 continue;
             }
 
-            GameObject::Id leftId = left.GetOwner()->GetId();
-            GameObject::Id rightId = right.GetOwner()->GetId();
-            if (leftId > rightId) {
-                std::swap(leftId, rightId);
-            }
-            const std::pair<GameObject::Id, GameObject::Id> pair = {
-                leftId, rightId
-            };
-            currentPairs.insert(pair);
+            currentPairs.insert(pairOf(left, right));
             left.SetColliding(true);
             right.SetColliding(true);
             collisions.push_back({ &left, &right });
@@ -635,14 +653,7 @@ void Scene::ProcessCollisions() {
     for (const CollisionRecord& collision : collisions) {
         ColliderComponent& left = *collision.left;
         ColliderComponent& right = *collision.right;
-        GameObject::Id leftId = left.GetOwner()->GetId();
-        GameObject::Id rightId = right.GetOwner()->GetId();
-        if (leftId > rightId) {
-            std::swap(leftId, rightId);
-        }
-        const std::pair<GameObject::Id, GameObject::Id> pair = {
-            leftId, rightId
-        };
+        const auto pair = pairOf(left, right);
         if (!left.GetOwner()->IsPendingDestroy() &&
             !right.GetOwner()->IsPendingDestroy()) {
             const CollisionEvent event = collisionPairs_.contains(pair)
@@ -653,18 +664,24 @@ void Scene::ProcessCollisions() {
         }
     }
 
+    // Collected fresh each frame, because a pair may name a collider that has since been removed.
+    std::map<uint64_t, ColliderComponent*> liveColliders;
+    if (!collisionPairs_.empty()) {
+        for (const auto& object : gameObjects_)
+            for (const auto& component : object->GetComponents())
+                if (auto* collider = dynamic_cast<ColliderComponent*>(component.get()))
+                    liveColliders[collider->GetRuntimeId()] = collider;
+    }
+    const auto findCollider = [&liveColliders](uint64_t id) -> ColliderComponent* {
+        const auto found = liveColliders.find(id);
+        return found == liveColliders.end() ? nullptr : found->second;
+    };
     for (const auto& previousPair : collisionPairs_) {
         if (currentPairs.contains(previousPair)) {
             continue;
         }
-        GameObject* leftObject = FindGameObject(previousPair.first);
-        GameObject* rightObject = FindGameObject(previousPair.second);
-        ColliderComponent* left = leftObject != nullptr
-            ? leftObject->GetComponent<ColliderComponent>()
-            : nullptr;
-        ColliderComponent* right = rightObject != nullptr
-            ? rightObject->GetComponent<ColliderComponent>()
-            : nullptr;
+        ColliderComponent* left = findCollider(previousPair.first);
+        ColliderComponent* right = findCollider(previousPair.second);
         if (left != nullptr && right != nullptr) {
             DispatchCollision(*left, *right, CollisionEvent::Exit);
             DispatchCollision(*right, *left, CollisionEvent::Exit);

@@ -29,6 +29,7 @@ struct JsonValue {
     std::string string;
     std::vector<JsonValue> array;
     std::map<std::string, JsonValue> object;
+    bool operator==(const JsonValue&) const = default;
 
     const JsonValue* Find(const std::string& key) const {
         if (type != Type::Object) {

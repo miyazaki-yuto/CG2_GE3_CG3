@@ -269,7 +269,7 @@ void SceneFile(Bundle &bundle, const std::string &folder,
   for (const auto &object : scene.GetGameObjects())
     if (auto *script = object->GetComponent<VisualScriptComponent>()) {
       VisualScriptGraph check;
-      Require(check.LoadFromJson(script->GetGraph().ToJson(), error),
+      Require(check.LoadFromJson(script->GraphJson(), error),
               object->GetName() + ": " + error);
     }
   Require(serializer.SerializeToString(scene, text, error), error);
@@ -297,7 +297,7 @@ bool StarterPackageService::Builtin(AssetManager &assets, int kind,
     script->SetAssetManager(&assets);
     // Reuse the exact graph's public IDs in the guide and the exported shared
     // script.
-    bundle.files.back().second = script->GetGraph().ToJson();
+    bundle.files.back().second = script->GraphJson();
     Coauthor::Guide guide;
     std::map<std::string, std::string> roles;
     Require(SettingBindingService::Describe(enemy, guide, roles, error), error);

@@ -116,7 +116,7 @@ bool Field(const BehaviorParameter &p, J &value, AssetManager *assets, GameObjec
             }
         if (p.role == "audio") {
             if (ImGui::Button((caption.empty() ? "音声を選ぶ" : caption).c_str())) {
-                auto path = File(false, L"Audio\0*.wav;*.ogg\0\0");
+                auto path = File(false, L"Audio\0*.wav;*.ogg;*.mp3\0\0");
                 if (!path.empty() && (!assets || assets->IsAssetPathAllowed(path))) {
                     std::error_code ec;
                     const auto relative = std::filesystem::relative(

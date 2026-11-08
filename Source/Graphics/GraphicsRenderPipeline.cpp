@@ -1,4 +1,5 @@
 #include "ShaderManager.h"
+#include "Diagnostics.h"
 #include "Graphics.h"
 #include "Sprite.h"
 #include "DirectXCommon.h"
@@ -186,7 +187,7 @@ bool Graphics::ExecuteRenderView(Scene* scene, uint32_t width, uint32_t height, 
     graphRecording_ = false;
     isEditorViewportDrawing_ = false;
     if (!success)
-        OutputDebugStringA(("Render graph: " + error + "\n").c_str());
+        Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Engine, "Render graph: " + error);
     return success;
 }
 

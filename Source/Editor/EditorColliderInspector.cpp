@@ -127,6 +127,15 @@ void Editor::DrawColliderInspector(ColliderComponent& collider) {
         }
     }
 
+    {
+        std::array<char, 64> name{};
+        const auto& current = collider.GetColliderName();
+        std::copy_n(current.data(), (std::min)(current.size(), name.size() - 1), name.data());
+        if (ImGui::InputText("判定名###ColliderName", name.data(), name.size())) {
+            collider.SetColliderName(name.data());
+        }
+        ImGui::SetItemTooltip("同じオブジェクトに複数のコライダーを付けた時に区別する名前です。衝突イベントで絞り込めます。");
+    }
     bool trigger = collider.IsTrigger();
     if (ImGui::Checkbox("トリガー###ColliderTrigger", &trigger)) {
         collider.SetTrigger(trigger);

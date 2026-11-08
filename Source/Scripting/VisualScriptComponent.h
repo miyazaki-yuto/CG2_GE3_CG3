@@ -50,6 +50,8 @@ public:
     }
     void ReceiveButtonClick(const std::string& name);
     void ReceiveUIHover(bool entered);
+    bool RunsWhilePaused() const { return runsWhilePaused_; }
+    void SetRunsWhilePaused(bool runs) { runsWhilePaused_ = runs; }
     void ReceiveAnimationFinished(const std::string& clip, uint64_t requestId = 0,
                                   bool transition = false);
     bool ReceiveTypedEvent(const std::string&,const Coauthor::Values&,GameObject*,std::string&,int chainDepth=1);
@@ -86,9 +88,14 @@ public:
     AssetManager* GetAssetManager() const { return ScriptAssets(); }
     void RelocateScript(const std::string& guid,const std::string& path);
     void SetScriptPath(std::string scriptPath);
+    // The graph tracks its own changes (VisualScriptGraph::Revision), so handing it out costs nothing.
     VisualScriptDocument& GetDocument() { return graph_; }
     const VisualScriptDocument& GetDocument() const { return graph_; }
     VisualScriptGraph& GetGraph() { return graph_; }
+    // graph.ToJson(), kept until the graph may have changed. A big graph (the controls templates)
+    // takes tens of milliseconds to write, and the editor asks several times a second.
+    const std::string& GraphJson() const;
+    void MarkGraphChanged() const { TouchGraph(); }
     const VisualScriptGraph& GetGraph() const { return graph_; }
     const std::string& GetLastError() const { return lastError_; }
     int GetLastExecutionCount() const {
@@ -160,6 +167,7 @@ public:
             for(auto& definition:graph.GetBehaviors())self(self,definition.graph);
             for(auto& function:graph.GetFunctions())self(self,function.graph);
         };
+        TouchGraph();
         remapBehavior(remapBehavior,graph_);
         if(!customizationJson_.empty()){VisualScriptJson::JsonValue source;std::string error;
             if(VisualScriptJson::JsonParser(customizationJson_).Parse(source,error))if(auto it=source.object.find("graph");it!=source.object.end()){
@@ -186,6 +194,10 @@ public:
     const std::string& CustomizationJson() const { return customizationJson_; }
     void SetCustomizationJson(std::string value) { customizationJson_=std::move(value); }
     AuthoringState CaptureAuthoringState() const;
+    // The file side of the state without the graph, which can be large: for checks that only
+    // compare text (external changes), so they do not copy the whole graph every time.
+    struct FileState { std::string path, guid, savedJson, baselineText; bool baselineKnown = false, baselineExists = false; };
+    FileState CaptureFileState() const { GetScriptPath(); return {scriptPath_, GetScriptGuid(), savedGraphJson_, baselineFileText_, baselineFileKnown_, baselineFileExists_}; }
     bool RestoreAuthoringState(const AuthoringState& state);
     enum class GraphFileStatus { Untracked, InSync, ExternalChange, Conflict, Missing, ReadError };
     struct GraphFileCheck {
@@ -212,6 +224,9 @@ private:
     AssetManager* scriptAssets_=nullptr;
     AssetManager* ScriptAssets() const;
     VisualScriptDocument graph_;
+    void TouchGraph() const { ++graphRevision_; graph_.Touch(); }
+    mutable uint64_t graphRevision_ = 1, graphJsonRevision_ = 0, graphJsonStamp_ = 0;
+    mutable std::string graphJson_;
     VisualScriptRuntime runtime_;
     ObjectReferences objectReferences_;
     VisualScriptParameterState parameterState_;
@@ -221,6 +236,9 @@ private:
     std::string baselineFileText_;
     std::map<std::string, VisualScriptRuntime::DebugValue> pendingSavedVariables_;
     bool startedRuntime_ = false;
+    bool runsWhilePaused_ = false;
+    float EffectiveDelta(float deltaTime) const;
+    void ExecuteCollision(VisualScriptNodeType type, ColliderComponent& other);
     bool baselineFileKnown_ = false;
     bool baselineFileExists_ = false;
     bool CanEditGraph();

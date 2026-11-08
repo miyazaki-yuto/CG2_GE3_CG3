@@ -63,6 +63,10 @@
 #*.RTF   diff=astextplain
 
 # Shared authoring documents stay readable in reviews. Never union-merge graphs.
+# Scenes, prefabs and the project combine by object. Tools/Team/Setup.ps1 registers the driver;
+# without it Git uses its normal text merge, so nothing breaks.
+Resources/**/*.json merge=cg2document
+*.prefab merge=cg2document
 *.vscript text eol=lf
 *.prefab text eol=lf
 *.json text eol=lf

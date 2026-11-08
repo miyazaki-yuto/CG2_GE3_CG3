@@ -60,6 +60,10 @@
     <OutDir>$(ProjectDir)Build\bin\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(ProjectDir)Build\obj\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
+  <!-- C++ hot reload in Visual Studio needs /ZI and incremental linking. Release stays as it is. -->
+  <PropertyGroup Condition="'$(Configuration)'=='Debug' Or '$(Configuration)'=='Development'">
+    <LinkIncremental>true</LinkIncremental>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <WarningLevel>Level4</WarningLevel>
@@ -67,7 +71,7 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;USE_IMGUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
       <AdditionalOptions>/utf-8</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -99,7 +103,7 @@
       <AdditionalOptions>/utf-8</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
-      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
       <TreatWarningAsError>true</TreatWarningAsError>
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Source\App;$(ProjectDir)Source\Core;$(ProjectDir)Source\Components;$(ProjectDir)Source\Graphics;$(ProjectDir)Source\Scene;$(ProjectDir)Source\Editor;$(ProjectDir)Source\Scripting;$(ProjectDir)Source\Math;$(ProjectDir)externals\assimp\include;$(ProjectDir)externals\assimp\build-v145\include;$(ProjectDir)externals\DirectXTex\DirectXTex;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
@@ -168,6 +172,14 @@
     <ClCompile Include="Source\Editor\EditorRigidbodyInspector.cpp" />
     <ClCompile Include="Source\Core\DisplaySettings.cpp" />
     <ClCompile Include="Source\Core\GamePackage.cpp" />
+    <ClCompile Include="Source\Core\Mp3Decoder.cpp" />
+    <ClCompile Include="Source\Core\Diagnostics.cpp" />
+    <ClCompile Include="Source\Core\FrameProfiler.cpp" />
+    <ClInclude Include="Source\Core\FrameProfiler.h" />
+    <ClCompile Include="Source\Core\DiagnosticMessages.cpp" />
+    <ClInclude Include="Source\Core\Diagnostics.h" />
+    <ClInclude Include="Source\Core\Mp3Decoder.h" />
+    <ClInclude Include="Source\Core\AudioDecoder.h" />
     <ClCompile Include="Source\Core\VorbisDecoder.cpp" />
     <ClInclude Include="Source\Core\VorbisDecoder.h" />
     <ClCompile Include="Source\Core\Localization.cpp" />
@@ -527,6 +539,43 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Editor\TeamWorkspace.cpp" />
+    <ClCompile Include="Source\Editor\TeamLocks.cpp" />
+    <ClCompile Include="Source\Editor\ProblemsPanel.cpp" />
+    <ClCompile Include="Source\Editor\SceneChecks.cpp" />
+    <ClInclude Include="Source\Editor\SceneChecks.h" />
+    <ClCompile Include="Source\Editor\EditorChecks.cpp" />
+    <ClCompile Include="Source\Editor\EditorPlayValues.cpp" />
+    <ClCompile Include="Source\Editor\PlayValueKeeper.cpp" />
+    <ClCompile Include="Source\Editor\SceneTemplates.cpp" />
+    <ClCompile Include="Source\Editor\GuideTour.cpp" />
+    <ClInclude Include="Source\Editor\GuideTour.h" />
+    <ClCompile Include="Source\Editor\EditorGuide.cpp" />
+    <ClCompile Include="Source\Editor\EditorExperience.cpp" />
+    <ClCompile Include="Source\Editor\AssetTrash.cpp" />
+    <ClCompile Include="Source\Editor\ImportRules.cpp" />
+    <ClCompile Include="Source\Editor\TeamGit.cpp" />
+    <ClCompile Include="Source\Editor\MapWalker.cpp" />
+    <ClInclude Include="Source\Editor\MapWalker.h" />
+    <ClCompile Include="Source\Editor\MapPalette.cpp" />
+    <ClInclude Include="Source\Editor\MapPalette.h" />
+    <ClCompile Include="Source\Editor\MapPlacement.cpp" />
+    <ClInclude Include="Source\Editor\MapPlacement.h" />
+    <ClCompile Include="Source\Editor\MapScene.cpp" />
+    <ClInclude Include="Source\Editor\MapScene.h" />
+    <ClCompile Include="Source\Editor\EditorMapEdit.cpp" />
+    <ClInclude Include="Source\Editor\TeamGit.h" />
+    <ClCompile Include="Source\Editor\EditorTeamShare.cpp" />
+    <ClInclude Include="Source\Editor\ImportRules.h" />
+    <ClInclude Include="Source\Editor\AssetTrash.h" />
+    <ClInclude Include="Source\Editor\EditorExperience.h" />
+    <ClCompile Include="Source\Scripting\NodeExamples.cpp" />
+    <ClInclude Include="Source\Scripting\NodeExamples.h" />
+    <ClInclude Include="Source\Editor\SceneTemplates.h" />
+    <ClInclude Include="Source\Editor\PlayValueKeeper.h" />
+    <ClInclude Include="Source\Editor\ProblemsPanel.h" />
+    <ClInclude Include="Source\Editor\TeamLocks.h" />
+    <ClCompile Include="Source\Editor\EditorAutosave.cpp" />
+    <ClInclude Include="Source\Editor\EditorAutosave.h" />
     <ClCompile Include="Source\Editor\EditorTeam.cpp" />
     <ClInclude Include="Source\Editor\TeamWorkspace.h" />
   </ItemGroup>

@@ -345,6 +345,7 @@ bool SdfFontManager::Upload(TextureManager& textures, ID3D12GraphicsCommandList*
                 "__UIFontSdf_" + std::to_string(reinterpret_cast<uintptr_t>(this)) + "_" +
                     std::to_string(i),
                 page.rgba.data(), AtlasSize, AtlasSize, commands, false);
+            textures.Pin(page.texture);
         } else if (!textures.UpdateRgbaTexture(page.texture, page.rgba.data(), AtlasSize, AtlasSize,
                                                commands)) {
             error_ = "文字画像を更新できません。";

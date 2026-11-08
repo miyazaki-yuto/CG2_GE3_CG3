@@ -82,12 +82,13 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                         uvMax);
                     const ImVec2 imageMin = ImGui::GetItemRectMin();
                     const bool imageHovered = ImGui::IsItemHovered();
-                    if (!isSceneView && activeView && !scene.GetGameSession()->IsPaused()) {
+                    // The mouse is held inside the game view while playing, and inside the scene view while map editing.
+                    if ((!isSceneView && activeView && !scene.GetGameSession()->IsPaused()) || (isSceneView && mapEdit_.active)) {
                         const auto origin = ImGui::GetMainViewport()->Pos;
                         pointerArea = {static_cast<LONG>(imageMin.x-origin.x),static_cast<LONG>(imageMin.y-origin.y),static_cast<LONG>(imageMin.x-origin.x+viewportWidth_),static_cast<LONG>(imageMin.y-origin.y+viewportHeight_)};
                         pointerAreaAvailable = true;
                     }
-                    if(isSceneView)DrawAssetViewportDrop(scene,imageMin.x,imageMin.y,static_cast<float>(viewportWidth_),static_cast<float>(viewportHeight_));
+                    if(isSceneView && !mapEdit_.active)DrawAssetViewportDrop(scene,imageMin.x,imageMin.y,static_cast<float>(viewportWidth_),static_cast<float>(viewportHeight_));
                     viewportVisible_ = true;
                     const ImVec2 pointer = ImGui::GetMousePos();
                     const auto mapping = UILayout::Map(scene, static_cast<float>(viewportWidth_),
@@ -97,6 +98,10 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                     uiCanvasLogicalSize_ = mapping.logical;
 
                     bool gizmoControlHovered = false;
+                    if (isSceneView && mapEdit_.active) {
+                        // Map editing owns the view: walking, aiming, placing, and its own overlay.
+                        UpdateMapEdit(scene, imageMin.x, imageMin.y, static_cast<float>(viewportWidth_), static_cast<float>(viewportHeight_));
+                    } else
                     if (isSceneView) {
                         if (showSceneGizmos_ || transformGizmoActive_) {
                             DrawSceneGizmos(
@@ -180,6 +185,14 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                             ImGui::IsItemHovered() ||
                             ImGui::IsItemActive();
                         ImGui::EndDisabled();
+                        ImGui::SameLine();
+                        // Walk through the scene and build it like Minecraft / ARK (Esc returns).
+                        if (ImGui::Button("マップ編集 (M)###StartMapEdit") ||
+                            (imageHovered && !ImGui::GetIO().WantTextInput && inputManager_ != nullptr && inputManager_->IsKeyTriggered('M'))) {
+                            BeginMapEdit(scene);
+                        }
+                        gizmoControlHovered = gizmoControlHovered || ImGui::IsItemHovered() || ImGui::IsItemActive();
+                        ImGui::SetItemTooltip("歩いたり飛んだりしながら、パレットの素材を置いていきます。Escで戻ります。");
                         ImGui::PopStyleColor();
                         ImGui::PopStyleVar();
 
@@ -198,6 +211,9 @@ void Editor::DrawViewportWindows(Scene& scene, bool isPlaying) {
                                 static_cast<float>(viewportWidth_),
                                 static_cast<float>(viewportHeight_));
                         }
+                    }
+                    if (!isSceneView) {
+                        problemsPanel_.DrawPlayStrip(true, imageMin.x, imageMin.y, static_cast<float>(viewportWidth_));
                     }
                     viewportHovered_ =
                         imageHovered && !gizmoControlHovered && !transformGizmoHovered_ &&

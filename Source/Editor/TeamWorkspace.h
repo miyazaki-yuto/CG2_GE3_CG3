@@ -35,6 +35,14 @@ class TeamWorkspace {
     static std::string SharedDocument(const std::string& json);
     static std::string PortablePath(const std::string& path);
     static std::vector<Difference> Compare(const std::string& before, const std::string& after);
+    // Three-way merge of two JSON documents that share an ancestor: scenes, prefabs, the project.
+    // Objects and components are matched by identity, so unrelated edits combine. Nothing is
+    // rewritten to make the result fit; what cannot be combined is reported, and text is then empty.
+    struct MergeResult {
+        std::string text;
+        std::vector<std::string> conflicts;
+    };
+    static MergeResult MergeDocuments(const std::string& base, const std::string& ours, const std::string& theirs);
     static Report ValidateProject(const std::string& root);
     // Creates .meta files for assets that lack one. Created files are "info" issues.
     static Report RegisterMissingMeta(const std::string& root);

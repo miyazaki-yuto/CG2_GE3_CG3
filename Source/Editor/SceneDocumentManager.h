@@ -52,6 +52,8 @@ public:
     bool Capture(const Scene& scene, std::string& error);
     bool Activate(Scene& scene, const std::string& guid, std::string& error,
                   bool discardLocal = false);
+    // Puts recovered text back as unsaved edits. The active scene is rebuilt from it.
+    bool RestoreAutosave(Scene& scene, const std::string& guid, const std::string& text, std::string& error);
     bool IsDirty(const std::string& guid) const;
     bool HasExternalChange(const std::string& guid) const;
     bool ReloadInactive(const std::string& guid, std::string& error);

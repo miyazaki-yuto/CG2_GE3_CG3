@@ -1,4 +1,5 @@
 #include "AssetManager.h"
+#include "Diagnostics.h"
 #include "TextureManager.h"
 #include "ModelImport.h"
 #include "MaterialAssetService.h"
@@ -677,6 +678,27 @@ std::shared_ptr<Model> AssetManager::LoadModel(
     return shared;
 }
 
+size_t AssetManager::ReleaseUnusedAssets() {
+    if (graphics_ == nullptr || graphics_->GetTextureManager() == nullptr) {
+        return 0;
+    }
+    auto* textures = graphics_->GetTextureManager();
+    std::erase_if(modelCache_, [](const auto& entry) { return entry.second.use_count() == 1; });
+    std::vector<int> kept;
+    for (const auto& [key, model] : modelCache_) {
+        model->CollectTextureHandles(kept);
+    }
+    for (const int handle : kept) {
+        textures->MarkUsed(handle);
+    }
+    const size_t released = graphics_->ReleaseUnusedTextures();
+    // A released number may come back for another image, so these answers are no longer true.
+    uint32_t width = 0, height = 0;
+    std::erase_if(textureCache_, [&](const auto& entry) { return !textures->GetTextureSize(entry.second, width, height); });
+    std::erase_if(textureGuidByHandle_, [&](const auto& entry) { return !textures->GetTextureSize(entry.first, width, height); });
+    return released;
+}
+
 int AssetManager::LoadTexture(
     const AssetGuid& guid,
     std::string* errorMessage) {
@@ -697,6 +719,9 @@ int AssetManager::LoadTextureInternal(
     const std::string cacheKey = guid + (useSrgb ? "|srgb" : "|linear");
     const auto cached = textureCache_.find(cacheKey);
     if (cached != textureCache_.end()) {
+        if (graphics_ != nullptr && graphics_->GetTextureManager() != nullptr) {
+            graphics_->GetTextureManager()->MarkUsed(cached->second);
+        }
         return cached->second;
     }
 
@@ -786,7 +811,7 @@ void AssetManager::SetError(
     if (errorMessage != nullptr) {
         *errorMessage = message;
     }
-    OutputDebugStringA((message + "\n").c_str());
+    Diagnostics::Report(Diagnostics::Severity::Error, Diagnostics::Source::Asset, message);
 }
 
 AssetGuid AssetManager::ImportVisualScript(const std::string& path, std::string* error) {
@@ -826,7 +851,8 @@ bool AssetManager::CreateMissingMeta(const std::string& filePath, std::string& e
 }
 
 bool AssetManager::DetectType(const std::string& path, AssetType& type) {
-    if (std::filesystem::path(path).extension() == L".poststack") {
+    // Paths are UTF-8: reading them in the PC's code page breaks Japanese folder names.
+    if (MakePathFromUtf8(path).extension() == L".poststack") {
         type = AssetType::PostStack;
         return true;
     }

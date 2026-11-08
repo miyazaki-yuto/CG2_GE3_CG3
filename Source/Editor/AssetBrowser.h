@@ -1,5 +1,9 @@
 #pragma once
 #include "AssetCatalog.h"
+#include "AssetTrash.h"
+#include "ImportRules.h"
+#include "TeamLocks.h"
+#include <functional>
 #include "AssetPreviewCache.h"
 #include "AssetFileOperations.h"
 #include "GameplayTemplates.h"
@@ -22,6 +26,9 @@ class AssetBrowser {
         ModelImportService::Preview modelImport;
     };
     void Initialize(AssetManager* assets);
+    // Set by the editor: who is editing a file, and asking to start or stop (git lfs lock).
+    std::function<const TeamLocks::Lock*(const std::string& path)> findLock;
+    std::function<void(const std::string& path, bool acquire)> requestLock;
     void Draw(bool locked);
     bool PopAction(Action& action);
     void Tick();
@@ -54,6 +61,17 @@ class AssetBrowser {
     void Entry(const AssetCatalog::Entry& entry, bool locked);
     void FileDialog(bool locked);
     void TemplateDialog(bool locked);
+    // ゴミ箱: delete into .local/Trash after showing what still uses the asset.
+    void BeginTrash(const std::string& path);
+    void TrashDialogs(bool locked);
+    std::string ProjectRoot() const;
+    std::string trashPath_, trashError_;
+    std::vector<AssetTrash::Usage> trashUsages_;
+    std::vector<AssetTrash::Item> trashItems_;
+    bool trashOpen_ = false, trashListOpen_ = false, trashConfirmEmpty_ = false;
+    // Import: put files in the folder for their kind, and warn about heavy ones.
+    bool autoOrganize_ = true;
+    std::vector<ImportRules::Warning> importWarnings_;
     ModelImportEditor modelImportEditor_;
     bool templateDialog_ = false;
     bool templateWindowOpen_ = false;

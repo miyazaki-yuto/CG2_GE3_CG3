@@ -45,6 +45,8 @@ void Editor::DrawVisualScriptInspector(VisualScriptComponent& script) {
     const auto& currentPath = script.GetScriptPath();
     std::copy_n(currentPath.data(), (std::min)(currentPath.size(), path.size() - 1), path.data());
     ImGui::BeginDisabled(!editable);
+    if(bool paused=script.RunsWhilePaused();ImGui::Checkbox("一時停止中も動かす###VisualScriptRunsWhilePaused",&paused))script.SetRunsWhilePaused(paused);
+    ImGui::SetItemTooltip("ポーズメニューなど、時間を止めている間も動かすスクリプトで使います。Delayやタイマーも実時間で進みます。");
     if(currentPath.empty())ImGui::TextWrapped("このグラフはシーン／Prefab内に保存されます。外部.vscriptへ保存する場合はパスを指定してください。");
     ImGui::TextUnformatted("ファイル");
     ImGui::SetNextItemWidth(-1);

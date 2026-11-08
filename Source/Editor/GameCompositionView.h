@@ -29,6 +29,12 @@ private:
     SceneTransition transitionPreview_;
     bool openTransition_ = false, previewTransition_ = false;
     bool projectExternalChange_ = false;
+    // "ひな形から作成": a whole scene to start from.
+    void DrawTemplateDialog(Editor& editor, bool locked);
+    bool openTemplate_ = false, waitingTemplate_ = false, templateStartup_ = true;
+    int templateKind_ = 0;
+    std::array<char, 128> templateName_{};
+    std::string templateError_;
     double nextPoll_ = 0;
     std::map<std::string, bool> external_;
 };

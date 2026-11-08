@@ -37,9 +37,9 @@ bool VisualScriptAssetDocuments::Open(AssetManager& assets, Scene& scene, const 
             for (const auto& c : object->GetComponents())
                 if (const auto* script = dynamic_cast<const VisualScriptComponent*>(c.get());
                     script && script->GetScriptGuid() == guid && script->IsGraphDirty() &&
-                    script->GetGraph().ToJson() != doc.component->GetGraph().ToJson()) {
+                    script->GraphJson() != doc.component->GraphJson()) {
                     if (doc.component->IsGraphDirty() &&
-                        doc.component->GetGraph().ToJson() != doc.published) {
+                        doc.component->GraphJson() != doc.published) {
                         error = "ファイルとGameObjectに異なる未保存の編集があります。先に内容を統一"
                                 "してください。";
                         return false;
@@ -64,7 +64,7 @@ bool VisualScriptAssetDocuments::Open(AssetManager& assets, Scene& scene, const 
         for (const auto& c : object->GetComponents())
             if (const auto* script = dynamic_cast<const VisualScriptComponent*>(c.get());
                 script && script->GetScriptGuid() == guid && script->IsGraphDirty()) {
-                if (dirty && component->GetGraph().ToJson() != script->GetGraph().ToJson()) {
+                if (dirty && component->GraphJson() != script->GraphJson()) {
                     error = "同じグラフに異なる未保存内容があります。先に内容を統一してください。";
                     return false;
                 }
@@ -79,7 +79,7 @@ bool VisualScriptAssetDocuments::Open(AssetManager& assets, Scene& scene, const 
     Document document;
     document.guid = guid;
     document.path = record->filePath;
-    document.published = document.sharedPublished = component->GetGraph().ToJson();
+    document.published = document.sharedPublished = component->GraphJson();
     document.sharedBaseline = component->CaptureAuthoringState().baselineFileText;
     document.component = std::move(component);
     documents_[guid] = std::move(document);
@@ -97,15 +97,15 @@ bool VisualScriptAssetDocuments::Synchronize(Scene& scene, std::string& error) {
                 for (const auto& c : object->GetComponents())
                     if (const auto* script = dynamic_cast<const VisualScriptComponent*>(c.get());
                         script && script->GetScriptGuid() == guid &&
-                        script->GetGraph().ToJson() != doc.published && script->IsGraphDirty()) {
-                        if (edited && edited->GetGraph().ToJson() != script->GetGraph().ToJson()) {
+                        script->GraphJson() != doc.published && script->IsGraphDirty()) {
+                        if (edited && edited->GraphJson() != script->GraphJson()) {
                             error = "同じグラフに異なる未保存内容があります。";
                             return false;
                         }
                         edited = script;
                     }
             if (edited) {
-                if (doc.component->GetGraph().ToJson() != doc.published) {
+                if (doc.component->GraphJson() != doc.published) {
                     error = "閉じたスクリプトに異なる未保存内容があります: " + doc.path;
                     return false;
                 }
@@ -118,13 +118,13 @@ bool VisualScriptAssetDocuments::Synchronize(Scene& scene, std::string& error) {
                 doc.published = state.graph.ToJson();
             }
         }
-        const auto json = doc.component->GetGraph().ToJson();
+        const auto json = doc.component->GraphJson();
         const auto source = doc.component->CaptureAuthoringState();
         for (const auto& object : scene.GetGameObjects())
             for (const auto& c : object->GetComponents())
                 if (auto* script = dynamic_cast<VisualScriptComponent*>(c.get());
                     script && script->GetScriptGuid() == guid) {
-                    const auto current = script->GetGraph().ToJson();
+                    const auto current = script->GraphJson();
                     if (current != json && current != doc.published && script->IsGraphDirty()) {
                         error = "共有グラフの未保存内容が競合しています: " + doc.path;
                         return false;
@@ -256,7 +256,7 @@ bool VisualScriptAssetDocuments::ReloadExternal(const std::string& path, std::st
             return false;
         }
         doc.view = VisualScriptEditor{};
-        doc.published = doc.sharedPublished = doc.component->GetGraph().ToJson();
+        doc.published = doc.sharedPublished = doc.component->GraphJson();
         doc.sharedBaseline = doc.component->CaptureAuthoringState().baselineFileText;
     }
     error.clear();

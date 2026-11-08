@@ -5,8 +5,11 @@
 #include "Graphics.h"
 #include "Scene.h"
 #include "SceneNavigator.h"
+#include "TeamLocks.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <ctime>
 #include <filesystem>
 
 #ifdef USE_IMGUI
@@ -40,6 +43,33 @@ std::string SceneDialog(bool save) {
         OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | (save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST);
     return (save ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog)) ? Utf8(file.data())
                                                                           : std::string{};
+}
+std::string OwnerName(const TeamLocks::Lock& lock) {
+    return lock.owner.empty() ? std::string("だれか") : lock.owner;
+}
+std::string LockTag(const TeamLocks::Lock& lock, int64_t now) {
+    std::string tag = lock.mine ? "自分が編集中" : OwnerName(lock) + " が編集中";
+    // A lock left behind is easy to miss, so its age shows once it has been held for a day.
+    const int days = TeamLocks::AgeDays(lock, now);
+    if (days >= 1) {
+        tag += "（" + std::to_string(days) + "日前から）";
+    }
+    return tag;
+}
+// "（11月5日 10:20から）" in this PC's time zone, or nothing when the server gave no time.
+std::string LockSince(const TeamLocks::Lock& lock) {
+    int64_t seconds = 0;
+    if (!TeamLocks::ParseTime(lock.lockedAt, seconds)) {
+        return {};
+    }
+    const std::time_t time = static_cast<std::time_t>(seconds);
+    std::tm local{};
+    if (localtime_s(&local, &time) != 0) {
+        return {};
+    }
+    char text[64];
+    std::snprintf(text, sizeof(text), "（%d月%d日 %d:%02dから）", local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min);
+    return text;
 }
 void Star(ImDrawList& draw, ImVec2 center, float radius, ImU32 color) {
     ImVec2 points[10];
@@ -89,6 +119,9 @@ void GameCompositionView::Draw(Editor& editor, Scene& scene, bool playing) {
             Put(name_, "新しいシーン");
             Put(path_, "Resources/Scenes/NewScene.json");
             openDialog_ = true;
+        }
+        if (ImGui::MenuItem("ひな形から作成...（おすすめ）###TemplateCompositionScene")) {
+            openTemplate_ = true;
         }
         if (ImGui::MenuItem("既存シーンを追加...###ImportCompositionScene")) {
             const auto path = SceneDialog(false);
@@ -163,7 +196,12 @@ void GameCompositionView::Draw(Editor& editor, Scene& scene, bool playing) {
         ImGui::TextColored({1.0f, 0.48f, 0.40f, 1.0f}, "シーンを切り替えられませんでした。");
         ImGui::TextWrapped("%s", editor.compositionError_.c_str());
     }
+    if (const auto* held = editor.FindTeamLock(documents.ActiveGuid()); held != nullptr && !held->mine) {
+        ImGui::TextColored({1.0f, 0.68f, 0.30f, 1.0f}, "このシーンは %s さんが編集中です。", OwnerName(*held).c_str());
+        ImGui::TextWrapped("同時に変更すると競合することがあります。変更する前に声をかけてください。");
+    }
     ImGui::Separator();
+    const auto now = static_cast<int64_t>(std::time(nullptr));
     const auto order = project.GetState().sceneOrder;
     ImGui::BeginChild("CompositionCards",
                       {0, (std::max)(100.0f, ImGui::GetContentRegionAvail().y - 52)}, false);
@@ -214,6 +252,20 @@ void GameCompositionView::Draw(Editor& editor, Scene& scene, bool playing) {
             draw->AddText({imageFirst.x + 9, imageFirst.y + imageHeight * .4f},
                           IM_COL32(107, 124, 145, 255), "SCENE PREVIEW");
         }
+        const auto* teamLock = editor.FindTeamLock(guid);
+        if (teamLock != nullptr) {
+            // A tag on the preview: who has this scene. Faded when the list could not be refreshed.
+            const auto tag = LockTag(*teamLock, now);
+            const int alpha = editor.teamLocksFailed_ ? 130 : 235;
+            const ImU32 fill = teamLock->mine ? IM_COL32(52, 112, 190, alpha) : IM_COL32(205, 120, 38, alpha);
+            const ImVec2 text = ImGui::CalcTextSize(tag.c_str());
+            const float tagWidth = (std::min)(text.x + 14, imageLast.x - imageFirst.x - 12);
+            const ImVec2 tagFirst{imageFirst.x + 6, imageLast.y - text.y - 12}, tagLast{tagFirst.x + tagWidth, imageLast.y - 6};
+            draw->AddRectFilled(tagFirst, tagLast, fill, 4);
+            const ImVec4 tagClip{tagFirst.x, tagFirst.y, tagLast.x - 5, tagLast.y};
+            draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), {tagFirst.x + 7, tagFirst.y + 3},
+                          IM_COL32(255, 255, 255, editor.teamLocksFailed_ ? 170 : 255), tag.c_str(), nullptr, 0, &tagClip);
+        }
         if (external_[guid]) {
             draw->AddCircleFilled({last.x - 12, last.y - 13}, 4, IM_COL32(237, 103, 103, 255));
         }
@@ -222,6 +274,18 @@ void GameCompositionView::Draw(Editor& editor, Scene& scene, bool playing) {
             ImGui::TextUnformatted(name.c_str());
             if (const auto* document = documents.Find(guid)) {
                 ImGui::TextWrapped("%s", document->path.c_str());
+            }
+            if (teamLock != nullptr) {
+                const auto since = LockSince(*teamLock);
+                if (teamLock->mine) {
+                    ImGui::Text("自分が編集中です%s。ほかの人のゲーム構成にも表示されます。", since.c_str());
+                } else {
+                    ImGui::Text("%s さんが編集中です%s。", OwnerName(*teamLock).c_str(), since.c_str());
+                    ImGui::TextUnformatted("同時に変更すると競合することがあります。");
+                }
+                if (editor.teamLocksFailed_) {
+                    ImGui::TextDisabled("最新の状態を確認できていません。前回確認した内容です。");
+                }
             }
             if (dirty) {
                 ImGui::TextUnformatted("未保存の編集があります。");
@@ -322,6 +386,18 @@ void GameCompositionView::Draw(Editor& editor, Scene& scene, bool playing) {
                 }
             }
             ImGui::Separator();
+            const bool lockBusy = editor.TeamLocksBusy();
+            if (teamLock != nullptr && !teamLock->mine) {
+                ImGui::TextDisabled("%s さんが編集中", OwnerName(*teamLock).c_str());
+            } else if (teamLock != nullptr) {
+                if (ImGui::MenuItem("編集を終える###UnlockCompositionScene", nullptr, false, !lockBusy)) {
+                    editor.RequestTeamLock(guid, false);
+                }
+            } else if (ImGui::MenuItem("編集中にする（チームに知らせる）###LockCompositionScene", nullptr, false,
+                                       editor.teamReady_ && !lockBusy && !editor.TeamLockPath(guid).empty())) {
+                editor.RequestTeamLock(guid, true);
+            }
+            ImGui::Separator();
             if (ImGui::MenuItem("構成から外す###RemoveCompositionScene")) {
                 std::string error;
                 message_ = project.Remove(guid, error)
@@ -354,11 +430,24 @@ void GameCompositionView::Draw(Editor& editor, Scene& scene, bool playing) {
         ImGui::Dummy({0, 7});
     }
     if (order.empty()) {
-        ImGui::TextWrapped("+からシーンを作成・追加してください。");
+        ImGui::TextWrapped("+からシーンを作成・追加してください。「ひな形から作成」なら、すぐに動くシーンができます。");
     }
     ImGui::EndChild();
     ImGui::TextDisabled("星: 起動 / 黄丸: 未保存");
     ImGui::TextDisabled("青枠: 編集 / 緑枠: 実行");
+    ImGui::TextDisabled("青札: 自分が編集中 / 橙札: ほかの人");
+    if (editor.teamReady_) {
+        if (editor.TeamLocksBusy() && !editor.teamLocksKnown_) {
+            ImGui::TextDisabled("編集中の人を確認しています...");
+        } else if (editor.teamLocksFailed_) {
+            ImGui::TextDisabled("編集中の人を確認できません。");
+            if (ImGui::IsItemHovered() && !editor.teamLockMessage_.empty()) {
+                ImGui::SetTooltip("%s", editor.teamLockMessage_.c_str());
+            }
+        } else if (!editor.teamLockMessage_.empty()) {
+            ImGui::TextWrapped("%s", editor.teamLockMessage_.c_str());
+        }
+    }
     if (!message_.empty()) {
         ImGui::TextWrapped("%s", message_.c_str());
     }
@@ -451,6 +540,7 @@ void GameCompositionView::Draw(Editor& editor, Scene& scene, bool playing) {
             ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
+    DrawTemplateDialog(editor, locked);
     if (openDialog_) {
         openDialog_ = false;
         ImGui::OpenPopup("シーンの作成・編集###CompositionSceneDialog");
@@ -530,5 +620,67 @@ void GameCompositionView::Draw(Editor& editor, Scene& scene, bool playing) {
     (void)editor;
     (void)scene;
     (void)playing;
+#endif
+}
+
+void GameCompositionView::DrawTemplateDialog(Editor& editor, bool locked) {
+#ifdef USE_IMGUI
+    if (waitingTemplate_ && !editor.pendingSceneTemplate_) {
+        waitingTemplate_ = false;
+        message_ = editor.lastMessage_;
+    }
+    if (openTemplate_) {
+        openTemplate_ = false;
+        templateError_.clear();
+        if (templateName_[0] == 0) Put(templateName_, "MyStage");
+        ImGui::OpenPopup("ひな形からシーンを作成###SceneTemplateDialog");
+    }
+    ImGui::SetNextWindowSize({640, 0}, ImGuiCond_Appearing);
+    if (!ImGui::BeginPopupModal("ひな形からシーンを作成###SceneTemplateDialog", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        return;
+    }
+    ImGui::TextWrapped("作ったあとすぐに再生して動かせるシーンです。中身はふつうのオブジェクトとノードなので、あとから自由に変えられます。");
+    ImGui::Separator();
+    const auto& list = SceneTemplates::List();
+    for (size_t i = 0; i < list.size(); ++i) {
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::RadioButton(list[i].name, templateKind_ == static_cast<int>(i))) templateKind_ = static_cast<int>(i);
+        ImGui::Indent();
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 560);
+        ImGui::TextDisabled("%s", list[i].description);
+        ImGui::PopTextWrapPos();
+        ImGui::Unindent();
+        ImGui::PopID();
+    }
+    ImGui::Separator();
+    ImGui::SetNextItemWidth(280);
+    ImGui::InputText("名前###SceneTemplateName", templateName_.data(), templateName_.size());
+    const std::string folder = "Resources/Scenes/" + std::string(templateName_.data());
+    ImGui::TextDisabled("保存先: %s（既存のファイルは上書きしません）", folder.c_str());
+    const auto kind = list[static_cast<size_t>(templateKind_)].kind;
+    if (kind == SceneTemplates::Kind::TitleAndSettings) {
+        ImGui::Checkbox("タイトルを起動シーンにする###SceneTemplateStartup", &templateStartup_);
+    }
+    ImGui::BeginDisabled(locked || editor.pendingSceneTemplate_.has_value() || editor.assetManager_ == nullptr);
+    if (ImGui::Button("作成###CreateSceneTemplate")) {
+        Editor::PendingSceneTemplate pending;
+        pending.makeStartup = templateStartup_;
+        if (SceneTemplates::Build(*editor.assetManager_, kind, folder, templateName_.data(), pending.result, templateError_)) {
+            editor.pendingSceneTemplate_ = std::move(pending);
+            waitingTemplate_ = true;
+            message_ = "シーンを作っています...";
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("キャンセル###CancelSceneTemplate")) ImGui::CloseCurrentPopup();
+    if (!templateError_.empty()) ImGui::TextColored({1.0f, 0.48f, 0.40f, 1.0f}, "%s", templateError_.c_str());
+    ImGui::Separator();
+    ImGui::TextDisabled("タイトル→ステージ→結果のゲーム一式は、「共同制作・ガイド」パネルの「ゲームスターター」から作れます。");
+    ImGui::EndPopup();
+#else
+    (void)editor;
+    (void)locked;
 #endif
 }

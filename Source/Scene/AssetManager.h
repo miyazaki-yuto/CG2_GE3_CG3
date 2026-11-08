@@ -99,6 +99,10 @@ public:
         const AssetGuid& guid,
         std::string* errorMessage = nullptr);
 
+    // Between scenes, once the new scene exists and the old one is gone: drops models nothing uses
+    // and frees every texture the new scene did not ask for. Returns the textures freed.
+    size_t ReleaseUnusedAssets();
+
     const AssetInfo* FindAsset(const AssetGuid& guid) const;
     AssetGuid FindGuidByPath(const std::string& filePath) const;
     AssetGuid FindTextureGuidByHandle(int textureHandle) const;

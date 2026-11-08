@@ -108,6 +108,32 @@ public:
     std::string lastError;
     // Filled by script nodes; the main loop applies it to the window between frames.
     DisplayRequest displayRequest;
+    // How fast the game runs. 0 is paused, 0.5 is slow motion. This is the game's own pause; the
+    // debugger's is separate. UI and scene transitions always run in real time.
+    float timeScale = 1;
+    float unscaledDelta = 0; // Real seconds of this frame, whatever the time scale.
+    bool IsGamePaused() const { return timeScale <= 0; }
+    void SetTimeScale(float scale) {
+        timeScale = scale;
+        timeScaleRestoreSeconds_ = 0;
+    }
+    // For hit stop: runs at this speed for this many real seconds, then returns to the current speed.
+    void HoldTimeScale(float scale, float realSeconds) {
+        if (timeScaleRestoreSeconds_ <= 0) { timeScaleRestoreTo_ = timeScale; }
+        timeScale = scale;
+        timeScaleRestoreSeconds_ = realSeconds;
+    }
+    // Once per frame. Returns the game time of a frame of the given real length.
+    float AdvanceTime(float realDelta) {
+        unscaledDelta = realDelta > 0 ? realDelta : 0;
+        if (timeScaleRestoreSeconds_ > 0) {
+            timeScaleRestoreSeconds_ -= unscaledDelta;
+            if (timeScaleRestoreSeconds_ <= 0) { timeScale = timeScaleRestoreTo_; }
+        }
+        return unscaledDelta * timeScale;
+    }
+    // A new scene always starts running, so a pause cannot follow it and look like a hang.
+    void ResetTime() { SetTimeScale(1); }
     // 0 to 1 while the next scene loads behind a transition, otherwise negative.
     float loadingProgress = -1.0f;
 private:
@@ -118,6 +144,7 @@ private:
     std::string pendingScene_;
     SceneTransition transition_;
     std::shared_ptr<SceneNavigationState> navigation_;
+    float timeScaleRestoreSeconds_ = 0, timeScaleRestoreTo_ = 1;
     uint64_t runtimeFrame_ = 0;
     bool debuggerEnabled_ = false;
     bool paused_ = false;

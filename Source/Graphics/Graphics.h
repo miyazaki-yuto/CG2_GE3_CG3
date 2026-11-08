@@ -109,6 +109,8 @@ public:
 
     // 読み込んだテクスチャを指定するための番号を返す。
     int LoadTexture(const std::string& filePath, bool useSrgb = true);
+    // See TextureManager. Assets are released through AssetManager::ReleaseUnusedAssets.
+    size_t ReleaseUnusedTextures();
 
     // OBJ／glTF／GLBを読み込み、そのGPUリソースを所有するModelを返す。
     // 読み込みに失敗した場合はnullptrを返す。

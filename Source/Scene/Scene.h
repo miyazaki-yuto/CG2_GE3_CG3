@@ -116,6 +116,8 @@ public:
     // Menu operation without a mouse. dx and dy are -1, 0 or 1 with y pointing down the screen.
     // Focus starts on the first direction press, so a jump button cannot click a HUD button.
     void NavigateUI(int dx, int dy, bool submit, const Vector3& canvasSize = {});
+    // Which of an object's colliders a collision callback is about. Null outside those callbacks.
+    const ColliderComponent* GetDispatchingCollider() const { return dispatchingCollider_; }
     GameObject::Id GetFocusedUI() const { return focusedUI_; }
     GameObject::Id GetHoveredUI() const { return hoveredUI_; }
     // Once per frame during play, after the input calls above: animates buttons and gauges and
@@ -273,7 +275,9 @@ private:
     bool runtimeUpdateEnabled_ = false;
     bool beforePhysicsPhase_=false;
     bool runtimeCallbacksSuspended_ = false;
-    std::set<std::pair<GameObject::Id, GameObject::Id>> collisionPairs_;
+    std::set<std::pair<uint64_t, uint64_t>> collisionPairs_;
+    ColliderComponent* dispatchingCollider_ = nullptr;
+    bool wasFrozen_ = false;
     size_t lastColliderCount_ = 0;
     void RenderSorted(const std::vector<RendererComponent*>& renderers);
     bool instancingEnabled_ = true;
