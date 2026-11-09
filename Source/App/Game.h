@@ -5,6 +5,7 @@
 #include "CommandLineTools.h"
 #include "Editor.h"
 #include "SampleScene.h"
+#include "SceneManager.h"
 
 #include <memory>
 #include <string>
@@ -52,7 +53,8 @@ private:
     // 1フレーム分の処理。終了すべき場合はfalseを返す。
     bool RunFrame();
     void ProcessPlayModeRequests();
-    void UpdateSampleObjects(Scene& activeScene, float simulationDelta);
+    // Play開始時の最初の状態（通常はタイトル）を予約する。
+    void StartFirstScene();
     void UpdateCameras(Scene& activeScene, bool isPlaying);
     void UpdateUI(Scene& activeScene, float deltaTime);
     void UpdateFollowers(Scene& activeScene, bool isPlaying);
@@ -66,6 +68,8 @@ private:
     std::unique_ptr<Scene> mainScene_;
     std::unique_ptr<PlayModeManager> playModeManager_;
     std::unique_ptr<Editor> editor_;
+    // Play中の状態（タイトル・ゲーム本編など）をStatePatternで切り替える。最初に破棄される。
+    SceneManager sceneManager_;
 
     // Engine・Graphicsが所有するクラスを借りる。生成・破棄はそれぞれが担当する。
     Graphics* graphics_ = nullptr;

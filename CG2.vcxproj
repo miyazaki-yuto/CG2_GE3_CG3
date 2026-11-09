@@ -260,6 +260,9 @@
     <ClCompile Include="Source\App\Application.cpp" />
     <ClCompile Include="Source\App\CommandLineTools.cpp" />
     <ClCompile Include="Source\App\Game.cpp" />
+    <ClCompile Include="Source\App\SceneManager.cpp" />
+    <ClCompile Include="Source\App\TitleScene.cpp" />
+    <ClCompile Include="Source\App\GameScene.cpp" />
     <ClCompile Include="Source\Graphics\Sprite.cpp" />
     <ClCompile Include="Source\Components\SpriteRendererComponent.cpp" />
     <ClCompile Include="Source\Graphics\TextureManager.cpp" />
@@ -335,6 +338,10 @@
     <ClInclude Include="Source\App\Application.h" />
     <ClInclude Include="Source\App\CommandLineTools.h" />
     <ClInclude Include="Source\App\Game.h" />
+    <ClInclude Include="Source\App\IScene.h" />
+    <ClInclude Include="Source\App\SceneManager.h" />
+    <ClInclude Include="Source\App\TitleScene.h" />
+    <ClInclude Include="Source\App\GameScene.h" />
     <ClInclude Include="Source\Graphics\Sprite.h" />
     <ClInclude Include="Source\Components\SpriteRendererComponent.h" />
     <ClInclude Include="Source\Graphics\TextureManager.h" />

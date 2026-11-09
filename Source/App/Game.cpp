@@ -1,5 +1,7 @@
 #include "Game.h"
 
+#include "GameScene.h"
+#include "TitleScene.h"
 #include "FrameProfiler.h"
 #include "Diagnostics.h"
 #include "Engine.h"
@@ -47,8 +49,6 @@ constexpr float kModelBounceIntensity = 0.75f;
 constexpr float kModelBounceRadius = 6.0f;
 constexpr float kModelBounceDecay = 2.0f;
 const Vector3 kModelBounceOffset = { 0.0f, 0.0f, 0.0f };
-
-constexpr float kTriangleRotateSpeed = 0.6f; // 1秒あたりの回転量（ラジアン）
 
 // Any player's pad or the keyboard can operate a menu.
 void ProcessUINavigation(Scene& scene, const InputManager& input, const Vector3& canvas) {
@@ -409,17 +409,20 @@ bool Game::RunFrame() {
     const bool isPlaying = playModeManager_->IsPlaying();
 
     const float simulationDelta = activeScene.GetGameSession()->HasDebugCommand() ? 1.0f / 60.0f : deltaTime;
-    // ゲーム固有処理もPlay中だけ実行する。
-    // Edit中はHierarchyやInspectorでSceneを編集しても、座標やゲーム状態が進まない。
-    if (isPlaying && activeScene.ShouldBeginRuntimeFrame()) {
-        UpdateSampleObjects(activeScene, simulationDelta);
-    }
 
     UpdateCameras(activeScene, isPlaying);
-    // Componentと将来のVisual ScriptノードはPlay Sceneだけを更新する。
+    // Play中は、今の状態（タイトル・ゲーム本編など）にフレームの処理を任せる。
+    // Edit中は状態を持たないので、HierarchyやInspectorでSceneを編集しても座標やゲーム状態が進まない。
     if (isPlaying) {
         inputManager_->SetVibrationSuspended(activeScene.GetGameSession()->IsGamePaused());
-        { CG2_PROFILE("frame: scene update"); activeScene.Update(deltaTime); }
+        if (!sceneManager_.HasScene()) {
+            StartFirstScene();
+        }
+        SceneContext sceneContext{ activeScene, inputManager_, sampleGameObjectIds_, deltaTime, simulationDelta };
+        sceneManager_.Update(sceneContext);
+    } else if (sceneManager_.HasScene()) {
+        // Play終了。次のPlayはまたタイトルから始まる。
+        sceneManager_.Clear();
     }
     // .prefabが外部で変更された場合、同じGUIDの全インスタンスを更新する。
     if (!activeScene.HasPendingDebugFrame()) { prefabManager_->Update(activeScene); }
@@ -480,14 +483,12 @@ void Game::ProcessPlayModeRequests() {
     }
 }
 
-void Game::UpdateSampleObjects(Scene& activeScene, float simulationDelta) {
-    if (GameObject* triangle = activeScene.FindGameObject(sampleGameObjectIds_.triangles[0]);
-        triangle != nullptr && triangle->GetName() == "Triangle 1") {
-        triangle->GetTransform().GetLocalTransform().rotate.y -= kTriangleRotateSpeed * simulationDelta;
-    }
-    if (GameObject* triangle = activeScene.FindGameObject(sampleGameObjectIds_.triangles[1]);
-        triangle != nullptr && triangle->GetName() == "Triangle 2") {
-        triangle->GetTransform().GetLocalTransform().rotate.x -= kTriangleRotateSpeed * simulationDelta;
+void Game::StartFirstScene() {
+    // 自動テスト（--smoke-test）は入力できないので、ゲーム本編から始めて更新処理まで確かめる。
+    if (options_.smokeFrames > 0) {
+        sceneManager_.ChangeScene<GameScene>();
+    } else {
+        sceneManager_.ChangeScene<TitleScene>();
     }
 }
 
