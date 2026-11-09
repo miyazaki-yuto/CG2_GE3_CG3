@@ -1,3 +1,257 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:e0f293b32774fa5b6545fddaf6822574d0e445a32e9db032261ff77b9f8d5b5f
-size 9402
+; FBX 7.4.0 project file
+; Original CG2 procedural test asset. CC0-1.0.
+FBXHeaderExtension: {
+    FBXHeaderVersion: 1003
+    FBXVersion: 7400
+    Creator: "CG2 procedural fixture"
+}
+GlobalSettings: {
+    Version: 1000
+    Properties70: {
+        P: "UpAxis", "int", "Integer", "",1
+        P: "UpAxisSign", "int", "Integer", "",1
+        P: "FrontAxis", "int", "Integer", "",2
+        P: "FrontAxisSign", "int", "Integer", "",-1
+        P: "CoordAxis", "int", "Integer", "",0
+        P: "CoordAxisSign", "int", "Integer", "",1
+        P: "UnitScaleFactor", "double", "Number", "",100
+        P: "OriginalUnitScaleFactor", "double", "Number", "",100
+        P: "TimeMode", "enum", "", "",6
+    }
+}
+Objects: {
+    Geometry: 1, "Geometry::Body", "Mesh" {
+        GeometryVersion: 124
+        Vertices: *24 { a: -0.25,0.0,-0.2,0.25,0.0,-0.2,0.25,1.8,-0.2,-0.25,1.8,-0.2,-0.25,0.0,0.2,0.25,0.0,0.2,0.25,1.8,0.2,-0.25,1.8,0.2 }
+        PolygonVertexIndex: *36 { a: 0,2,-2,0,3,-3,4,5,-7,4,6,-8,0,1,-6,0,5,-5,3,7,-7,3,6,-3,0,4,-8,0,7,-4,1,2,-7,1,6,-6 }
+        LayerElementUV: 0 {
+            Version: 101
+            Name: "UVMap"
+            MappingInformationType: "ByPolygonVertex"
+            ReferenceInformationType: "Direct"
+            UV: *72 { a: 0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0 }
+        }
+        LayerElementMaterial: 0 {
+            Version: 101
+            Name: ""
+            MappingInformationType: "AllSame"
+            ReferenceInformationType: "IndexToDirect"
+            Materials: *1 { a: 0 }
+        }
+        Layer: 0 {
+            Version: 100
+            LayerElement: { Type: "LayerElementUV" TypedIndex: 0 }
+            LayerElement: { Type: "LayerElementMaterial" TypedIndex: 0 }
+        }
+    }
+    Model: 2, "Model::Body", "Mesh" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+        Shading: T
+        Culling: "CullingOff"
+    }
+    Material: 5, "Material::Body", "" {
+        Version: 102
+        ShadingModel: "phong"
+        MultiLayer: 0
+        Properties70: {
+            P: "DiffuseColor", "Color", "", "A",0.45,0.12,0.12
+        }
+    }
+    Deformer: 10, "Deformer::Skin", "Skin" {
+        Version: 101
+        Link_DeformAcuracy: 50
+    }
+    Model: 1000, "Model::Bone0", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2000, "SubDeformer::Bone0", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1001, "Model::Bone1", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2001, "SubDeformer::Bone1", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1002, "Model::Bone2", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2002, "SubDeformer::Bone2", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1003, "Model::Bone3", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2003, "SubDeformer::Bone3", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1004, "Model::Bone4", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2004, "SubDeformer::Bone4", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    AnimationStack: 3000, "AnimStack::Idle", "" {
+        Properties70: {
+            P: "LocalStart", "KTime", "Time", "",0
+            P: "LocalStop", "KTime", "Time", "",92372316000
+            P: "ReferenceStart", "KTime", "Time", "",0
+            P: "ReferenceStop", "KTime", "Time", "",92372316000
+        }
+    }
+    AnimationLayer: 3001, "AnimLayer::Base", "" { }
+    AnimationCurveNode: 3002, "AnimCurveNode::R", "" {
+        Properties70: {
+            P: "d|X", "Number", "", "A",0
+            P: "d|Y", "Number", "", "A",0
+            P: "d|Z", "Number", "", "A",0
+        }
+    }
+    AnimationCurve: 3003, "AnimCurve::Z", "" {
+        Default: 0
+        KeyVer: 4008
+        KeyTime: *5 { a: 0,23093079000,46186158000,69279237000,92372316000 }
+        KeyValueFloat: *5 { a: 0,3,0,-3,0 }
+        KeyAttrFlags: *1 { a: 24836 }
+        KeyAttrDataFloat: *4 { a: 0,0,0,0 }
+        KeyAttrRefCount: *1 { a: 5 }
+    }
+    AnimationStack: 3010, "AnimStack::Walk", "" {
+        Properties70: {
+            P: "LocalStart", "KTime", "Time", "",0
+            P: "LocalStop", "KTime", "Time", "",92372316000
+            P: "ReferenceStart", "KTime", "Time", "",0
+            P: "ReferenceStop", "KTime", "Time", "",92372316000
+        }
+    }
+    AnimationLayer: 3011, "AnimLayer::Base", "" { }
+    AnimationCurveNode: 3012, "AnimCurveNode::R", "" {
+        Properties70: {
+            P: "d|X", "Number", "", "A",0
+            P: "d|Y", "Number", "", "A",0
+            P: "d|Z", "Number", "", "A",0
+        }
+    }
+    AnimationCurve: 3013, "AnimCurve::Z", "" {
+        Default: 0
+        KeyVer: 4008
+        KeyTime: *5 { a: 0,23093079000,46186158000,69279237000,92372316000 }
+        KeyValueFloat: *5 { a: 0,12,0,-12,0 }
+        KeyAttrFlags: *1 { a: 24836 }
+        KeyAttrDataFloat: *4 { a: 0,0,0,0 }
+        KeyAttrRefCount: *1 { a: 5 }
+    }
+    AnimationStack: 3020, "AnimStack::Attack", "" {
+        Properties70: {
+            P: "LocalStart", "KTime", "Time", "",0
+            P: "LocalStop", "KTime", "Time", "",92372316000
+            P: "ReferenceStart", "KTime", "Time", "",0
+            P: "ReferenceStop", "KTime", "Time", "",92372316000
+        }
+    }
+    AnimationLayer: 3021, "AnimLayer::Base", "" { }
+    AnimationCurveNode: 3022, "AnimCurveNode::R", "" {
+        Properties70: {
+            P: "d|X", "Number", "", "A",0
+            P: "d|Y", "Number", "", "A",0
+            P: "d|Z", "Number", "", "A",0
+        }
+    }
+    AnimationCurve: 3023, "AnimCurve::Z", "" {
+        Default: 0
+        KeyVer: 4008
+        KeyTime: *5 { a: 0,23093079000,46186158000,69279237000,92372316000 }
+        KeyValueFloat: *5 { a: 0,0,35,-10,0 }
+        KeyAttrFlags: *1 { a: 24836 }
+        KeyAttrDataFloat: *4 { a: 0,0,0,0 }
+        KeyAttrRefCount: *1 { a: 5 }
+    }
+}
+Connections: {
+    C: "OO",1,2
+    C: "OO",2,0
+    C: "OO",5,2
+    C: "OO",10,1
+    C: "OO",1000,0
+    C: "OO",2000,10
+    C: "OO",1000,2000
+    C: "OO",1001,0
+    C: "OO",2001,10
+    C: "OO",1001,2001
+    C: "OO",1002,0
+    C: "OO",2002,10
+    C: "OO",1002,2002
+    C: "OO",1003,0
+    C: "OO",2003,10
+    C: "OO",1003,2003
+    C: "OO",1004,0
+    C: "OO",2004,10
+    C: "OO",1004,2004
+    C: "OO",3001,3000
+    C: "OO",3002,3001
+    C: "OP",3002,1000,"Lcl Rotation"
+    C: "OP",3003,3002,"d|Z"
+    C: "OO",3011,3010
+    C: "OO",3012,3011
+    C: "OP",3012,1000,"Lcl Rotation"
+    C: "OP",3013,3012,"d|Z"
+    C: "OO",3021,3020
+    C: "OO",3022,3021
+    C: "OP",3022,1000,"Lcl Rotation"
+    C: "OP",3023,3022,"d|Z"
+}

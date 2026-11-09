@@ -1,3 +1,70 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:3161b75dfdb74c64a275565d4aba21775094b1a278bad321e40d19637ba8b5bc
-size 2519
+; FBX 7.4.0 project file
+; Original CG2 procedural test asset. CC0-1.0.
+FBXHeaderExtension: {
+    FBXHeaderVersion: 1003
+    FBXVersion: 7400
+    Creator: "CG2 procedural fixture"
+}
+GlobalSettings: {
+    Version: 1000
+    Properties70: {
+        P: "UpAxis", "int", "Integer", "",1
+        P: "UpAxisSign", "int", "Integer", "",1
+        P: "FrontAxis", "int", "Integer", "",2
+        P: "FrontAxisSign", "int", "Integer", "",-1
+        P: "CoordAxis", "int", "Integer", "",0
+        P: "CoordAxisSign", "int", "Integer", "",1
+        P: "UnitScaleFactor", "double", "Number", "",100
+        P: "OriginalUnitScaleFactor", "double", "Number", "",100
+        P: "TimeMode", "enum", "", "",6
+    }
+}
+Objects: {
+    Geometry: 1, "Geometry::Body", "Mesh" {
+        GeometryVersion: 124
+        Vertices: *24 { a: -0.25,0.0,-0.2,0.25,0.0,-0.2,0.25,1.8,-0.2,-0.25,1.8,-0.2,-0.25,0.0,0.2,0.25,0.0,0.2,0.25,1.8,0.2,-0.25,1.8,0.2 }
+        PolygonVertexIndex: *36 { a: 0,2,-2,0,3,-3,4,5,-7,4,6,-8,0,1,-6,0,5,-5,3,7,-7,3,6,-3,0,4,-8,0,7,-4,1,2,-7,1,6,-6 }
+        LayerElementUV: 0 {
+            Version: 101
+            Name: "UVMap"
+            MappingInformationType: "ByPolygonVertex"
+            ReferenceInformationType: "Direct"
+            UV: *72 { a: 0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0 }
+        }
+        LayerElementMaterial: 0 {
+            Version: 101
+            Name: ""
+            MappingInformationType: "AllSame"
+            ReferenceInformationType: "IndexToDirect"
+            Materials: *1 { a: 0 }
+        }
+        Layer: 0 {
+            Version: 100
+            LayerElement: { Type: "LayerElementUV" TypedIndex: 0 }
+            LayerElement: { Type: "LayerElementMaterial" TypedIndex: 0 }
+        }
+    }
+    Model: 2, "Model::Body", "Mesh" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+        Shading: T
+        Culling: "CullingOff"
+    }
+    Material: 5, "Material::Body", "" {
+        Version: 102
+        ShadingModel: "phong"
+        MultiLayer: 0
+        Properties70: {
+            P: "DiffuseColor", "Color", "", "A",0.45,0.12,0.12
+        }
+    }
+}
+Connections: {
+    C: "OO",1,2
+    C: "OO",2,0
+    C: "OO",5,2
+}

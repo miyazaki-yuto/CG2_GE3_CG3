@@ -1,3 +1,2613 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:794959791289fb6e55fe183310cd9e92f587682d44ef74a5fc6cdce386f3914a
-size 115530
+; FBX 7.4.0 project file
+; Original CG2 procedural test asset. CC0-1.0.
+FBXHeaderExtension: {
+    FBXHeaderVersion: 1003
+    FBXVersion: 7400
+    Creator: "CG2 procedural fixture"
+}
+GlobalSettings: {
+    Version: 1000
+    Properties70: {
+        P: "UpAxis", "int", "Integer", "",1
+        P: "UpAxisSign", "int", "Integer", "",1
+        P: "FrontAxis", "int", "Integer", "",2
+        P: "FrontAxisSign", "int", "Integer", "",-1
+        P: "CoordAxis", "int", "Integer", "",0
+        P: "CoordAxisSign", "int", "Integer", "",1
+        P: "UnitScaleFactor", "double", "Number", "",100
+        P: "OriginalUnitScaleFactor", "double", "Number", "",100
+        P: "TimeMode", "enum", "", "",6
+    }
+}
+Objects: {
+    Geometry: 1, "Geometry::Body", "Mesh" {
+        GeometryVersion: 124
+        Vertices: *24 { a: -0.25,0.0,-0.2,0.25,0.0,-0.2,0.25,1.8,-0.2,-0.25,1.8,-0.2,-0.25,0.0,0.2,0.25,0.0,0.2,0.25,1.8,0.2,-0.25,1.8,0.2 }
+        PolygonVertexIndex: *36 { a: 0,2,-2,0,3,-3,4,5,-7,4,6,-8,0,1,-6,0,5,-5,3,7,-7,3,6,-3,0,4,-8,0,7,-4,1,2,-7,1,6,-6 }
+        LayerElementUV: 0 {
+            Version: 101
+            Name: "UVMap"
+            MappingInformationType: "ByPolygonVertex"
+            ReferenceInformationType: "Direct"
+            UV: *72 { a: 0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0 }
+        }
+        LayerElementMaterial: 0 {
+            Version: 101
+            Name: ""
+            MappingInformationType: "AllSame"
+            ReferenceInformationType: "IndexToDirect"
+            Materials: *1 { a: 0 }
+        }
+        Layer: 0 {
+            Version: 100
+            LayerElement: { Type: "LayerElementUV" TypedIndex: 0 }
+            LayerElement: { Type: "LayerElementMaterial" TypedIndex: 0 }
+        }
+    }
+    Model: 2, "Model::Body", "Mesh" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+        Shading: T
+        Culling: "CullingOff"
+    }
+    Material: 5, "Material::Body", "" {
+        Version: 102
+        ShadingModel: "phong"
+        MultiLayer: 0
+        Properties70: {
+            P: "DiffuseColor", "Color", "", "A",0.45,0.12,0.12
+        }
+    }
+    Deformer: 10, "Deformer::Skin", "Skin" {
+        Version: 101
+        Link_DeformAcuracy: 50
+    }
+    Model: 1000, "Model::Bone0", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2000, "SubDeformer::Bone0", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1001, "Model::Bone1", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2001, "SubDeformer::Bone1", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1002, "Model::Bone2", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2002, "SubDeformer::Bone2", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1003, "Model::Bone3", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2003, "SubDeformer::Bone3", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1004, "Model::Bone4", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2004, "SubDeformer::Bone4", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1005, "Model::Bone5", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2005, "SubDeformer::Bone5", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1006, "Model::Bone6", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2006, "SubDeformer::Bone6", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1007, "Model::Bone7", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2007, "SubDeformer::Bone7", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1008, "Model::Bone8", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2008, "SubDeformer::Bone8", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1009, "Model::Bone9", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2009, "SubDeformer::Bone9", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1010, "Model::Bone10", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2010, "SubDeformer::Bone10", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1011, "Model::Bone11", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2011, "SubDeformer::Bone11", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1012, "Model::Bone12", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2012, "SubDeformer::Bone12", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1013, "Model::Bone13", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2013, "SubDeformer::Bone13", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1014, "Model::Bone14", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2014, "SubDeformer::Bone14", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1015, "Model::Bone15", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2015, "SubDeformer::Bone15", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1016, "Model::Bone16", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2016, "SubDeformer::Bone16", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1017, "Model::Bone17", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2017, "SubDeformer::Bone17", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1018, "Model::Bone18", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2018, "SubDeformer::Bone18", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1019, "Model::Bone19", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2019, "SubDeformer::Bone19", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1020, "Model::Bone20", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2020, "SubDeformer::Bone20", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1021, "Model::Bone21", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2021, "SubDeformer::Bone21", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1022, "Model::Bone22", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2022, "SubDeformer::Bone22", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1023, "Model::Bone23", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2023, "SubDeformer::Bone23", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1024, "Model::Bone24", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2024, "SubDeformer::Bone24", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1025, "Model::Bone25", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2025, "SubDeformer::Bone25", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1026, "Model::Bone26", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2026, "SubDeformer::Bone26", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1027, "Model::Bone27", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2027, "SubDeformer::Bone27", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1028, "Model::Bone28", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2028, "SubDeformer::Bone28", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1029, "Model::Bone29", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2029, "SubDeformer::Bone29", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1030, "Model::Bone30", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2030, "SubDeformer::Bone30", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1031, "Model::Bone31", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2031, "SubDeformer::Bone31", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1032, "Model::Bone32", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2032, "SubDeformer::Bone32", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1033, "Model::Bone33", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2033, "SubDeformer::Bone33", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1034, "Model::Bone34", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2034, "SubDeformer::Bone34", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1035, "Model::Bone35", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2035, "SubDeformer::Bone35", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1036, "Model::Bone36", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2036, "SubDeformer::Bone36", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1037, "Model::Bone37", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2037, "SubDeformer::Bone37", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1038, "Model::Bone38", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2038, "SubDeformer::Bone38", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1039, "Model::Bone39", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2039, "SubDeformer::Bone39", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1040, "Model::Bone40", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2040, "SubDeformer::Bone40", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1041, "Model::Bone41", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2041, "SubDeformer::Bone41", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1042, "Model::Bone42", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2042, "SubDeformer::Bone42", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1043, "Model::Bone43", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2043, "SubDeformer::Bone43", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1044, "Model::Bone44", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2044, "SubDeformer::Bone44", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1045, "Model::Bone45", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2045, "SubDeformer::Bone45", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1046, "Model::Bone46", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2046, "SubDeformer::Bone46", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1047, "Model::Bone47", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2047, "SubDeformer::Bone47", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1048, "Model::Bone48", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2048, "SubDeformer::Bone48", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1049, "Model::Bone49", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2049, "SubDeformer::Bone49", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1050, "Model::Bone50", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2050, "SubDeformer::Bone50", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1051, "Model::Bone51", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2051, "SubDeformer::Bone51", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1052, "Model::Bone52", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2052, "SubDeformer::Bone52", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1053, "Model::Bone53", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2053, "SubDeformer::Bone53", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1054, "Model::Bone54", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2054, "SubDeformer::Bone54", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1055, "Model::Bone55", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2055, "SubDeformer::Bone55", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1056, "Model::Bone56", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2056, "SubDeformer::Bone56", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1057, "Model::Bone57", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2057, "SubDeformer::Bone57", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1058, "Model::Bone58", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2058, "SubDeformer::Bone58", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1059, "Model::Bone59", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2059, "SubDeformer::Bone59", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1060, "Model::Bone60", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2060, "SubDeformer::Bone60", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1061, "Model::Bone61", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2061, "SubDeformer::Bone61", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1062, "Model::Bone62", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2062, "SubDeformer::Bone62", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1063, "Model::Bone63", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2063, "SubDeformer::Bone63", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1064, "Model::Bone64", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2064, "SubDeformer::Bone64", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1065, "Model::Bone65", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2065, "SubDeformer::Bone65", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1066, "Model::Bone66", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2066, "SubDeformer::Bone66", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1067, "Model::Bone67", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2067, "SubDeformer::Bone67", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1068, "Model::Bone68", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2068, "SubDeformer::Bone68", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1069, "Model::Bone69", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2069, "SubDeformer::Bone69", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1070, "Model::Bone70", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2070, "SubDeformer::Bone70", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1071, "Model::Bone71", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2071, "SubDeformer::Bone71", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1072, "Model::Bone72", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2072, "SubDeformer::Bone72", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1073, "Model::Bone73", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2073, "SubDeformer::Bone73", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1074, "Model::Bone74", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2074, "SubDeformer::Bone74", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1075, "Model::Bone75", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2075, "SubDeformer::Bone75", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1076, "Model::Bone76", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2076, "SubDeformer::Bone76", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1077, "Model::Bone77", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2077, "SubDeformer::Bone77", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1078, "Model::Bone78", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2078, "SubDeformer::Bone78", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1079, "Model::Bone79", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2079, "SubDeformer::Bone79", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1080, "Model::Bone80", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2080, "SubDeformer::Bone80", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1081, "Model::Bone81", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2081, "SubDeformer::Bone81", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1082, "Model::Bone82", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2082, "SubDeformer::Bone82", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1083, "Model::Bone83", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2083, "SubDeformer::Bone83", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1084, "Model::Bone84", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2084, "SubDeformer::Bone84", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1085, "Model::Bone85", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2085, "SubDeformer::Bone85", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1086, "Model::Bone86", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2086, "SubDeformer::Bone86", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1087, "Model::Bone87", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2087, "SubDeformer::Bone87", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1088, "Model::Bone88", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2088, "SubDeformer::Bone88", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1089, "Model::Bone89", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2089, "SubDeformer::Bone89", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1090, "Model::Bone90", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2090, "SubDeformer::Bone90", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1091, "Model::Bone91", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2091, "SubDeformer::Bone91", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1092, "Model::Bone92", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2092, "SubDeformer::Bone92", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1093, "Model::Bone93", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2093, "SubDeformer::Bone93", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1094, "Model::Bone94", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2094, "SubDeformer::Bone94", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1095, "Model::Bone95", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2095, "SubDeformer::Bone95", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1096, "Model::Bone96", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2096, "SubDeformer::Bone96", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1097, "Model::Bone97", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2097, "SubDeformer::Bone97", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1098, "Model::Bone98", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2098, "SubDeformer::Bone98", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1099, "Model::Bone99", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2099, "SubDeformer::Bone99", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1100, "Model::Bone100", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2100, "SubDeformer::Bone100", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1101, "Model::Bone101", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2101, "SubDeformer::Bone101", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1102, "Model::Bone102", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2102, "SubDeformer::Bone102", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1103, "Model::Bone103", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2103, "SubDeformer::Bone103", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1104, "Model::Bone104", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2104, "SubDeformer::Bone104", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1105, "Model::Bone105", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2105, "SubDeformer::Bone105", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1106, "Model::Bone106", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2106, "SubDeformer::Bone106", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1107, "Model::Bone107", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2107, "SubDeformer::Bone107", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1108, "Model::Bone108", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2108, "SubDeformer::Bone108", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1109, "Model::Bone109", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2109, "SubDeformer::Bone109", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1110, "Model::Bone110", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2110, "SubDeformer::Bone110", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1111, "Model::Bone111", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2111, "SubDeformer::Bone111", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1112, "Model::Bone112", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2112, "SubDeformer::Bone112", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1113, "Model::Bone113", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2113, "SubDeformer::Bone113", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1114, "Model::Bone114", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2114, "SubDeformer::Bone114", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1115, "Model::Bone115", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2115, "SubDeformer::Bone115", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1116, "Model::Bone116", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2116, "SubDeformer::Bone116", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1117, "Model::Bone117", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2117, "SubDeformer::Bone117", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1118, "Model::Bone118", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2118, "SubDeformer::Bone118", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1119, "Model::Bone119", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2119, "SubDeformer::Bone119", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1120, "Model::Bone120", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2120, "SubDeformer::Bone120", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1121, "Model::Bone121", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2121, "SubDeformer::Bone121", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1122, "Model::Bone122", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2122, "SubDeformer::Bone122", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1123, "Model::Bone123", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2123, "SubDeformer::Bone123", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1124, "Model::Bone124", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2124, "SubDeformer::Bone124", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1125, "Model::Bone125", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2125, "SubDeformer::Bone125", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1126, "Model::Bone126", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2126, "SubDeformer::Bone126", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1127, "Model::Bone127", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2127, "SubDeformer::Bone127", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    Model: 1128, "Model::Bone128", "LimbNode" {
+        Version: 232
+        Properties70: {
+            P: "Lcl Translation", "Lcl Translation", "", "A",0.0,0,0
+            P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+            P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+        }
+    }
+    Deformer: 2128, "SubDeformer::Bone128", "Cluster" {
+        Version: 100
+        UserData: "", ""
+        Indexes: *8 { a: 0,1,2,3,4,5,6,7 }
+        Weights: *8 { a: 0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124,0.007751937984496124 }
+        Transform: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+        TransformLink: *16 { a: 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 }
+    }
+    AnimationStack: 3000, "AnimStack::Idle", "" {
+        Properties70: {
+            P: "LocalStart", "KTime", "Time", "",0
+            P: "LocalStop", "KTime", "Time", "",92372316000
+            P: "ReferenceStart", "KTime", "Time", "",0
+            P: "ReferenceStop", "KTime", "Time", "",92372316000
+        }
+    }
+    AnimationLayer: 3001, "AnimLayer::Base", "" { }
+    AnimationCurveNode: 3002, "AnimCurveNode::R", "" {
+        Properties70: {
+            P: "d|X", "Number", "", "A",0
+            P: "d|Y", "Number", "", "A",0
+            P: "d|Z", "Number", "", "A",0
+        }
+    }
+    AnimationCurve: 3003, "AnimCurve::Z", "" {
+        Default: 0
+        KeyVer: 4008
+        KeyTime: *5 { a: 0,23093079000,46186158000,69279237000,92372316000 }
+        KeyValueFloat: *5 { a: 0,3,0,-3,0 }
+        KeyAttrFlags: *1 { a: 24836 }
+        KeyAttrDataFloat: *4 { a: 0,0,0,0 }
+        KeyAttrRefCount: *1 { a: 5 }
+    }
+    AnimationStack: 3010, "AnimStack::Walk", "" {
+        Properties70: {
+            P: "LocalStart", "KTime", "Time", "",0
+            P: "LocalStop", "KTime", "Time", "",92372316000
+            P: "ReferenceStart", "KTime", "Time", "",0
+            P: "ReferenceStop", "KTime", "Time", "",92372316000
+        }
+    }
+    AnimationLayer: 3011, "AnimLayer::Base", "" { }
+    AnimationCurveNode: 3012, "AnimCurveNode::R", "" {
+        Properties70: {
+            P: "d|X", "Number", "", "A",0
+            P: "d|Y", "Number", "", "A",0
+            P: "d|Z", "Number", "", "A",0
+        }
+    }
+    AnimationCurve: 3013, "AnimCurve::Z", "" {
+        Default: 0
+        KeyVer: 4008
+        KeyTime: *5 { a: 0,23093079000,46186158000,69279237000,92372316000 }
+        KeyValueFloat: *5 { a: 0,12,0,-12,0 }
+        KeyAttrFlags: *1 { a: 24836 }
+        KeyAttrDataFloat: *4 { a: 0,0,0,0 }
+        KeyAttrRefCount: *1 { a: 5 }
+    }
+    AnimationStack: 3020, "AnimStack::Attack", "" {
+        Properties70: {
+            P: "LocalStart", "KTime", "Time", "",0
+            P: "LocalStop", "KTime", "Time", "",92372316000
+            P: "ReferenceStart", "KTime", "Time", "",0
+            P: "ReferenceStop", "KTime", "Time", "",92372316000
+        }
+    }
+    AnimationLayer: 3021, "AnimLayer::Base", "" { }
+    AnimationCurveNode: 3022, "AnimCurveNode::R", "" {
+        Properties70: {
+            P: "d|X", "Number", "", "A",0
+            P: "d|Y", "Number", "", "A",0
+            P: "d|Z", "Number", "", "A",0
+        }
+    }
+    AnimationCurve: 3023, "AnimCurve::Z", "" {
+        Default: 0
+        KeyVer: 4008
+        KeyTime: *5 { a: 0,23093079000,46186158000,69279237000,92372316000 }
+        KeyValueFloat: *5 { a: 0,0,35,-10,0 }
+        KeyAttrFlags: *1 { a: 24836 }
+        KeyAttrDataFloat: *4 { a: 0,0,0,0 }
+        KeyAttrRefCount: *1 { a: 5 }
+    }
+}
+Connections: {
+    C: "OO",1,2
+    C: "OO",2,0
+    C: "OO",5,2
+    C: "OO",10,1
+    C: "OO",1000,0
+    C: "OO",2000,10
+    C: "OO",1000,2000
+    C: "OO",1001,0
+    C: "OO",2001,10
+    C: "OO",1001,2001
+    C: "OO",1002,0
+    C: "OO",2002,10
+    C: "OO",1002,2002
+    C: "OO",1003,0
+    C: "OO",2003,10
+    C: "OO",1003,2003
+    C: "OO",1004,0
+    C: "OO",2004,10
+    C: "OO",1004,2004
+    C: "OO",1005,0
+    C: "OO",2005,10
+    C: "OO",1005,2005
+    C: "OO",1006,0
+    C: "OO",2006,10
+    C: "OO",1006,2006
+    C: "OO",1007,0
+    C: "OO",2007,10
+    C: "OO",1007,2007
+    C: "OO",1008,0
+    C: "OO",2008,10
+    C: "OO",1008,2008
+    C: "OO",1009,0
+    C: "OO",2009,10
+    C: "OO",1009,2009
+    C: "OO",1010,0
+    C: "OO",2010,10
+    C: "OO",1010,2010
+    C: "OO",1011,0
+    C: "OO",2011,10
+    C: "OO",1011,2011
+    C: "OO",1012,0
+    C: "OO",2012,10
+    C: "OO",1012,2012
+    C: "OO",1013,0
+    C: "OO",2013,10
+    C: "OO",1013,2013
+    C: "OO",1014,0
+    C: "OO",2014,10
+    C: "OO",1014,2014
+    C: "OO",1015,0
+    C: "OO",2015,10
+    C: "OO",1015,2015
+    C: "OO",1016,0
+    C: "OO",2016,10
+    C: "OO",1016,2016
+    C: "OO",1017,0
+    C: "OO",2017,10
+    C: "OO",1017,2017
+    C: "OO",1018,0
+    C: "OO",2018,10
+    C: "OO",1018,2018
+    C: "OO",1019,0
+    C: "OO",2019,10
+    C: "OO",1019,2019
+    C: "OO",1020,0
+    C: "OO",2020,10
+    C: "OO",1020,2020
+    C: "OO",1021,0
+    C: "OO",2021,10
+    C: "OO",1021,2021
+    C: "OO",1022,0
+    C: "OO",2022,10
+    C: "OO",1022,2022
+    C: "OO",1023,0
+    C: "OO",2023,10
+    C: "OO",1023,2023
+    C: "OO",1024,0
+    C: "OO",2024,10
+    C: "OO",1024,2024
+    C: "OO",1025,0
+    C: "OO",2025,10
+    C: "OO",1025,2025
+    C: "OO",1026,0
+    C: "OO",2026,10
+    C: "OO",1026,2026
+    C: "OO",1027,0
+    C: "OO",2027,10
+    C: "OO",1027,2027
+    C: "OO",1028,0
+    C: "OO",2028,10
+    C: "OO",1028,2028
+    C: "OO",1029,0
+    C: "OO",2029,10
+    C: "OO",1029,2029
+    C: "OO",1030,0
+    C: "OO",2030,10
+    C: "OO",1030,2030
+    C: "OO",1031,0
+    C: "OO",2031,10
+    C: "OO",1031,2031
+    C: "OO",1032,0
+    C: "OO",2032,10
+    C: "OO",1032,2032
+    C: "OO",1033,0
+    C: "OO",2033,10
+    C: "OO",1033,2033
+    C: "OO",1034,0
+    C: "OO",2034,10
+    C: "OO",1034,2034
+    C: "OO",1035,0
+    C: "OO",2035,10
+    C: "OO",1035,2035
+    C: "OO",1036,0
+    C: "OO",2036,10
+    C: "OO",1036,2036
+    C: "OO",1037,0
+    C: "OO",2037,10
+    C: "OO",1037,2037
+    C: "OO",1038,0
+    C: "OO",2038,10
+    C: "OO",1038,2038
+    C: "OO",1039,0
+    C: "OO",2039,10
+    C: "OO",1039,2039
+    C: "OO",1040,0
+    C: "OO",2040,10
+    C: "OO",1040,2040
+    C: "OO",1041,0
+    C: "OO",2041,10
+    C: "OO",1041,2041
+    C: "OO",1042,0
+    C: "OO",2042,10
+    C: "OO",1042,2042
+    C: "OO",1043,0
+    C: "OO",2043,10
+    C: "OO",1043,2043
+    C: "OO",1044,0
+    C: "OO",2044,10
+    C: "OO",1044,2044
+    C: "OO",1045,0
+    C: "OO",2045,10
+    C: "OO",1045,2045
+    C: "OO",1046,0
+    C: "OO",2046,10
+    C: "OO",1046,2046
+    C: "OO",1047,0
+    C: "OO",2047,10
+    C: "OO",1047,2047
+    C: "OO",1048,0
+    C: "OO",2048,10
+    C: "OO",1048,2048
+    C: "OO",1049,0
+    C: "OO",2049,10
+    C: "OO",1049,2049
+    C: "OO",1050,0
+    C: "OO",2050,10
+    C: "OO",1050,2050
+    C: "OO",1051,0
+    C: "OO",2051,10
+    C: "OO",1051,2051
+    C: "OO",1052,0
+    C: "OO",2052,10
+    C: "OO",1052,2052
+    C: "OO",1053,0
+    C: "OO",2053,10
+    C: "OO",1053,2053
+    C: "OO",1054,0
+    C: "OO",2054,10
+    C: "OO",1054,2054
+    C: "OO",1055,0
+    C: "OO",2055,10
+    C: "OO",1055,2055
+    C: "OO",1056,0
+    C: "OO",2056,10
+    C: "OO",1056,2056
+    C: "OO",1057,0
+    C: "OO",2057,10
+    C: "OO",1057,2057
+    C: "OO",1058,0
+    C: "OO",2058,10
+    C: "OO",1058,2058
+    C: "OO",1059,0
+    C: "OO",2059,10
+    C: "OO",1059,2059
+    C: "OO",1060,0
+    C: "OO",2060,10
+    C: "OO",1060,2060
+    C: "OO",1061,0
+    C: "OO",2061,10
+    C: "OO",1061,2061
+    C: "OO",1062,0
+    C: "OO",2062,10
+    C: "OO",1062,2062
+    C: "OO",1063,0
+    C: "OO",2063,10
+    C: "OO",1063,2063
+    C: "OO",1064,0
+    C: "OO",2064,10
+    C: "OO",1064,2064
+    C: "OO",1065,0
+    C: "OO",2065,10
+    C: "OO",1065,2065
+    C: "OO",1066,0
+    C: "OO",2066,10
+    C: "OO",1066,2066
+    C: "OO",1067,0
+    C: "OO",2067,10
+    C: "OO",1067,2067
+    C: "OO",1068,0
+    C: "OO",2068,10
+    C: "OO",1068,2068
+    C: "OO",1069,0
+    C: "OO",2069,10
+    C: "OO",1069,2069
+    C: "OO",1070,0
+    C: "OO",2070,10
+    C: "OO",1070,2070
+    C: "OO",1071,0
+    C: "OO",2071,10
+    C: "OO",1071,2071
+    C: "OO",1072,0
+    C: "OO",2072,10
+    C: "OO",1072,2072
+    C: "OO",1073,0
+    C: "OO",2073,10
+    C: "OO",1073,2073
+    C: "OO",1074,0
+    C: "OO",2074,10
+    C: "OO",1074,2074
+    C: "OO",1075,0
+    C: "OO",2075,10
+    C: "OO",1075,2075
+    C: "OO",1076,0
+    C: "OO",2076,10
+    C: "OO",1076,2076
+    C: "OO",1077,0
+    C: "OO",2077,10
+    C: "OO",1077,2077
+    C: "OO",1078,0
+    C: "OO",2078,10
+    C: "OO",1078,2078
+    C: "OO",1079,0
+    C: "OO",2079,10
+    C: "OO",1079,2079
+    C: "OO",1080,0
+    C: "OO",2080,10
+    C: "OO",1080,2080
+    C: "OO",1081,0
+    C: "OO",2081,10
+    C: "OO",1081,2081
+    C: "OO",1082,0
+    C: "OO",2082,10
+    C: "OO",1082,2082
+    C: "OO",1083,0
+    C: "OO",2083,10
+    C: "OO",1083,2083
+    C: "OO",1084,0
+    C: "OO",2084,10
+    C: "OO",1084,2084
+    C: "OO",1085,0
+    C: "OO",2085,10
+    C: "OO",1085,2085
+    C: "OO",1086,0
+    C: "OO",2086,10
+    C: "OO",1086,2086
+    C: "OO",1087,0
+    C: "OO",2087,10
+    C: "OO",1087,2087
+    C: "OO",1088,0
+    C: "OO",2088,10
+    C: "OO",1088,2088
+    C: "OO",1089,0
+    C: "OO",2089,10
+    C: "OO",1089,2089
+    C: "OO",1090,0
+    C: "OO",2090,10
+    C: "OO",1090,2090
+    C: "OO",1091,0
+    C: "OO",2091,10
+    C: "OO",1091,2091
+    C: "OO",1092,0
+    C: "OO",2092,10
+    C: "OO",1092,2092
+    C: "OO",1093,0
+    C: "OO",2093,10
+    C: "OO",1093,2093
+    C: "OO",1094,0
+    C: "OO",2094,10
+    C: "OO",1094,2094
+    C: "OO",1095,0
+    C: "OO",2095,10
+    C: "OO",1095,2095
+    C: "OO",1096,0
+    C: "OO",2096,10
+    C: "OO",1096,2096
+    C: "OO",1097,0
+    C: "OO",2097,10
+    C: "OO",1097,2097
+    C: "OO",1098,0
+    C: "OO",2098,10
+    C: "OO",1098,2098
+    C: "OO",1099,0
+    C: "OO",2099,10
+    C: "OO",1099,2099
+    C: "OO",1100,0
+    C: "OO",2100,10
+    C: "OO",1100,2100
+    C: "OO",1101,0
+    C: "OO",2101,10
+    C: "OO",1101,2101
+    C: "OO",1102,0
+    C: "OO",2102,10
+    C: "OO",1102,2102
+    C: "OO",1103,0
+    C: "OO",2103,10
+    C: "OO",1103,2103
+    C: "OO",1104,0
+    C: "OO",2104,10
+    C: "OO",1104,2104
+    C: "OO",1105,0
+    C: "OO",2105,10
+    C: "OO",1105,2105
+    C: "OO",1106,0
+    C: "OO",2106,10
+    C: "OO",1106,2106
+    C: "OO",1107,0
+    C: "OO",2107,10
+    C: "OO",1107,2107
+    C: "OO",1108,0
+    C: "OO",2108,10
+    C: "OO",1108,2108
+    C: "OO",1109,0
+    C: "OO",2109,10
+    C: "OO",1109,2109
+    C: "OO",1110,0
+    C: "OO",2110,10
+    C: "OO",1110,2110
+    C: "OO",1111,0
+    C: "OO",2111,10
+    C: "OO",1111,2111
+    C: "OO",1112,0
+    C: "OO",2112,10
+    C: "OO",1112,2112
+    C: "OO",1113,0
+    C: "OO",2113,10
+    C: "OO",1113,2113
+    C: "OO",1114,0
+    C: "OO",2114,10
+    C: "OO",1114,2114
+    C: "OO",1115,0
+    C: "OO",2115,10
+    C: "OO",1115,2115
+    C: "OO",1116,0
+    C: "OO",2116,10
+    C: "OO",1116,2116
+    C: "OO",1117,0
+    C: "OO",2117,10
+    C: "OO",1117,2117
+    C: "OO",1118,0
+    C: "OO",2118,10
+    C: "OO",1118,2118
+    C: "OO",1119,0
+    C: "OO",2119,10
+    C: "OO",1119,2119
+    C: "OO",1120,0
+    C: "OO",2120,10
+    C: "OO",1120,2120
+    C: "OO",1121,0
+    C: "OO",2121,10
+    C: "OO",1121,2121
+    C: "OO",1122,0
+    C: "OO",2122,10
+    C: "OO",1122,2122
+    C: "OO",1123,0
+    C: "OO",2123,10
+    C: "OO",1123,2123
+    C: "OO",1124,0
+    C: "OO",2124,10
+    C: "OO",1124,2124
+    C: "OO",1125,0
+    C: "OO",2125,10
+    C: "OO",1125,2125
+    C: "OO",1126,0
+    C: "OO",2126,10
+    C: "OO",1126,2126
+    C: "OO",1127,0
+    C: "OO",2127,10
+    C: "OO",1127,2127
+    C: "OO",1128,0
+    C: "OO",2128,10
+    C: "OO",1128,2128
+    C: "OO",3001,3000
+    C: "OO",3002,3001
+    C: "OP",3002,1000,"Lcl Rotation"
+    C: "OP",3003,3002,"d|Z"
+    C: "OO",3011,3010
+    C: "OO",3012,3011
+    C: "OP",3012,1000,"Lcl Rotation"
+    C: "OP",3013,3012,"d|Z"
+    C: "OO",3021,3020
+    C: "OO",3022,3021
+    C: "OP",3022,1000,"Lcl Rotation"
+    C: "OP",3023,3022,"d|Z"
+}
