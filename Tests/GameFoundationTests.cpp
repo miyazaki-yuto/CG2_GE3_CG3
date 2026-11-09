@@ -7,7 +7,6 @@
 #include "RigidbodyComponent.h"
 #include "EditorAutosave.h"
 #include "GamePackage.h"
-#include "TeamLocks.h"
 #include "TeamWorkspace.h"
 #include "GameObject.h"
 #include "GameSave.h"
@@ -1174,53 +1173,6 @@ void TestTeamTools(const fs::path& folder) {
     EditorAutosave::Remove(rootText, "scene-1");
     Check(EditorAutosave::List(rootText).empty(), "a copy can be removed");
     EditorAutosave::RemoveAll(rootText);
-
-    std::vector<TeamLocks::Lock> locks;
-    Check(TeamLocks::Parse(R"([{"id":"1","path":"Resources/A.json","owner":{"name":"Sato"}}])", locks, error) && locks.size() == 1 &&
-              locks[0].owner == "Sato" && !locks[0].mine, "the plain lock list is read");
-    Check(TeamLocks::Parse(R"({"ours":[{"id":"1","path":"A"}],"theirs":[{"id":"2","path":"B","owner":{"name":"Sato"}}]})", locks, error) &&
-              locks.size() == 2 && locks[0].mine && !locks[1].mine, "the verified list says whose locks are ours");
-    Check(!TeamLocks::Parse("{}", locks, error) && !TeamLocks::Parse("{broken", locks, error), "other output is an error");
-    Check(TeamLocks::Parse(R"({"id":"7","path":"Resources/Scenes/A.json","owner":{"name":"Me"},"locked_at":"2026-11-05T10:20:30Z"})",
-                           locks, error) &&
-              locks.size() == 1 && locks[0].mine && locks[0].owner == "Me" && locks[0].lockedAt == "2026-11-05T10:20:30Z",
-          "the answer to lock --json is our own lock");
-    int64_t seconds = 0, other = 0;
-    Check(TeamLocks::ParseTime("1970-01-02T00:00:00Z", seconds) && seconds == 86400, "a UTC lock time is read");
-    Check(TeamLocks::ParseTime("2026-11-05T10:20:30.123456+09:00", seconds) &&
-              TeamLocks::ParseTime("2026-11-05T01:20:30Z", other) && seconds == other,
-          "fractions and time zones are read");
-    Check(TeamLocks::ParseTime("2000-02-29T00:00:00Z", seconds) && seconds == 951782400, "leap days are counted");
-    Check(!TeamLocks::ParseTime("", seconds) && !TeamLocks::ParseTime("2026-11-05", seconds) &&
-              !TeamLocks::ParseTime("2026-13-05T10:20:30Z", seconds) && !TeamLocks::ParseTime("2026-11-05T10:20:30Zjunk", seconds),
-          "a broken lock time is rejected");
-    TeamLocks::Lock aged;
-    aged.lockedAt = "2026-11-01T00:00:00Z";
-    TeamLocks::ParseTime(aged.lockedAt, seconds);
-    Check(TeamLocks::AgeDays(aged, seconds + 3 * 86400 + 600) == 3 && TeamLocks::AgeDays(aged, seconds + 60) == 0 &&
-              TeamLocks::AgeDays(aged, seconds - 60) == 0,
-          "a lock knows how many days it has been held");
-    aged.lockedAt.clear();
-    Check(TeamLocks::AgeDays(aged, seconds) == -1, "a lock without a time has no age");
-    TeamLocks::Parse(R"([{"id":"1","path":"Resources/Scenes/Stage.json","owner":{"name":"Me"}},
-                         {"id":"2","path":"./Resources/Scenes/Boss.json","owner":{"name":"Sato"}}])",
-                     locks, error);
-    Check(TeamLocks::Find(locks, "resources/scenes/stage.json") == &locks[0] &&
-              TeamLocks::Find(locks, "Resources\\Scenes\\Boss.json") == &locks[1] && TeamLocks::Find(locks, "Resources/Scenes/Other.json") == nullptr &&
-              TeamLocks::Find(locks, "") == nullptr,
-          "a scene finds its lock whatever the case or separator");
-    TeamLocks::MarkMine(locks, "Me");
-    Check(locks[0].mine && !locks[1].mine, "the owner name we learned marks our locks in a plain list");
-    const auto lockRoot = folder / "LockRoot";
-    fs::create_directories(lockRoot / "Resources" / "Scenes");
-    const auto lockRootText = Utf8(lockRoot);
-    const auto sceneFile = lockRoot / "Resources" / "Scenes" / u8"日本語.json";
-    Check(TeamLocks::RepositoryPath(lockRootText, Utf8(sceneFile)) ==
-              reinterpret_cast<const char*>(u8"Resources/Scenes/日本語.json"),
-          "a scene path is written the way Git writes it");
-    Check(TeamLocks::RepositoryPath(lockRootText, Utf8(folder / "Elsewhere.json")).empty() &&
-              TeamLocks::RepositoryPath(lockRootText, lockRootText).empty() && TeamLocks::RepositoryPath("", "A.json").empty(),
-          "a file outside the repository has no lock path");
 
     const auto project = folder / "Project";
     const auto output = project / "Build" / "bin" / "x64" / "Release";

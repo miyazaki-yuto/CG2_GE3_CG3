@@ -155,17 +155,6 @@ void AssetBrowser::Entry(const AssetCatalog::Entry& original, bool locked) {
             }
         }
     }
-    // Who is editing this file (git lfs lock), as a tag in the corner.
-    const TeamLocks::Lock* teamLock = !entry.directory && findLock ? findLock(entry.path) : nullptr;
-    if (teamLock != nullptr) {
-        const std::string tag = teamLock->mine ? "自分" : (teamLock->owner.empty() ? "だれか" : teamLock->owner);
-        const ImVec2 itemMin = ImGui::GetItemRectMin(), itemMax = ImGui::GetItemRectMax();
-        const ImVec2 size = ImGui::CalcTextSize(tag.c_str());
-        const ImVec2 first{itemMax.x - size.x - 10, itemMin.y + 2}, last{itemMax.x - 2, itemMin.y + size.y + 4};
-        auto* tagDraw = ImGui::GetWindowDrawList();
-        tagDraw->AddRectFilled(first, last, teamLock->mine ? IM_COL32(52, 112, 190, 230) : IM_COL32(205, 120, 38, 230), 3);
-        tagDraw->AddText({first.x + 4, first.y + 1}, IM_COL32(255, 255, 255, 255), tag.c_str());
-    }
     if (!locked && !entry.directory && entry.type && ImGui::BeginDragDropSource()) {
         if (guid.empty())
             guid = catalog_.Register(entry.path, message_);
@@ -184,10 +173,6 @@ void AssetBrowser::Entry(const AssetCatalog::Entry& original, bool locked) {
     if (ImGui::IsItemHovered()) {
         ImGui::BeginTooltip();
         ImGui::TextUnformatted(entry.relative.c_str());
-        if (teamLock != nullptr) {
-            ImGui::TextColored(teamLock->mine ? ImVec4(0.45f, 0.7f, 1.0f, 1) : ImVec4(1.0f, 0.68f, 0.3f, 1), "%s が編集中です",
-                               teamLock->mine ? "自分" : (teamLock->owner.empty() ? "だれか" : teamLock->owner.c_str()));
-        }
         if (!entry.directory && entry.type)
             ImGui::TextUnformatted(guid.empty() ? "未登録（使用時に登録）"
                                                 : AssetManager::TypeName(*entry.type));
@@ -205,15 +190,6 @@ void AssetBrowser::Entry(const AssetCatalog::Entry& original, bool locked) {
         }
         if (ImGui::MenuItem("保存場所を表示###RevealAsset"))
             actions_.push_back({ActionType::ShowLocation, {}, entry.path, {}});
-        if (!entry.directory && requestLock) {
-            if (teamLock == nullptr) {
-                if (ImGui::MenuItem("編集中にする（チームに知らせる）###LockAsset")) requestLock(entry.path, true);
-            } else if (teamLock->mine) {
-                if (ImGui::MenuItem("編集を終える###UnlockAsset")) requestLock(entry.path, false);
-            } else {
-                ImGui::TextDisabled("%s さんが編集中", teamLock->owner.empty() ? "だれか" : teamLock->owner.c_str());
-            }
-        }
         if (ImGui::MenuItem("ゴミ箱へ移動...###TrashAsset", nullptr, false, !locked)) BeginTrash(entry.path);
         if (ImGui::MenuItem("移動・名前変更...###MoveAsset", nullptr, false, !locked)) {
             if (!entry.directory && entry.type && guid.empty())

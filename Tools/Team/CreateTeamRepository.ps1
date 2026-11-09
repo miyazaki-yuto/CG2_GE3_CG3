@@ -4,18 +4,15 @@ param(
     [switch]$PrintOnly
 )
 # Publishes this clone as the team's repository. Run it once, in a new clone of the engine.
-# Make the empty repository on the server first. LFS files are fetched before the remote changes,
-# because a plain push only sends what this clone already has.
+# Make the empty repository on the server first.
 $ErrorActionPreference='Stop'
 Push-Location ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..')))
 try {
     if(!(Get-Command git -ErrorAction SilentlyContinue)){throw 'Git is missing. Run: winget install Git.Git'}
     $steps=@(
-        @('lfs','fetch','--all','origin'),
         @('remote','rename','origin','upstream'),
         @('remote','add','origin',$Url),
-        @('push','-u','origin','--all'),
-        @('lfs','push','--all','origin')
+        @('push','-u','origin','--all')
     )
     if($PrintOnly){
         foreach($step in $steps){Write-Output ('git '+($step -join ' '))}
@@ -32,5 +29,4 @@ try {
         if($LASTEXITCODE){throw ('Failed: git '+($step -join ' '))}
     }
     Write-Output 'Done. Everyone can now clone the new URL and run Tools/Team/Setup.ps1.'
-    Write-Output 'On the server, require the "Team build and validation" check before merging to the main branch.'
 } finally {Pop-Location}

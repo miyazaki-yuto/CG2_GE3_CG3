@@ -41,8 +41,6 @@ void Editor::Initialize(
     history_.Initialize(&sceneSerializer_);
     history_.SetAssetManager(assetManager_);
     assetBrowser_.Initialize(assetManager_);
-    assetBrowser_.findLock = [this](const std::string& path) { return FindTeamLockFor(path); };
-    assetBrowser_.requestLock = [this](const std::string& path, bool acquire) { RequestTeamLockFor(path, acquire); };
     materialAssets_.Initialize(assetManager_, graphics_);
     postEffectsEditor_.Initialize(assetManager_, graphics_);
     shaderGraphEditor_.SetMaterialCreatedHandler([this](const std::string& guid) {

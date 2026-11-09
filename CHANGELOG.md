@@ -10,6 +10,9 @@
 
 ## 2026-11
 
+- **Git LFSをやめました:** FBXや音声も通常のGitで管理します。`git lfs install` / `git lfs pull` は不要です。Assimpは最新のコミットだけを取得します（`--depth 1`）。
+- **編集中の表示を削除しました:** ゲーム構成・ヒエラルキー・アセット画面の「編集中」の札と、「編集中にする」「編集を終える」のメニューはなくなりました。
+- **GitHub Actionsを削除しました。**
 - **マップ編集:** シーンビューの「マップ編集 (M)」で、歩いたり飛んだりしながらモデルやPrefabを置けます。右クリックで置く、左クリックで撤去、TABでインベントリ、1〜9でホットバー。詳しくは [MapEditor](Source/Editor/MapEditor.md) を見てください。パレットは `Resources/MapPalettes` に保存され、チームで共有されます。
 - **初心者向けの機能:** 詳しくは [BeginnerTools](Source/Editor/BeginnerTools.md) を見てください。
   - エラーと警告を日本語で見られる「問題」パネル

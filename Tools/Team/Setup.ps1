@@ -1,4 +1,4 @@
-param([switch]$CheckOnly,[switch]$SkipSubmodules,[switch]$SkipLfs)
+param([switch]$CheckOnly,[switch]$SkipSubmodules)
 $ErrorActionPreference='Stop'
 $projectRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $settings=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Toolchain.json') -Raw | ConvertFrom-Json
@@ -21,20 +21,11 @@ if (!(Get-Command git -ErrorAction SilentlyContinue)) {
     if (!(Test-Path -LiteralPath (Join-Path $bundledGit 'git.exe'))) {throw 'Git is missing. Run: winget install Git.Git'}
     $env:PATH=$bundledGit+';'+$env:PATH
 }
-# Called through cmd so a missing LFS only sets the exit code instead of raising a PowerShell error.
-& cmd.exe /d /c 'git lfs version >nul 2>&1'
-$hasLfs=$LASTEXITCODE -eq 0
-if (!$hasLfs) {Write-Warning 'Git LFS is missing. FBX and audio files cannot be added or downloaded. Run: winget install GitHub.GitLFS'}
 Write-Output ('Toolchain OK: '+$vsPath+' / '+$settings.toolset+' / SDK '+$settings.windowsSdk)
 if ($CheckOnly) {return}
 Push-Location $projectRoot
 try {
-    if (!$SkipSubmodules) { & git submodule update --init --recursive; if($LASTEXITCODE){throw 'Submodule initialization failed.'} }
-    if (!$SkipLfs) {
-        if(!$hasLfs){throw 'Git LFS is missing. Run: winget install GitHub.GitLFS'}
-        & git lfs install --local; if($LASTEXITCODE){throw 'Git LFS initialization failed.'}
-        & git lfs pull; if($LASTEXITCODE){throw 'Git LFS download failed.'}
-    }
+    if (!$SkipSubmodules) { & git submodule update --init --recursive --depth 1; if($LASTEXITCODE){throw 'Submodule initialization failed.'} }
     # Lets Git combine scene edits by object. The setting is per clone, so everyone runs this.
     & git config merge.cg2document.name 'CG2 document merge'
     & git config merge.cg2document.driver 'powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Team/MergeDocument.ps1 %O %A %B'

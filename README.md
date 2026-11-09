@@ -8,11 +8,10 @@ DirectX 12 で動く Windows 向けの 2D・3D ゲームエンジンです。初
 
 1. 次のものを入れます。
    - Visual Studio 2026（C++ によるデスクトップ開発）
-   - [Git](https://git-scm.com/) と [Git LFS](https://git-lfs.com/)
+   - [Git](https://git-scm.com/)
 
    ```powershell
    winget install --source winget Git.Git
-   winget install --source winget GitHub.GitLFS
    ```
 
 2. リポジトリを取得して、準備を実行します。外部ライブラリのビルドに時間がかかります。

@@ -42,7 +42,7 @@
 | 初心者向け | ✅ | 問題パネル（日本語の説明と直し方）、編集中の自動検証とヒエラルキーの印、再生中の表示と値を残す操作、シーンのひな形、ガイド、ノードの使用例、かんたん／標準／詳細の表示、ゴミ箱と使用箇所の確認、取り込みの整理と警告、gitのボタン | [BeginnerTools](Source/Editor/BeginnerTools.md) |
 | マップ編集 | ✅ | シーンビューを歩く／飛ぶ（2回Spaceで切り替え）、右クリックで配置・左クリックで撤去、緑／赤のゴースト、面への吸着（床・天井・壁）、グリッド／自由配置と回転・高さ、重なりと自分の体の確認、続けて置く、Undo、共有パレットと個人のホットバー、インベントリへのドラッグ登録、当たり判定の自動付与 | [MapEditor](Source/Editor/MapEditor.md) |
 | Scene View Gizmo | ✅ | 移動、回転、拡縮、Light／Camera表示 | |
-| 共同制作 | ✅ | 外部変更の検出、競合比較、一括検証、設定ガイド、ゲーム構成での「だれが編集中か」の札（`git lfs lock`） | [Coauthoring](Source/Editor/Coauthoring.md)、[Tools/Team/README](Tools/Team/README.md) |
+| 共同制作 | ✅ | 外部変更の検出、競合比較、一括検証、設定ガイド | [Coauthoring](Source/Editor/Coauthoring.md)、[Tools/Team/README](Tools/Team/README.md) |
 | ゲームの配布 | ✅ | `BuildGame.ps1` での書き出し、パック化、シェーダー事前変換、全画面、画面設定 | [Tools/Team/README](Tools/Team/README.md) |
 
 ## 1. 現在のエンジン概要
@@ -1030,7 +1030,6 @@ Unityのようなプロパティ単位のOverrideやNested Prefabはまだ実装
 
 - シーンの追加読み込み（サブシーン）
 - 入れ子Prefab、Prefab Variant
-- 自前のロックサーバー（`git lfs lock` を使います）
 - シーンのマージでの、IDが重なったオブジェクトの自動解決
 - Visual Scriptの複数ファイル共有関数ライブラリ、複数フレームにまたがるサブグラフ
 

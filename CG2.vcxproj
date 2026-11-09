@@ -539,7 +539,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Editor\TeamWorkspace.cpp" />
-    <ClCompile Include="Source\Editor\TeamLocks.cpp" />
     <ClCompile Include="Source\Editor\ProblemsPanel.cpp" />
     <ClCompile Include="Source\Editor\SceneChecks.cpp" />
     <ClInclude Include="Source\Editor\SceneChecks.h" />
@@ -573,7 +572,6 @@
     <ClInclude Include="Source\Editor\SceneTemplates.h" />
     <ClInclude Include="Source\Editor\PlayValueKeeper.h" />
     <ClInclude Include="Source\Editor\ProblemsPanel.h" />
-    <ClInclude Include="Source\Editor\TeamLocks.h" />
     <ClCompile Include="Source\Editor\EditorAutosave.cpp" />
     <ClInclude Include="Source\Editor\EditorAutosave.h" />
     <ClCompile Include="Source\Editor\EditorTeam.cpp" />

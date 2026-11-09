@@ -66,8 +66,8 @@ try {
 }
 
 $printed=& (Join-Path $PSScriptRoot 'CreateTeamRepository.ps1') -Url 'https://example.invalid/team.git' -PrintOnly
-Check ($printed.Count -eq 5) 'the repository script lists its five steps'
-Check (($printed -join "`n").Contains('lfs push --all origin')) 'the repository script sends LFS files'
+Check ($printed.Count -eq 3) 'the repository script lists its three steps'
+Check (($printed -join "`n").Contains('push -u origin --all')) 'the repository script pushes every branch'
 Check ((& $git -C $projectRoot remote get-url origin) -notlike '*example.invalid*') 'printing changes nothing'
 
 & (Join-Path $PSScriptRoot 'CheckScenes.ps1')

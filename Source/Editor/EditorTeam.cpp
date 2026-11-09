@@ -661,155 +661,12 @@ void Editor::DrawAutosaveRecovery() {
     }
 #endif
 }
-void Editor::StartLockTask(std::function<TeamLocks::Result()> task) {
-    // A detached thread rather than std::async: closing the editor must not wait for a slow server.
-    std::packaged_task<TeamLocks::Result()> job(std::move(task));
-    lockTask_ = job.get_future();
-    std::thread(std::move(job)).detach();
-}
-namespace {
-// The name the lock server knows us by. Personal, so it stays in the folder Git ignores.
-std::filesystem::path LockOwnerFile(const std::string& root) {
-    return W::Path(W::LocalDirectory(root)) / "TeamLockOwner.txt";
-}
-} // namespace
-void Editor::UpdateTeamLocks() {
-    if (!teamReady_ || teamRoot_.empty())
-        return;
-    if (!teamLockOwnerLoaded_) {
-        teamLockOwnerLoaded_ = true;
-        std::ifstream file(LockOwnerFile(teamRoot_), std::ios::binary);
-        std::string text;
-        if (file && std::getline(file, text)) {
-            while (!text.empty() && (text.back() == '\r' || text.back() == ' '))
-                text.pop_back();
-            teamLockOwner_ = text;
-        }
-    }
-    const auto learnOwner = [this](const std::vector<TeamLocks::Lock>& locks) {
-        for (const auto& lock : locks) {
-            if (!lock.mine || lock.owner.empty() || lock.owner == teamLockOwner_)
-                continue;
-            teamLockOwner_ = lock.owner;
-            std::error_code ec;
-            std::filesystem::create_directories(LockOwnerFile(teamRoot_).parent_path(), ec);
-            std::ofstream file(LockOwnerFile(teamRoot_), std::ios::binary | std::ios::trunc);
-            file << teamLockOwner_ << "\n";
-            return;
-        }
-    };
-    if (lockTask_.valid() && lockTask_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-        auto result = lockTask_.get();
-        if (result.kind == TeamLocks::Result::Kind::List) {
-            if (result.ok) {
-                learnOwner(result.locks);
-                teamLocks_ = std::move(result.locks);
-                TeamLocks::MarkMine(teamLocks_, teamLockOwner_);
-                if (teamLocksFailed_)
-                    teamLockMessage_.clear();
-                teamLocksKnown_ = true;
-                teamLocksFailed_ = false;
-            } else {
-                // Keep the last list on screen, shown as possibly out of date.
-                teamLocksFailed_ = true;
-                teamLockMessage_ = result.message;
-            }
-        } else {
-            teamLockMessage_ = result.message;
-            if (result.ok)
-                learnOwner(result.locks);
-            // Also after a failure: "someone else has it" is worth showing straight away.
-            teamLocksRequested_ = true;
-        }
-    }
-    const double now = Now();
-    if (now >= teamLocksNextPoll_)
-        teamLocksRequested_ = true;
-    if (!lockTask_.valid() && teamLocksRequested_) {
-        teamLocksRequested_ = false;
-        teamLocksNextPoll_ = now + 60.0;
-        StartLockTask([root = teamRoot_] { return TeamLocks::List(root); });
-    }
-}
-std::string Editor::TeamLockPathFor(const std::string& file) const {
-    // Before the team folder is known there is nothing to compare with, and nothing to remember.
-    if (file.empty() || teamRoot_.empty())
-        return {};
-    const auto found = teamLockPaths_.find(file);
-    if (found != teamLockPaths_.end())
-        return found->second;
-    auto path = TeamLocks::RepositoryPath(teamRoot_, file);
-    teamLockPaths_[file] = path;
-    return path;
-}
-std::string Editor::TeamLockPath(const std::string& guid) const {
-    const auto* document = documents_.Find(guid);
-    return document != nullptr ? TeamLockPathFor(document->path) : std::string{};
-}
-const TeamLocks::Lock* Editor::FindTeamLock(const std::string& guid) const {
-    return TeamLocks::Find(teamLocks_, TeamLockPath(guid));
-}
-const TeamLocks::Lock* Editor::FindTeamLockFor(const std::string& file) const {
-    // Most of the time nobody has anything locked: skip the path work for every asset on screen.
-    return teamLocks_.empty() ? nullptr : TeamLocks::Find(teamLocks_, TeamLockPathFor(file));
-}
-void Editor::RequestTeamLockFor(const std::string& file, bool acquire) {
-    const auto path = TeamLockPathFor(file);
-    if (path.empty()) {
-        teamLockMessage_ = "リポジトリの外のファイルは、編集中にできません。";
-        return;
-    }
-    if (lockTask_.valid()) {
-        teamLockMessage_ = "確認中です。少し待ってからもう一度押してください。";
-        return;
-    }
-    if (acquire)
-        StartLockTask([root = teamRoot_, path] { return TeamLocks::Acquire(root, path); });
-    else
-        StartLockTask([root = teamRoot_, path] { return TeamLocks::Release(root, path); });
-}
-void Editor::RequestTeamLock(const std::string& guid, bool acquire) {
-    const auto* document = documents_.Find(guid);
-    if (document == nullptr) {
-        teamLockMessage_ = "シーンが見つかりません。";
-        return;
-    }
-    RequestTeamLockFor(document->path, acquire);
-}
-void Editor::DrawTeamLocks() {
-#ifdef USE_IMGUI
-    ImGui::SeparatorText("編集中の表示");
-    const auto guid = documents_.ActiveGuid();
-    const auto* held = FindTeamLock(guid);
-    ImGui::BeginDisabled(lockTask_.valid() || TeamLockPath(guid).empty());
-    if (ImGui::Button("このシーンを編集中にする###TeamLock"))
-        RequestTeamLock(guid, true);
-    ImGui::SameLine();
-    if (ImGui::Button("編集を終える###TeamUnlock"))
-        RequestTeamLock(guid, false);
-    ImGui::SameLine();
-    if (ImGui::Button("一覧を更新###TeamLockRefresh"))
-        teamLocksRequested_ = true;
-    ImGui::EndDisabled();
-    if (held != nullptr && !held->mine)
-        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s さんがこのシーンを編集中です。", held->owner.c_str());
-    if (lockTask_.valid())
-        ImGui::TextDisabled("確認中...");
-    else if (!teamLockMessage_.empty())
-        ImGui::TextWrapped("%s", teamLockMessage_.c_str());
-    for (const auto& lock : teamLocks_)
-        ImGui::BulletText("%s (%s%s)", lock.path.c_str(), lock.owner.c_str(), lock.mine ? "、自分" : "");
-    ImGui::TextDisabled("ゲーム構成のカードにも表示します。知らせるだけで、保存は止めません。");
-    ImGui::TextDisabled("コミットやプッシュは不要です。LFSのロックに対応したサーバー（GitHubなど）が必要です。");
-#endif
-}
 void Editor::DrawTeamWorkspace(Scene& scene) {
 #ifdef USE_IMGUI
     (void)scene;
     DrawAutosaveRecovery();
     if (!teamReady_)
         return;
-    UpdateTeamLocks();
     if (!teamChanges_.empty()) {
         ImGui::SetNextWindowSize(ImVec2(400, 0), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("外部の変更###Team Notifications", nullptr,
@@ -927,7 +784,6 @@ void Editor::DrawTeamWorkspace(Scene& scene) {
                                            d.after.c_str());
                     }
             }
-            DrawTeamLocks();
             ImGui::SeparatorText("保存済みファイルの検証結果");
             ImGui::Text("検査ファイル: %zu / 指摘: %zu", teamReport_.files,
                         teamReport_.issues.size());

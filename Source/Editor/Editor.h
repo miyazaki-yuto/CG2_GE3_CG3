@@ -1,7 +1,6 @@
 ﻿#pragma once
 #include "VisualScriptComponent.h"
 #include "TeamWorkspace.h"
-#include "TeamLocks.h"
 #include "TeamGit.h"
 #include "EditorAutosave.h"
 #include <future>
@@ -178,8 +177,6 @@ private:
   public:
     // Standalone panel entry point for editor hosts and UI verification.
     void DrawTeamWorkspace(Scene& scene);
-    void DrawTeamLocks();
-    void StartLockTask(std::function<TeamLocks::Result()> task);
     void DrawAutosaveRecovery();
     void RunAutosave(Scene& scene);
     bool ProcessAutosaveRecovery(Scene& scene);
@@ -187,10 +184,6 @@ private:
     std::map<std::string, uint64_t> autosavedRevisions_;
     std::vector<EditorAutosave::Entry> autosaveRecovery_;
     bool autosaveRestoreRequested_ = false, autosavePopupOpened_ = false;
-    std::future<TeamLocks::Result> lockTask_;
-    std::vector<TeamLocks::Lock> teamLocks_;
-    std::string teamLockMessage_;
-    bool teamLocksRequested_ = true;
     // "最新を取得" / "保存して共有" (git, in the background).
     void DrawTeamShare(Scene& scene);
     bool HasUnsavedWork() const;
@@ -200,20 +193,6 @@ private:
     std::array<char, 256> gitCommitMessage_{};
     double nextGitStatus_ = 0;
     bool gitStatusKnown_ = false, gitTaskIsAction_ = false;
-    // Who is editing which scene. Polled in the background whether or not a panel shows it.
-    void UpdateTeamLocks();
-    std::string TeamLockPath(const std::string& guid) const;
-    const TeamLocks::Lock* FindTeamLock(const std::string& guid) const;
-    void RequestTeamLock(const std::string& guid, bool acquire);
-    // The same for any file (a prefab, an image): its path as the editor knows it.
-    std::string TeamLockPathFor(const std::string& file) const;
-    const TeamLocks::Lock* FindTeamLockFor(const std::string& file) const;
-    void RequestTeamLockFor(const std::string& file, bool acquire);
-    bool TeamLocksBusy() const { return lockTask_.valid(); }
-    double teamLocksNextPoll_ = 0;
-    bool teamLocksKnown_ = false, teamLocksFailed_ = false, teamLockOwnerLoaded_ = false;
-    std::string teamLockOwner_;
-    mutable std::map<std::string, std::string> teamLockPaths_;
 
   private:
     bool focusScriptAssetRequested_=false;

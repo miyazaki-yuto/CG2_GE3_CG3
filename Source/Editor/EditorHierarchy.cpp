@@ -35,15 +35,6 @@
 void Editor::DrawHierarchy(Scene& scene) {
     ImGui::Begin("ヒエラルキー###Hierarchy");
     ImGui::Text("シーン: %s", scene.GetName().c_str());
-    // Who has this scene, so nobody starts changing it without knowing (git lfs lock).
-    if (const auto* lock = compositionEnabled_ && !prefabDocuments_.IsOpen() ? FindTeamLock(documents_.ActiveGuid()) : nullptr) {
-        if (lock->mine) {
-            ImGui::TextColored({0.45f, 0.7f, 1.0f, 1}, "自分が編集中のシーンです。");
-        } else {
-            ImGui::TextColored({1.0f, 0.68f, 0.3f, 1}, "%s さんが編集中のシーンです。変更する前に声をかけてください。",
-                               lock->owner.empty() ? "だれか" : lock->owner.c_str());
-        }
-    }
     DrawSceneFileControls(scene);
     ImGui::Separator();
 
@@ -234,20 +225,6 @@ void Editor::DrawHierarchyNode(Scene& scene, GameObject& gameObject) {
         gameObject.GetName().c_str());
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
         selectedGameObjectId_ = gameObject.GetId();
-    }
-    // A prefab placed here is a file of its own: show who is editing that file.
-    if (const auto* prefab = gameObject.GetComponent<PrefabInstanceComponent>(); prefab != nullptr && assetManager_ != nullptr) {
-        if (const auto* lock = FindTeamLockFor(assetManager_->GetAssetPath(prefab->GetPrefabGuid()))) {
-            const std::string tag = lock->mine ? "自分が編集中" : (lock->owner.empty() ? "だれか" : lock->owner) + " が編集中";
-            const ImVec2 rowMin = ImGui::GetItemRectMin(), rowMax = ImGui::GetItemRectMax();
-            const ImVec2 size = ImGui::CalcTextSize(tag.c_str());
-            const float right = rowMax.x - ImGui::GetFontSize() * 1.8f; // Leaves room for the problem mark.
-            const ImVec2 first{right - size.x - 10, rowMin.y + 1}, last{right, rowMax.y - 1};
-            auto* draw = ImGui::GetWindowDrawList();
-            draw->AddRectFilled(first, last, lock->mine ? IM_COL32(52, 112, 190, 220) : IM_COL32(205, 120, 38, 220), 3);
-            draw->AddText({first.x + 5, (rowMin.y + rowMax.y - size.y) * 0.5f}, IM_COL32(255, 255, 255, 255), tag.c_str());
-            if (ImGui::IsMouseHoveringRect(first, last)) ImGui::SetTooltip("このPrefabのファイルを、%s。", tag.c_str());
-        }
     }
     // A mark at the end of the row when the scene check found something on this object.
     if (const auto mark = sceneIssueMarks_.find(gameObject.GetId()); mark != sceneIssueMarks_.end()) {

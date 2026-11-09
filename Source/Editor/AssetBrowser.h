@@ -2,7 +2,6 @@
 #include "AssetCatalog.h"
 #include "AssetTrash.h"
 #include "ImportRules.h"
-#include "TeamLocks.h"
 #include <functional>
 #include "AssetPreviewCache.h"
 #include "AssetFileOperations.h"
@@ -26,9 +25,6 @@ class AssetBrowser {
         ModelImportService::Preview modelImport;
     };
     void Initialize(AssetManager* assets);
-    // Set by the editor: who is editing a file, and asking to start or stop (git lfs lock).
-    std::function<const TeamLocks::Lock*(const std::string& path)> findLock;
-    std::function<void(const std::string& path, bool acquire)> requestLock;
     void Draw(bool locked);
     bool PopAction(Action& action);
     void Tick();
