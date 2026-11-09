@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <fstream>
+#include <string>
 #include "DisplaySettings.h"
 #include "GameProject.h"
 #include "GameTimer.h"
@@ -22,6 +23,9 @@ public:
 	~Engine();
 
 	void Initialize(HINSTANCE hInstance, int nCmdShow);
+	// ウィンドウ上部に出る題名を変える。Initializeより前に呼べば、その題名でウィンドウを作る。
+	// 空文字列なら既定の題名（Editorは"CG2"、ゲームはGameProjectの名前）を使う。
+	void SetWindowTitle(const std::wstring& title);
 	bool ProcessMessage();
 	Graphics* GetGraphics() const { return graphics_.get(); }
 	AssetManager* GetAssetManager() const { return assetManager_.get(); }
@@ -50,6 +54,7 @@ private:
 
 private:
 	HWND hWnd_ = nullptr;
+	std::wstring windowTitle_;
 	static constexpr int32_t kWindowWidth = 1280;
 	static constexpr int32_t kWindowHeight = 720;
 	uint32_t pendingResizeWidth_ = 0;

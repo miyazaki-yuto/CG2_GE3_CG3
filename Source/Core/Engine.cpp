@@ -137,6 +137,15 @@ Engine::~Engine()
 	}
 #endif
 }
+void Engine::SetWindowTitle(const std::wstring& title)
+{
+	windowTitle_ = title;
+	// 作成済みのウィンドウなら、その場で題名を書き換える。
+	if (hWnd_ != nullptr && !windowTitle_.empty()) {
+		SetWindowTextW(hWnd_, windowTitle_.c_str());
+	}
+}
+
 void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 {
 	OutputDebugStringA("Hello, DirectX\n");
@@ -154,13 +163,13 @@ void Engine::Initialize(HINSTANCE hInstance, int nCmdShow)
 #ifdef USE_IMGUI
 	const int32_t windowWidth = kWindowWidth;
 	const int32_t windowHeight = kWindowHeight;
-	const std::wstring windowTitle = L"CG2";
+	const std::wstring windowTitle = windowTitle_.empty() ? L"CG2" : windowTitle_;
 #else
 	const int32_t windowWidth = display_.windowWidth > 0 ? display_.windowWidth : gameInfo_.windowWidth;
 	const int32_t windowHeight = display_.windowHeight > 0 ? display_.windowHeight : gameInfo_.windowHeight;
 	const std::filesystem::path titlePath{
 		std::u8string(reinterpret_cast<const char8_t*>(gameInfo_.WindowTitle()))};
-	const std::wstring windowTitle = titlePath.wstring();
+	const std::wstring windowTitle = windowTitle_.empty() ? titlePath.wstring() : windowTitle_;
 #endif
 
 	// ウィンドウクラスの登録: OSがメッセージをWindowProcへ送るための設定

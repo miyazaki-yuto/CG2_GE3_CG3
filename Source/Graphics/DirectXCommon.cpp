@@ -418,6 +418,8 @@ void DirectXCommon::WaitForGpu() {
         assert(false && "Failed to signal the GPU completion fence.");
         return;
     }
+    // Resources retired from now on wait for the signal after this one, not for one already passed.
+    lastSubmittedFenceValue_ = fenceValueToSignal;
 
     if (fence_->GetCompletedValue() < fenceValueToSignal) {
         const HRESULT eventResult =
