@@ -2,9 +2,9 @@
 #include "VisualScriptJson.h"
 
 #include "DX12Utility.h"
+#include <wrl/implements.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cwctype>
@@ -479,33 +479,16 @@ bool cacheRecording = false;
 
 // Shader bytes read from the cache. Written by hand because creating a blob through DXC
 // would need the compiler DLL this path exists to avoid.
-class CachedShaderBlob final : public IDxcBlob {
+// WRL::RuntimeClassが参照カウントと破棄を受け持つので、new/deleteを書かずにWRL::Makeで作れる。
+class CachedShaderBlob final
+    : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>, IDxcBlob> {
   public:
     explicit CachedShaderBlob(std::vector<uint8_t> code) : code_(std::move(code)) {}
-    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override {
-        if (out == nullptr)
-            return E_POINTER;
-        if (id == __uuidof(IUnknown) || id == __uuidof(IDxcBlob)) {
-            *out = static_cast<IDxcBlob*>(this);
-            AddRef();
-            return S_OK;
-        }
-        *out = nullptr;
-        return E_NOINTERFACE;
-    }
-    ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
-    ULONG STDMETHODCALLTYPE Release() override {
-        const ULONG remaining = --references_;
-        if (remaining == 0)
-            delete this;
-        return remaining;
-    }
     LPVOID STDMETHODCALLTYPE GetBufferPointer() override { return code_.data(); }
     SIZE_T STDMETHODCALLTYPE GetBufferSize() override { return code_.size(); }
 
   private:
     std::vector<uint8_t> code_;
-    std::atomic<ULONG> references_{1};
 };
 
 D3D12_CULL_MODE ParseCullMode(const std::string& value) {
@@ -613,8 +596,8 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderManager::LoadShaderInternal(
         if (file) {
             std::vector<uint8_t> code{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
             if (!code.empty()) {
-                Microsoft::WRL::ComPtr<IDxcBlob> shader;
-                shader.Attach(new CachedShaderBlob(std::move(code)));
+                Microsoft::WRL::ComPtr<IDxcBlob> shader =
+                    Microsoft::WRL::Make<CachedShaderBlob>(std::move(code));
                 shaderCache_[key] = shader;
                 return shader;
             }
