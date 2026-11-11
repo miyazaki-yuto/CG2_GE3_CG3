@@ -53,7 +53,7 @@ private:
     // 1フレーム分の処理。終了すべき場合はfalseを返す。
     bool RunFrame();
     void ProcessPlayModeRequests();
-    // Play開始時の最初の状態（通常はタイトル）を予約する。
+    // Play開始時にシーンの更新を開始する状態を予約する。
     void StartFirstScene();
     void UpdateCameras(Scene& activeScene, bool isPlaying);
     void UpdateUI(Scene& activeScene, float deltaTime);

@@ -1,7 +1,6 @@
 #include "Game.h"
 
 #include "GameScene.h"
-#include "TitleScene.h"
 #include "FrameProfiler.h"
 #include "Diagnostics.h"
 #include "Engine.h"
@@ -421,7 +420,7 @@ bool Game::RunFrame() {
         SceneContext sceneContext{ activeScene, inputManager_, sampleGameObjectIds_, deltaTime, simulationDelta };
         sceneManager_.Update(sceneContext);
     } else if (sceneManager_.HasScene()) {
-        // Play終了。次のPlayはまたタイトルから始まる。
+        // Play終了。次のPlayはシーンの初期状態から始まる。
         sceneManager_.Clear();
     }
     // .prefabが外部で変更された場合、同じGUIDの全インスタンスを更新する。
@@ -484,12 +483,9 @@ void Game::ProcessPlayModeRequests() {
 }
 
 void Game::StartFirstScene() {
-    // 自動テスト（--smoke-test）は入力できないので、ゲーム本編から始めて更新処理まで確かめる。
-    if (options_.smokeFrames > 0) {
-        sceneManager_.ChangeScene<GameScene>();
-    } else {
-        sceneManager_.ChangeScene<TitleScene>();
-    }
+    // Play starts updating the selected world immediately. A title screen belongs
+    // in the project's startup scene, not in an invisible input gate here.
+    sceneManager_.ChangeScene<GameScene>();
 }
 
 void Game::UpdateCameras(Scene& activeScene, bool isPlaying) {
