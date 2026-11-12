@@ -2395,6 +2395,16 @@ void VisualScriptEditor::DrawNode(
             }
             break;
         }
+        case VisualScriptNodeType::SpawnExplosion: {
+            setPropertyCursor(0.0f);
+            ImGui::TextUnformatted("大きさ（1で標準、未接続時）");
+            setPropertyCursor(22.0f);
+            ImGui::SetNextItemWidth(propertyWidth);
+            const VisualScriptGraph before = graph;
+            ImGui::DragFloat("###ExplosionScale", &node.floatValue, 0.05f, 0.1f, 5.0f);
+            recordActivation(before);
+            break;
+        }
         case VisualScriptNodeType::FloatValue:
         case VisualScriptNodeType::PrintFloat: {
             setPropertyCursor(0.0f);

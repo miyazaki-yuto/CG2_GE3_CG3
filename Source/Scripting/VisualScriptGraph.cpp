@@ -22,6 +22,10 @@ const std::vector<Pin> kDestroyInputs{ { "実行", Type::Execution }, { "対象"
 const std::vector<Pin> kSetObjectInputs{ { "実行", Type::Execution }, { "値", Type::GameObject } };
 const std::vector<Pin> kSpawnInputs{ { "実行", Type::Execution }, { "ワールド座標", Type::Vector3 } };
 const std::vector<Pin> kSpawnOutputs{ { "次", Type::Execution }, { "生成物", Type::GameObject } };
+const std::vector<Pin> kExplosionInputs{ { "実行", Type::Execution }, { "ワールド座標", Type::Vector3 }, { "大きさ", Type::Float } };
+const std::vector<Pin> kExplosionOutputs{ { "次", Type::Execution }, { "爆発", Type::GameObject } };
+const std::vector<Pin> kBulletInputs{ { "実行", Type::Execution }, { "始点 (world)", Type::Vector3 }, { "方向 (world)", Type::Vector3 } };
+const std::vector<Pin> kBulletOutputs{ { "次", Type::Execution }, { "弾", Type::GameObject } };
 const std::vector<Pin> kClampInputs{ { "値", Type::Float }, { "最小", Type::Float }, { "最大", Type::Float } };
 const std::vector<Pin> kVectorPairInputs{ { "A", Type::Vector3 }, { "B", Type::Vector3 } };
 const std::vector<Pin> kVectorScaleInputs{ { "ベクトル", Type::Vector3 }, { "係数", Type::Float } };
@@ -202,6 +206,9 @@ VisualScriptNode& VisualScriptGraph::AddNode(
     }
     if (type == VisualScriptNodeType::AddImpulse) {
         node.vectorValue = { 0.0f, 5.0f, 0.0f };
+    }
+    if (type == VisualScriptNodeType::SpawnExplosion) {
+        node.floatValue = 1.0f;
     }
     if (type == VisualScriptNodeType::GetBooleanVariable ||
         type == VisualScriptNodeType::SetBooleanVariable) {
@@ -786,6 +793,8 @@ const char* VisualScriptGraph::GetNodeTypeName(VisualScriptNodeType type) {
     case VisualScriptNodeType::IsRebinding: return "IsRebinding";
     case VisualScriptNodeType::ShowBinding: return "ShowBinding";
     case VisualScriptNodeType::ResetBindings: return "ResetBindings";
+    case VisualScriptNodeType::SpawnExplosion: return "SpawnExplosion";
+    case VisualScriptNodeType::FireExplosiveBullet: return "FireExplosiveBullet";
     case VisualScriptNodeType::SetUIVisible: return "SetUIVisible";
     case VisualScriptNodeType::ChangeScene: return "ChangeScene";
     case VisualScriptNodeType::GetSharedFloat: return "GetSharedFloat";
@@ -824,7 +833,7 @@ bool VisualScriptGraph::TryParseNodeType(
     const std::string& text,
     VisualScriptNodeType& type) {
     for (int value = static_cast<int>(VisualScriptNodeType::EventStart);
-         value <= static_cast<int>(VisualScriptNodeType::ResetBindings); ++value) {
+         value <= static_cast<int>(VisualScriptNodeType::FireExplosiveBullet); ++value) {
         const auto candidate = static_cast<VisualScriptNodeType>(value);
         if (text == GetNodeTypeName(candidate)) {
             type = candidate;
@@ -992,6 +1001,8 @@ const std::vector<VisualScriptPinDefinition>& VisualScriptGraph::GetInputPins(
     case VisualScriptNodeType::StopVibration:
     case VisualScriptNodeType::BeginRebind:
     case VisualScriptNodeType::ResetBindings: return kExecutionOnlyInputs;
+    case VisualScriptNodeType::SpawnExplosion: return kExplosionInputs;
+    case VisualScriptNodeType::FireExplosiveBullet: return kBulletInputs;
     case VisualScriptNodeType::ShowBinding: return kDestroyInputs;
     case VisualScriptNodeType::IsGamePaused:
     case VisualScriptNodeType::GetUnscaledDelta:
@@ -1165,6 +1176,8 @@ const std::vector<VisualScriptPinDefinition>& VisualScriptGraph::GetOutputPins(
     case VisualScriptNodeType::BeginRebind:
     case VisualScriptNodeType::ShowBinding:
     case VisualScriptNodeType::ResetBindings: return kActionOutput;
+    case VisualScriptNodeType::SpawnExplosion: return kExplosionOutputs;
+    case VisualScriptNodeType::FireExplosiveBullet: return kBulletOutputs;
     case VisualScriptNodeType::IsGamePaused:
     case VisualScriptNodeType::IsRebinding: return kBooleanValueOutput;
     case VisualScriptNodeType::GetUnscaledDelta: return kFloatOutput;
@@ -1926,6 +1939,14 @@ const std::vector<VisualScriptGraph::NodeCatalogEntry>& VisualScriptGraph::GetNo
         {VisualScriptNodeType::ResetBindings, "キー割り当てを初期値に戻す", "入力",
          "キーコンフィグ 初期化 リセット rebind reset",
          "アクションの割り当てを初期値に戻します。空にするとすべて戻します。"},
+        {VisualScriptNodeType::SpawnExplosion, "爆発を起こす", "演出",
+         "爆発 核 キノコ雲 衝撃波 閃光 破片 火花 explosion nuke blast",
+         "ワールド座標で巨大な爆発を起こします。閃光・衝撃波・火花・破片・火球のあと、キノコ雲が昇ります。"
+         "座標を未接続にすると自分の位置で起きます。大きさは1が標準です。"},
+        {VisualScriptNodeType::FireExplosiveBullet, "爆発する弾を撃つ", "演出",
+         "弾 撃つ 発射 射撃 爆発 bullet shoot fire explosion",
+         "始点から方向へ光る弾を撃ちます。何かに当たるとその場で爆発します（遠くで当たるほど大きい）。"
+         "自分の体には当たりません。未接続なら自分の位置から前方へ撃ちます。"},
         {VisualScriptNodeType::GetUITextLength, "UIの文字数", "UI / テキスト",
          "文字数 文字送り 会話 長さ length",
          "表示される文字数を返します。タグは数えません。文字送りの終わりを調べられます。"},

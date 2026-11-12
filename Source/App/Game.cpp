@@ -417,7 +417,7 @@ bool Game::RunFrame() {
         if (!sceneManager_.HasScene()) {
             StartFirstScene();
         }
-        SceneContext sceneContext{ activeScene, inputManager_, sampleGameObjectIds_, deltaTime, simulationDelta };
+        SceneContext sceneContext{ activeScene, inputManager_, sampleGameObjectIds_, deltaTime, simulationDelta, graphics_ };
         sceneManager_.Update(sceneContext);
     } else if (sceneManager_.HasScene()) {
         // Play終了。次のPlayはシーンの初期状態から始まる。

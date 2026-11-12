@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cctype>
 void ShaderGraphEditor::CreateExample(int example) {
-    if (example < 0 || example > 6)
+    if (example < 0 || example > 9)
         return;
     EndEdit();
     const auto before = Capture();
@@ -29,6 +29,13 @@ void ShaderGraphEditor::CreateExample(int example) {
         settings_.blend = Blend::Transparent;
         settings_.depthWrite = false;
     }
+    // 爆発の火球は加算、煙は半透明。どちらもライティングしない。破片は不透明のPBR。
+    if (example == 7 || example == 8) {
+        settings_.domain = Domain::Unlit;
+        settings_.blend = example == 7 ? Blend::Additive : Blend::Transparent;
+        settings_.depthWrite = false;
+        output.type = NodeType::Output;
+    }
     output.name = example == 2 ? "画面出力" : "表面";
     output.propertyId = TeamWorkspace::NewIdentity();
     nodes_.push_back(output);
@@ -43,7 +50,9 @@ void ShaderGraphEditor::CreateExample(int example) {
         std::string error;
         Connect(from, pin, to, input, error);
     };
-    if (example == 3) {
+    if (example >= 7) {
+        BuildExplosionExample(example, output.id);
+    } else if (example == 3) {
         const int fresnel = add(NodeType::Fresnel, "輪郭の強さ"),
                   color = add(NodeType::Vector3, "リムの色", {.1f, .5f, 1, 0}),
                   multiply = add(NodeType::Multiply, "発光する縁"),
@@ -505,4 +514,174 @@ void ShaderGraphEditor::ExposeExampleParameters() {
             ui.defaultSrgb = n.srgb;
             ui.defaultsCaptured = true;
         }
+}
+
+// 爆発エフェクトの材質（ExplosionComponentが使う）。HLSLの関数はResources/Shaders/Includes/Explosion.hlsliにあり、
+// 自作HLSLノードから呼ぶ。Heat・Opacity・Seed・Displace・Ageはゲームが毎フレーム書き換える数値。
+// 7: 火球（加算）　8: 煙・キノコ雲（半透明）　9: 破片（不透明PBR）
+void ShaderGraphEditor::BuildExplosionExample(int example, int outputId) {
+    const char* include = "Resources/Shaders/Includes/Explosion.hlsli";
+    const auto add = [&](NodeType type, const char* name,
+                         std::array<float, 4> value = std::array<float, 4>{1, 1, 1, 1}) {
+        const int id = AddNode(type);
+        RenameNode(id, name);
+        SetValue(id, value);
+        return id;
+    };
+    const auto wire = [&](int from, int to, const char* input, const char* pin = "Value") {
+        std::string error;
+        Connect(from, pin, to, input, error);
+    };
+    const auto code = [&](const char* name, const std::vector<FunctionPin>& inputs, ValueType result,
+                          const char* body, Space space = Space::Generic) {
+        const int id = AddNode(NodeType::CustomHLSL);
+        RenameNode(id, name);
+        std::string error;
+        ConfigureCustomHLSL(id, inputs, result, body, include, error, space);
+        return id;
+    };
+    using V = ValueType;
+    using S = Space;
+    const bool fire = example == 7;
+
+    // ゲームから変える数値。名前の英字部分が材質のパラメーター名になる。
+    const int tint = add(NodeType::Color, "Tint 色",
+                         fire           ? std::array<float, 4>{1, .92f, .82f, 1}
+                         : example == 8 ? std::array<float, 4>{.4f, .34f, .3f, 1}
+                                        : std::array<float, 4>{.32f, .29f, .27f, 1});
+    const int heat = add(NodeType::Float, "Heat 熱さ", {1, 0, 0, 0});
+    const int seed = add(NodeType::Float, "Seed 模様のずれ", {0, 0, 0, 0});
+    const int position = add(NodeType::ObjectPosition, "ローカル位置");
+
+    if (example == 9) {
+        // 破片：岩の色をPBRで照らし、熱いうちはひびが溶岩のように光る。
+        const int grain = code("岩の模様", {{"P", "ローカル位置", V::Vector3, S::Object}, {"Seed", "模様のずれ", V::Float}},
+                               V::Float, "return ExplosionFbm(P * 3.0 + Seed * 5.7);");
+        const int color = code("岩の色", {{"Tint", "色", V::Vector4}, {"Grain", "模様", V::Float}}, V::Vector4,
+                               "return float4(Tint.rgb * (0.55 + 0.45 * Grain), 1.0);");
+        const int crack = code("溶岩のひび",
+                               {{"P", "ローカル位置", V::Vector3, S::Object}, {"Seed", "模様のずれ", V::Float},
+                                {"Heat", "熱さ", V::Float}},
+                               V::Vector3,
+                               "float3 p = P * 3.0 + Seed * 5.7;\n"
+                               "float crack = 1.0 - saturate(abs(ExplosionFbm(p * 1.7) - 0.5) * 9.0);\n"
+                               "return ExplosionFireColor(0.45 + 0.55 * Heat) * (crack * 0.8 + 0.25) * Heat * 6.0;");
+        const int roughness = add(NodeType::Float, "粗さ", {.9f, 0, 0, 0});
+        wire(position, grain, "P");
+        wire(seed, grain, "Seed");
+        wire(tint, color, "Tint");
+        wire(grain, color, "Grain");
+        wire(position, crack, "P");
+        wire(seed, crack, "Seed");
+        wire(heat, crack, "Heat");
+        wire(color, outputId, "BaseColor");
+        wire(roughness, outputId, "Roughness");
+        wire(crack, outputId, "Emission");
+        return;
+    }
+
+    const int opacity = add(NodeType::Float, "Opacity 濃さ", {1, 0, 0, 0});
+    const int displace = add(NodeType::Float, "Displace 盛り上がり", {fire ? .35f : .7f, 0, 0, 0});
+    const int age = add(NodeType::Float, "Age 経過秒", {0, 0, 0, 0});
+    const int normal = add(NodeType::Normal, "表面の法線");
+    const int world = add(NodeType::WorldPosition, "ワールド位置");
+    const int camera = add(NodeType::CameraPosition, "カメラ位置");
+
+    // もこもこの形：ノイズで球の表面を押し出す（頂点）。同じノイズを色にも使う（ピクセル）。
+    const int billow = code("もこもこノイズ",
+                            {{"P", "ローカル位置", V::Vector3, S::Object}, {"Seed", "模様のずれ", V::Float},
+                             {"Age", "経過秒", V::Float}},
+                            V::Float, "return ExplosionBillow(P, Seed, Age);");
+    const int push = code("表面を押し出す",
+                          {{"P", "ローカル位置", V::Vector3, S::Object}, {"Billow", "もこもこ", V::Float},
+                           {"Seed", "模様のずれ", V::Float}, {"Age", "経過秒", V::Float},
+                           {"Displace", "盛り上がり", V::Float}},
+                          V::Vector3,
+                          "float detail = ExplosionNoise3(P * 6.0 + Seed * 3.1 + Age * 0.8);\n"
+                          "return normalize(P) * (Billow * 0.85 + detail * 0.15 - 0.35) * Displace;",
+                          S::Object);
+    const int vertex = add(NodeType::VertexOutput, "頂点を盛り上げる");
+    const int rim = code("縁の明るさ",
+                         {{"N", "法線", V::Vector3, S::World}, {"WorldPosition", "ワールド位置", V::Vector3, S::World},
+                          {"Camera", "カメラ位置", V::Vector3, S::World}},
+                         V::Float, "return ExplosionRim(N, WorldPosition, Camera);");
+    const int alpha = code(fire ? "縁を柔らかく消す（炎）" : "縁を柔らかく消す（煙）",
+                           {{"Opacity", "濃さ", V::Float}, {"Rim", "縁の明るさ", V::Float}, {"Billow", "もこもこ", V::Float},
+                            {"WorldPosition", "ワールド位置", V::Vector3, S::World},
+                            {"Camera", "カメラ位置", V::Vector3, S::World}},
+                           V::Float,
+                           fire ? "return saturate(Opacity * smoothstep(0.0, 0.45, Rim) * saturate(0.35 + Billow) *\n"
+                                  "                ExplosionNearFade(WorldPosition, Camera));"
+                                : "return saturate(Opacity * smoothstep(0.02, 0.4, Rim) * saturate(0.45 + Billow) *\n"
+                                  "                ExplosionNearFade(WorldPosition, Camera));");
+    wire(position, billow, "P");
+    wire(seed, billow, "Seed");
+    wire(age, billow, "Age");
+    wire(position, push, "P");
+    wire(billow, push, "Billow");
+    wire(seed, push, "Seed");
+    wire(age, push, "Age");
+    wire(displace, push, "Displace");
+    wire(push, vertex, "Offset");
+    wire(normal, rim, "N");
+    wire(world, rim, "WorldPosition");
+    wire(camera, rim, "Camera");
+    wire(opacity, alpha, "Opacity");
+    wire(rim, alpha, "Rim");
+    wire(billow, alpha, "Billow");
+    wire(world, alpha, "WorldPosition");
+    wire(camera, alpha, "Camera");
+    wire(alpha, outputId, "Alpha");
+
+    if (fire) {
+        // 火球：正面ほど熱く、こぶの谷は冷える。温度を炎の色へ変え、熱いほど強く光らせる。
+        const int temperature = code("炎の温度",
+                                     {{"Heat", "熱さ", V::Float}, {"Rim", "縁の明るさ", V::Float},
+                                      {"Billow", "もこもこ", V::Float}, {"P", "ローカル位置", V::Vector3, S::Object},
+                                      {"Seed", "模様のずれ", V::Float}, {"Age", "経過秒", V::Float}},
+                                     V::Float,
+                                     "float flicker = ExplosionNoise3(P * 9.0 + Age * 6.0 + Seed);\n"
+                                     "return Heat * (0.3 + 0.6 * Rim) * (0.6 + 0.5 * Billow) + flicker * 0.08 * Heat;");
+        const int color = code("炎の色と光",
+                               {{"Temperature", "温度", V::Float}, {"Heat", "熱さ", V::Float}, {"Rim", "縁の明るさ", V::Float},
+                                {"Tint", "色", V::Vector4}},
+                               V::Vector4,
+                               "float glow = (1.0 + 2.5 * Heat * Heat) * (0.5 + 0.5 * Rim);\n"
+                               "return float4(ExplosionFireColor(Temperature) * Tint.rgb * glow, 1.0);");
+        wire(heat, temperature, "Heat");
+        wire(rim, temperature, "Rim");
+        wire(billow, temperature, "Billow");
+        wire(position, temperature, "P");
+        wire(seed, temperature, "Seed");
+        wire(age, temperature, "Age");
+        wire(temperature, color, "Temperature");
+        wire(heat, color, "Heat");
+        wire(rim, color, "Rim");
+        wire(tint, color, "Tint");
+        wire(color, outputId, "Color");
+        return;
+    }
+
+    // 煙：上からの光で明るく下は暗い雲の色に、熱いうちは内側から燃える光を足す。
+    const int cloud = code("雲の明るさ",
+                           {{"N", "法線", V::Vector3, S::World}, {"Tint", "色", V::Vector4}, {"Billow", "もこもこ", V::Float}},
+                           V::Vector4,
+                           "float sky = saturate(normalize(N).y * 0.5 + 0.5);\n"
+                           "return float4(Tint.rgb * lerp(0.22, 1.0, sky) * (0.55 + 0.5 * Billow), 1.0);");
+    const int inner = code("内側で燃える光",
+                           {{"N", "法線", V::Vector3, S::World}, {"Heat", "熱さ", V::Float}, {"Billow", "もこもこ", V::Float}},
+                           V::Vector4,
+                           "float sky = saturate(normalize(N).y * 0.5 + 0.5);\n"
+                           "float inner = Heat * saturate(1.15 - Billow) * saturate(1.2 - sky);\n"
+                           "return float4(ExplosionFireColor(0.2 + 0.5 * Heat) * inner * (0.4 + 2.0 * Heat), 0.0);");
+    const int sum = add(NodeType::Add, "光を足す");
+    wire(normal, cloud, "N");
+    wire(tint, cloud, "Tint");
+    wire(billow, cloud, "Billow");
+    wire(normal, inner, "N");
+    wire(heat, inner, "Heat");
+    wire(billow, inner, "Billow");
+    wire(cloud, sum, "A");
+    wire(inner, sum, "B");
+    wire(sum, outputId, "Color");
 }

@@ -32,6 +32,7 @@
 #include <sstream>
 #include <iomanip>
 #include "TransformComponent.h"
+#include "ExplosionActions.h"
 
 #include <cmath>
 #include <algorithm>
@@ -686,6 +687,7 @@ bool VisualScriptRuntime::ExecuteNodeImpl(
         switch(node.type){
         case VisualScriptNodeType::NextScene:case VisualScriptNodeType::GoToScene:case VisualScriptNodeType::RestartScene:case VisualScriptNodeType::ChangeScene:
         case VisualScriptNodeType::SaveGame:case VisualScriptNodeType::LoadGame:case VisualScriptNodeType::SetSharedFloat:case VisualScriptNodeType::SetSharedBoolean:case VisualScriptNodeType::SetSharedVector3:
+        case VisualScriptNodeType::SpawnExplosion:case VisualScriptNodeType::FireExplosiveBullet:
             error="このゲーム処理は演出プレビューでは実行しません。";return false;
         case VisualScriptNodeType::SpawnPrefab:case VisualScriptNodeType::DestroyGameObject:
             if(simulationPreview_)break;
@@ -1432,6 +1434,33 @@ bool VisualScriptRuntime::ExecuteNodeImpl(
         if (spawned == nullptr) { return false; }
         spawned->GetTransform().SetWorldPosition(position.vector);
         spawnedObjects_[node.id] = spawned->GetId();
+        error.clear();
+        return ExecuteOutput(graph, node.id, 0, owner, inputManager, deltaTime, budget, error);
+    }
+    case VisualScriptNodeType::SpawnExplosion: {
+        Scene* scene = owner.GetScene();
+        if (scene == nullptr) { error = "シーンがありません。"; return false; }
+        Value position, scale;
+        if (!ReadInput(graph, node, 1, MakeVector(owner.GetTransform().GetWorldPosition()), owner, inputManager, deltaTime, budget, 0, position, error) ||
+            !ReadInput(graph, node, 2, MakeFloat(node.floatValue), owner, inputManager, deltaTime, budget, 0, scale, error)) { return false; }
+        GameObject* explosion = ExplosionActions::SpawnExplosion(*scene, position.vector, {0.0f, 1.0f, 0.0f}, scale.number);
+        if (explosion == nullptr) { error = "爆発を作れませんでした。描画の準備ができていません。"; return false; }
+        spawnedObjects_[node.id] = explosion->GetId();
+        error.clear();
+        return ExecuteOutput(graph, node.id, 0, owner, inputManager, deltaTime, budget, error);
+    }
+    case VisualScriptNodeType::FireExplosiveBullet: {
+        Scene* scene = owner.GetScene();
+        if (scene == nullptr) { error = "シーンがありません。"; return false; }
+        // 未接続なら、自分の位置から自分の前方（ローカルの+Z）へ撃つ。
+        const Matrix4x4 world = owner.GetTransform().GetWorldMatrix();
+        const Vector3 forward{world.m[2][0], world.m[2][1], world.m[2][2]};
+        Value origin, direction;
+        if (!ReadInput(graph, node, 1, MakeVector(owner.GetTransform().GetWorldPosition()), owner, inputManager, deltaTime, budget, 0, origin, error) ||
+            !ReadInput(graph, node, 2, MakeVector(forward), owner, inputManager, deltaTime, budget, 0, direction, error)) { return false; }
+        GameObject* bullet = ExplosionActions::FireBullet(*scene, origin.vector, direction.vector, owner.GetId());
+        if (bullet == nullptr) { error = "弾を撃てませんでした。方向が0か、描画の準備ができていません。"; return false; }
+        spawnedObjects_[node.id] = bullet->GetId();
         error.clear();
         return ExecuteOutput(graph, node.id, 0, owner, inputManager, deltaTime, budget, error);
     }
@@ -2367,6 +2396,13 @@ bool VisualScriptRuntime::EvaluateOutputImpl(
     }
     case VisualScriptNodeType::Self: result = MakeGameObject(&owner); return true;
     case VisualScriptNodeType::CollisionOther: result = MakeGameObject(eventGameObject_); return true;
+    case VisualScriptNodeType::SpawnExplosion:
+    case VisualScriptNodeType::FireExplosiveBullet: {
+        const auto it = spawnedObjects_.find(node.id);
+        if (outputPinIndex != 1 || it == spawnedObjects_.end()) { error = "爆発・弾のノードを先に実行してください。"; return false; }
+        result = MakeGameObject(owner.GetScene()->FindGameObject(it->second));
+        return true;
+    }
     case VisualScriptNodeType::SpawnPrefab: {
         const auto it = spawnedObjects_.find(node.id);
         if (outputPinIndex != 1 || it == spawnedObjects_.end()) { error = "Prefab生成ノードを先に実行してください。"; return false; }

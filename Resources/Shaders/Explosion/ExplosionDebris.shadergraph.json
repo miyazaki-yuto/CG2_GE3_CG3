@@ -1,0 +1,433 @@
+{
+  "comments": [],
+  "graphId": "a41bae95-9c0a-445e-aa07-77313cdee57a",
+  "name": "ExplosionDebris",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "BaseColor": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "Emission": {
+          "node": 8,
+          "pin": "Value"
+        },
+        "Roughness": {
+          "node": 9,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "表面",
+      "propertyId": "fc514218-1141-4f02-86ab-4801cedbc329",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Surface",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Color2",
+      "name": "Tint 色",
+      "propertyId": "5375cae4-acdc-4bf7-b876-5a9f9a693091",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.31999999284744263,
+          0.28999999165534973,
+          0.27000001072883606,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "RGBAカラー。マテリアルごとに上書きできます。",
+        "displayName": "Tint 色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.31999999284744263,
+        0.28999999165534973,
+        0.27000001072883606,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float3",
+      "name": "Heat 熱さ",
+      "propertyId": "9e947a48-282a-409b-864d-20edf7fbbc72",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Heat 熱さ",
+        "exposed": true,
+        "maximum": 3,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 4,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float4",
+      "name": "Seed 模様のずれ",
+      "propertyId": "525a76ea-9a71-4087-bdd5-e79872f6dc9c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "動き",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Seed 模様のずれ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ObjectPosition5",
+      "name": "ローカル位置",
+      "propertyId": "a17702a6-ab03-4bdc-b684-f8da1452c7ae",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ObjectPosition",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "function": {
+        "code": "return ExplosionFbm(P * 3.0 + Seed * 5.7);",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ローカル位置",
+            "name": "P",
+            "space": 1,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "模様のずれ",
+            "name": "Seed",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 0,
+        "subgraph": ""
+      },
+      "id": 6,
+      "inputs": {
+        "P": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Seed": {
+          "node": 4,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL6",
+      "name": "岩の模様",
+      "propertyId": "edc09134-e853-4383-9e65-7b26e670f25c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "function": {
+        "code": "return float4(Tint.rgb * (0.55 + 0.45 * Grain), 1.0);",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "色",
+            "name": "Tint",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "模様",
+            "name": "Grain",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 7,
+      "inputs": {
+        "Grain": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "Tint": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL7",
+      "name": "岩の色",
+      "propertyId": "a55aaf91-43ea-4c60-84f8-3b1a282caa73",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "function": {
+        "code": "float3 p = P * 3.0 + Seed * 5.7;\u000afloat crack = 1.0 - saturate(abs(ExplosionFbm(p * 1.7) - 0.5) * 9.0);\u000areturn ExplosionFireColor(0.45 + 0.55 * Heat) * (crack * 0.8 + 0.25) * Heat * 6.0;",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ローカル位置",
+            "name": "P",
+            "space": 1,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "模様のずれ",
+            "name": "Seed",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "熱さ",
+            "name": "Heat",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 2,
+        "subgraph": ""
+      },
+      "id": 8,
+      "inputs": {
+        "Heat": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "P": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Seed": {
+          "node": 4,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL8",
+      "name": "溶岩のひび",
+      "propertyId": "9687dd10-1f30-42aa-b919-cf9114e4dade",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 240
+    },
+    {
+      "id": 9,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float9",
+      "name": "粗さ",
+      "propertyId": "46e66ed6-838f-4fff-b6b6-7bdf137597b6",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.89999997615814209,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "粗さ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.89999997615814209,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 816
+    }
+  ],
+  "settings": {
+    "blend": 0,
+    "cutoff": 0.5,
+    "depthWrite": true,
+    "domain": 1,
+    "postScope": 0,
+    "twoSided": false
+  },
+  "version": 6
+}

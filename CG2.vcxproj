@@ -263,6 +263,11 @@
     <ClCompile Include="Source\App\SceneManager.cpp" />
     <ClCompile Include="Source\App\TitleScene.cpp" />
     <ClCompile Include="Source\App\GameScene.cpp" />
+    <ClCompile Include="Source\App\ExplosionSystem.cpp" />
+    <ClCompile Include="Source\App\ExplosionActions.cpp" />
+    <ClCompile Include="Source\App\ExplosionComponent.cpp" />
+    <ClCompile Include="Source\App\BulletComponent.cpp" />
+    <ClCompile Include="Source\App\ExplosionShockwaveFeature.cpp" />
     <ClCompile Include="Source\Graphics\Sprite.cpp" />
     <ClCompile Include="Source\Components\SpriteRendererComponent.cpp" />
     <ClCompile Include="Source\Graphics\TextureManager.cpp" />
@@ -342,6 +347,10 @@
     <ClInclude Include="Source\App\SceneManager.h" />
     <ClInclude Include="Source\App\TitleScene.h" />
     <ClInclude Include="Source\App\GameScene.h" />
+    <ClInclude Include="Source\App\ExplosionSystem.h" />
+    <ClInclude Include="Source\App\ExplosionActions.h" />
+    <ClInclude Include="Source\App\ExplosionComponent.h" />
+    <ClInclude Include="Source\App\BulletComponent.h" />
     <ClInclude Include="Source\Graphics\Sprite.h" />
     <ClInclude Include="Source\Components\SpriteRendererComponent.h" />
     <ClInclude Include="Source\Graphics\TextureManager.h" />
@@ -637,6 +646,8 @@
     <ClCompile Include="Source\Graphics\CodeMaterialExamples.cpp" />
     <ClInclude Include="Source\Graphics\MaterialShader.h" />
     <None Include="Shaders\Code\Pulse.PS.hlsl" />
+    <None Include="Shaders\Features\ExplosionShockwave.CS.hlsl" />
+    <None Include="Resources\Shaders\Includes\Explosion.hlsli" />
     <None Include="Shaders\Code\Wind.VS.hlsl" />
     <None Include="Shaders\Code\Wind.PS.hlsl" />
     <None Include="Shaders\Code\WindCommon.hlsli" />

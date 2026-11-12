@@ -283,6 +283,13 @@ void ShaderGraphEditor::Draw() {
             CreateExample(5);
         if (ImGui::MenuItem("自作HLSLのトゥーン階調"))
             CreateExample(6);
+        ImGui::Separator();
+        if (ImGui::MenuItem("爆発：火球（加算・頂点変形）"))
+            CreateExample(7);
+        if (ImGui::MenuItem("爆発：煙・キノコ雲（半透明・頂点変形）"))
+            CreateExample(8);
+        if (ImGui::MenuItem("爆発：溶岩の破片（PBR）"))
+            CreateExample(9);
         ImGui::EndPopup();
     }
     ImGui::SameLine();

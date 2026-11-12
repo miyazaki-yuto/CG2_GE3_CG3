@@ -395,6 +395,8 @@ class ShaderGraphEditor {
     bool ValidatePresentations(std::vector<Diagnostic>& errors) const;
     bool UpgradeBuiltinToon();
     bool UpgradeBuiltinGlass();
+    // 作例7〜9：爆発エフェクトの火球・煙・破片の材質をノードで組み立てる。
+    void BuildExplosionExample(int example, int outputId);
     void ExposeExampleParameters();
     void DrawEasySettings();
     void DrawParameterAuthoring(Node& node);

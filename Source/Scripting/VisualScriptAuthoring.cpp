@@ -531,6 +531,7 @@ std::vector<VisualScriptAuthoring::Parameter> VisualScriptAuthoring::GetParamete
     case N::BeginRebind:
     case N::ShowBinding: return { P("Action","入力アクション名","string",Field::String),P("Slot","その機器で何番目の割り当てか","integer",Field::Key,0,32),P("Device","0=キーボードとマウス、1=パッド","integer",Field::InputCode,0,1) };
     case N::ResetBindings: return { P("Action","入力アクション名（空ならすべて）","string",Field::String) };
+    case N::SpawnExplosion: return { P("Scale","大きさ（1で標準、未接続時）","float",Field::Float,0.1,5) };
     case N::SetUIInteractable: return { P("Interactable","押せるようにする","bool",Field::Boolean) };
     case N::SetUIImage: return { P("Image","画像のGUID（空で画像を外す）","string",Field::String) };
     case N::SetUIColor: return { P("Color","色のRGB","vector3",Field::Vector),P("Alpha","透明度","float",Field::Float,0,1) };
@@ -578,6 +579,8 @@ std::string VisualScriptAuthoring::GetPinName(N type, D direction, int index) {
         if(std::string(ControlNodes::Name(type)).starts_with("Event"))return "Next";
     }
     if(type==N::ExplainCondition)return direction==D::Input?(index==0?"Execution":"Condition"):(index==0?"True":"False");
+    if(type==N::SpawnExplosion){static const char* names[]={"Execution","Position","Scale"};return direction==D::Output?(index==0?"Next":"Explosion"):names[index];}
+    if(type==N::FireExplosiveBullet){static const char* names[]={"Execution","Origin","Direction"};return direction==D::Output?(index==0?"Next":"Bullet"):names[index];}
     if(type==N::EventTyped)return "Execution";
     if(type==N::RunBehavior)return direction==D::Input?(index==0?"Execution":"Condition"):(index==0?"Next":index==1?"Completed":"Cancelled");
     if(type==N::EventBehaviorBegin||type==N::EventBehaviorUpdate||type==N::EventBehaviorEnd||type==N::EventBehaviorCancel)return "Execution";

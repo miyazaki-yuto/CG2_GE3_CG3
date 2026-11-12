@@ -1,0 +1,950 @@
+{
+  "comments": [],
+  "graphId": "60dfcee3-4266-4189-bdb8-ded5219996de",
+  "name": "ExplosionSmoke",
+  "nodes": [
+    {
+      "id": 1,
+      "inputs": {
+        "Alpha": {
+          "node": 16,
+          "pin": "Value"
+        },
+        "Color": {
+          "node": 19,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "",
+      "name": "表面",
+      "propertyId": "155dcbd2-3f0c-4362-8063-afa86f19c3cf",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Output",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 1184,
+      "y": 48
+    },
+    {
+      "id": 2,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Color2",
+      "name": "Tint 色",
+      "propertyId": "c70f4ba3-8f1c-4163-b916-ff33f69f86ed",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.40000000596046448,
+          0.34000000357627869,
+          0.30000001192092896,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "RGBAカラー。マテリアルごとに上書きできます。",
+        "displayName": "Tint 色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.40000000596046448,
+        0.34000000357627869,
+        0.30000001192092896,
+        1
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "id": 3,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float3",
+      "name": "Heat 熱さ",
+      "propertyId": "04fa989b-7600-49fa-b2a8-d49116a2666e",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Heat 熱さ",
+        "exposed": true,
+        "maximum": 3,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 240
+    },
+    {
+      "id": 4,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float4",
+      "name": "Seed 模様のずれ",
+      "propertyId": "d700df9f-c7a0-4392-9a67-45dc9071f03e",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "動き",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Seed 模様のずれ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 432
+    },
+    {
+      "id": 5,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "ObjectPosition5",
+      "name": "ローカル位置",
+      "propertyId": "3c5422be-6ad0-4eae-953d-d9da33472f97",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "ObjectPosition",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 624
+    },
+    {
+      "id": 6,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float6",
+      "name": "Opacity 濃さ",
+      "propertyId": "6310238f-8a17-481f-9e73-18c2a2e6b7e4",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Opacity 濃さ",
+        "exposed": true,
+        "maximum": 3,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 816
+    },
+    {
+      "id": 7,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float7",
+      "name": "Displace 盛り上がり",
+      "propertyId": "4474a66c-7e93-4bb2-b047-3b3557c588c5",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.69999998807907104,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Displace 盛り上がり",
+        "exposed": true,
+        "maximum": 2.0999999046325684,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0.69999998807907104,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1008
+    },
+    {
+      "id": 8,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Float8",
+      "name": "Age 経過秒",
+      "propertyId": "77916bc1-80f7-4769-b00a-8f952dccf5e1",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Age 経過秒",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      },
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "x": 32,
+      "y": 1200
+    },
+    {
+      "id": 9,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "Normal9",
+      "name": "表面の法線",
+      "propertyId": "3677b964-70e6-4080-b4ae-7ee39618cdfa",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Normal",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1392
+    },
+    {
+      "id": 10,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "WorldPosition10",
+      "name": "ワールド位置",
+      "propertyId": "f6fe71f0-9671-49b3-8f5a-5d39d6dfa5cc",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "WorldPosition",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1584
+    },
+    {
+      "id": 11,
+      "inputs": {},
+      "legacy": false,
+      "legacyName": "CameraPosition11",
+      "name": "カメラ位置",
+      "propertyId": "ddeb27ee-7c65-4cce-9249-c74c4e813c6f",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CameraPosition",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 32,
+      "y": 1776
+    },
+    {
+      "function": {
+        "code": "return ExplosionBillow(P, Seed, Age);",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ローカル位置",
+            "name": "P",
+            "space": 1,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "模様のずれ",
+            "name": "Seed",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "経過秒",
+            "name": "Age",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 0,
+        "subgraph": ""
+      },
+      "id": 12,
+      "inputs": {
+        "Age": {
+          "node": 8,
+          "pin": "Value"
+        },
+        "P": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Seed": {
+          "node": 4,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL12",
+      "name": "もこもこノイズ",
+      "propertyId": "1a22a3f7-6c04-48b3-ae61-c61c13e2cb27",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 48
+    },
+    {
+      "function": {
+        "code": "float detail = ExplosionNoise3(P * 6.0 + Seed * 3.1 + Age * 0.8);\u000areturn normalize(P) * (Billow * 0.85 + detail * 0.15 - 0.35) * Displace;",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ローカル位置",
+            "name": "P",
+            "space": 1,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "もこもこ",
+            "name": "Billow",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "模様のずれ",
+            "name": "Seed",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "経過秒",
+            "name": "Age",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "盛り上がり",
+            "name": "Displace",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 1,
+        "resultType": 2,
+        "subgraph": ""
+      },
+      "id": 13,
+      "inputs": {
+        "Age": {
+          "node": 8,
+          "pin": "Value"
+        },
+        "Billow": {
+          "node": 12,
+          "pin": "Value"
+        },
+        "Displace": {
+          "node": 7,
+          "pin": "Value"
+        },
+        "P": {
+          "node": 5,
+          "pin": "Value"
+        },
+        "Seed": {
+          "node": 4,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL13",
+      "name": "表面を押し出す",
+      "propertyId": "29e331a5-9bb9-41c3-be32-b191097a4f93",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 48
+    },
+    {
+      "id": 14,
+      "inputs": {
+        "Offset": {
+          "node": 13,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "VertexOutput14",
+      "name": "頂点を盛り上げる",
+      "propertyId": "6bf6f1ee-58b1-449c-aa70-369bc6be49ff",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "VertexOutput",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 48
+    },
+    {
+      "function": {
+        "code": "return ExplosionRim(N, WorldPosition, Camera);",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "法線",
+            "name": "N",
+            "space": 2,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ワールド位置",
+            "name": "WorldPosition",
+            "space": 2,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "カメラ位置",
+            "name": "Camera",
+            "space": 2,
+            "type": 2
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 0,
+        "subgraph": ""
+      },
+      "id": 15,
+      "inputs": {
+        "Camera": {
+          "node": 11,
+          "pin": "Value"
+        },
+        "N": {
+          "node": 9,
+          "pin": "Value"
+        },
+        "WorldPosition": {
+          "node": 10,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL15",
+      "name": "縁の明るさ",
+      "propertyId": "50c59480-0ea1-4f92-958e-25fe62f3abeb",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 320,
+      "y": 248
+    },
+    {
+      "function": {
+        "code": "return saturate(Opacity * smoothstep(0.02, 0.4, Rim) * saturate(0.45 + Billow) *\u000a                ExplosionNearFade(WorldPosition, Camera));",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "濃さ",
+            "name": "Opacity",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "縁の明るさ",
+            "name": "Rim",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "もこもこ",
+            "name": "Billow",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "ワールド位置",
+            "name": "WorldPosition",
+            "space": 2,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "カメラ位置",
+            "name": "Camera",
+            "space": 2,
+            "type": 2
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 0,
+        "subgraph": ""
+      },
+      "id": 16,
+      "inputs": {
+        "Billow": {
+          "node": 12,
+          "pin": "Value"
+        },
+        "Camera": {
+          "node": 11,
+          "pin": "Value"
+        },
+        "Opacity": {
+          "node": 6,
+          "pin": "Value"
+        },
+        "Rim": {
+          "node": 15,
+          "pin": "Value"
+        },
+        "WorldPosition": {
+          "node": 10,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL16",
+      "name": "縁を柔らかく消す（煙）",
+      "propertyId": "6806f5a2-7e69-4e9a-b7e8-3f812f308b15",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 304
+    },
+    {
+      "function": {
+        "code": "float sky = saturate(normalize(N).y * 0.5 + 0.5);\u000areturn float4(Tint.rgb * lerp(0.22, 1.0, sky) * (0.55 + 0.5 * Billow), 1.0);",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "法線",
+            "name": "N",
+            "space": 2,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "色",
+            "name": "Tint",
+            "space": 0,
+            "type": 3
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "もこもこ",
+            "name": "Billow",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 17,
+      "inputs": {
+        "Billow": {
+          "node": 12,
+          "pin": "Value"
+        },
+        "N": {
+          "node": 9,
+          "pin": "Value"
+        },
+        "Tint": {
+          "node": 2,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL17",
+      "name": "雲の明るさ",
+      "propertyId": "67b65f6e-580d-4df0-8f4b-8b3fa7c7526c",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 560
+    },
+    {
+      "function": {
+        "code": "float sky = saturate(normalize(N).y * 0.5 + 0.5);\u000afloat inner = Heat * saturate(1.15 - Billow) * saturate(1.2 - sky);\u000areturn float4(ExplosionFireColor(0.2 + 0.5 * Heat) * inner * (0.4 + 2.0 * Heat), 0.0);",
+        "include": "Resources/Shaders/Includes/Explosion.hlsli",
+        "inputs": [
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "法線",
+            "name": "N",
+            "space": 2,
+            "type": 2
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "熱さ",
+            "name": "Heat",
+            "space": 0,
+            "type": 0
+          },
+          {
+            "default": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "label": "もこもこ",
+            "name": "Billow",
+            "space": 0,
+            "type": 0
+          }
+        ],
+        "outputs": [],
+        "resultSpace": 0,
+        "resultType": 3,
+        "subgraph": ""
+      },
+      "id": 18,
+      "inputs": {
+        "Billow": {
+          "node": 12,
+          "pin": "Value"
+        },
+        "Heat": {
+          "node": 3,
+          "pin": "Value"
+        },
+        "N": {
+          "node": 9,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "CustomHLSL18",
+      "name": "内側で燃える光",
+      "propertyId": "5d4d5e9c-e30a-4706-b330-bd2c59b2c4e0",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "CustomHLSL",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 608,
+      "y": 760
+    },
+    {
+      "id": 19,
+      "inputs": {
+        "A": {
+          "node": 17,
+          "pin": "Value"
+        },
+        "B": {
+          "node": 18,
+          "pin": "Value"
+        }
+      },
+      "legacy": false,
+      "legacyName": "Add19",
+      "name": "光を足す",
+      "propertyId": "ce7deb02-1338-41e8-b2c4-1ca9204090a4",
+      "srgb": true,
+      "textureGuid": "",
+      "type": "Add",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "x": 896,
+      "y": 240
+    }
+  ],
+  "settings": {
+    "blend": 2,
+    "cutoff": 0.5,
+    "depthWrite": false,
+    "domain": 0,
+    "postScope": 0,
+    "twoSided": false
+  },
+  "version": 6
+}

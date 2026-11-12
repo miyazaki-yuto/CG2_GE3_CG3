@@ -2,6 +2,7 @@
 
 #include "SampleScene.h"
 
+class Graphics;
 class InputManager;
 class Scene;
 class SceneManager;
@@ -16,6 +17,8 @@ struct SceneContext {
     float deltaTime = 0.0f;
     // デバッグのコマ送り中は1/60秒に固定される。ゲームの動きにはこちらを使う。
     float simulationDelta = 0.0f;
+    // 描画用カメラやパーティクルなど、Graphicsが持つ道具を使うときに参照する。
+    Graphics* graphics = nullptr;
 };
 
 // StatePatternの「状態」の基底クラス。タイトル・ゲーム本編などをこのクラスの派生として作る。

@@ -107,6 +107,7 @@ void PrefabManager::Initialize(AssetManager *assetManager, Graphics *graphics,
                                InputManager *inputManager, int defaultTextureHandle,
                                std::string defaultTextureGuid) {
     assetManager_ = assetManager;
+    graphics_ = graphics;
     sceneSerializer_->Initialize(assetManager, graphics, inputManager, defaultTextureHandle,
                                  std::move(defaultTextureGuid));
     prefabWriteTimes_.clear();

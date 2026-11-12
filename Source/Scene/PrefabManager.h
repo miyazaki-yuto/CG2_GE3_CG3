@@ -30,6 +30,8 @@ class PrefabManager {
 
     void Initialize(AssetManager *assetManager, Graphics *graphics, InputManager *inputManager,
                     int defaultTextureHandle = -1, std::string defaultTextureGuid = {});
+    // 実行中に描画用の部品（モデル・パーティクル）を作る処理が使う。未初期化ならnullptr。
+    Graphics *GetGraphics() const { return graphics_; }
 
     // rootとその全子孫だけを.prefabへ保存し、Prefab GUIDを返す。
     std::string SavePrefab(GameObject &root, const std::string &filePath,
@@ -112,6 +114,7 @@ class PrefabManager {
                             std::filesystem::file_time_type &writeTime);
 
     AssetManager *assetManager_ = nullptr;
+    Graphics *graphics_ = nullptr;
     std::unique_ptr<SceneSerializer> sceneSerializer_;
     std::unordered_map<std::string, std::filesystem::file_time_type> prefabWriteTimes_;
     std::chrono::steady_clock::time_point lastUpdateCheck_{};

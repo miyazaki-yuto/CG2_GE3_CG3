@@ -71,6 +71,8 @@ const std::vector<Example>& NodeExamples::All() {
         list.push_back(Before(N::DestroyGameObject, "例: 衝突したとき → オブジェクト削除。拾ったアイテムを消します", N::EventCollisionEnter));
         list.push_back(Before(N::AddImpulse, "例: 衝突したとき → 瞬間的な力を加える。値を(0, 6, 0)にすると跳ね上がります", N::EventCollisionEnter));
         list.push_back(Before(N::PlayParticles, "例: 衝突したとき → パーティクルを再生。火花や煙を出します", N::EventCollisionEnter));
+        list.push_back(Before(N::SpawnExplosion, "例: 衝突したとき → 爆発を起こす。自分の位置で巨大な爆発とキノコ雲が起きます", N::EventCollisionEnter));
+        list.push_back(Before(N::FireExplosiveBullet, "例: ボタンクリック → 爆発する弾を撃つ。自分の前方へ撃ち、当たった所で爆発します", N::EventButtonClick, "Click"));
         list.push_back(Before(N::SetRendererColor, "例: 衝突したとき → 色を変更。当たったことが目で分かります", N::EventCollisionEnter));
         list.push_back(Before(N::SendCustomEvent, "例: 衝突したとき → カスタムイベント送信。受け取る側は「カスタムイベント受信」で処理します", N::EventCollisionEnter));
         list.push_back(Before(N::SaveGame, "例: ボタンクリック → ゲームをセーブ。セーブ画面のボタンに使います", N::EventButtonClick, "Click"));

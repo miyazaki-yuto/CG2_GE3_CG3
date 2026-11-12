@@ -301,6 +301,21 @@
     <ClCompile Include="Source\App\GameScene.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Source\App\ExplosionSystem.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\App\ExplosionActions.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\App\ExplosionComponent.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\App\BulletComponent.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\App\ExplosionShockwaveFeature.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Graphics\ParticleDrawer.cpp">
@@ -524,6 +539,18 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Source\App\GameScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\App\ExplosionSystem.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\App\ExplosionActions.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\App\ExplosionComponent.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\App\BulletComponent.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
   </ItemGroup>
@@ -800,6 +827,8 @@
     <ClCompile Include="Source\Graphics\CodeMaterialExamples.cpp" />
     <ClInclude Include="Source\Graphics\MaterialShader.h" />
     <None Include="Shaders\Code\Pulse.PS.hlsl" />
+    <None Include="Shaders\Features\ExplosionShockwave.CS.hlsl" />
+    <None Include="Resources\Shaders\Includes\Explosion.hlsli" />
     <None Include="Shaders\Code\Wind.VS.hlsl" />
     <None Include="Shaders\Code\Wind.PS.hlsl" />
     <None Include="Shaders\Code\WindCommon.hlsli" />

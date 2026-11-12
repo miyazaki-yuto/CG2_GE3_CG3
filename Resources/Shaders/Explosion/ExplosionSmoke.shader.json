@@ -1,0 +1,224 @@
+{
+  "alphaClip": false,
+  "blend": "Alpha",
+  "computeShader": "ExplosionSmoke.generated.CS.hlsl",
+  "cull": "Back",
+  "depthTest": true,
+  "depthWrite": false,
+  "featureId": "60dfcee3-4266-4189-bdb8-ded5219996de",
+  "graph": true,
+  "name": "ExplosionSmoke",
+  "parameters": [
+    {
+      "aliases": [
+        "Color2"
+      ],
+      "default": [
+        0.40000000596046448,
+        0.34000000357627869,
+        0.30000001192092896,
+        1
+      ],
+      "displayName": "Tint 色",
+      "id": "c70f4ba3-8f1c-4163-b916-ff33f69f86ed",
+      "name": "Tint",
+      "offset": 0,
+      "type": "color",
+      "ui": {
+        "category": "色",
+        "conditionId": "",
+        "control": 0,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.40000000596046448,
+          0.34000000357627869,
+          0.30000001192092896,
+          1
+        ],
+        "defaultsCaptured": true,
+        "description": "RGBAカラー。マテリアルごとに上書きできます。",
+        "displayName": "Tint 色",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": false,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float3"
+      ],
+      "default": 1,
+      "displayName": "Heat 熱さ",
+      "id": "04fa989b-7600-49fa-b2a8-d49116a2666e",
+      "name": "Heat",
+      "offset": 16,
+      "type": "float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Heat 熱さ",
+        "exposed": true,
+        "maximum": 3,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float4"
+      ],
+      "default": 0,
+      "displayName": "Seed 模様のずれ",
+      "id": "d700df9f-c7a0-4392-9a67-45dc9071f03e",
+      "name": "Seed",
+      "offset": 32,
+      "type": "float",
+      "ui": {
+        "category": "動き",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Seed 模様のずれ",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float6"
+      ],
+      "default": 1,
+      "displayName": "Opacity 濃さ",
+      "id": "6310238f-8a17-481f-9e73-18c2a2e6b7e4",
+      "name": "Opacity",
+      "offset": 48,
+      "type": "float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Opacity 濃さ",
+        "exposed": true,
+        "maximum": 3,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float7"
+      ],
+      "default": 0.69999998807907104,
+      "displayName": "Displace 盛り上がり",
+      "id": "4474a66c-7e93-4bb2-b047-3b3557c588c5",
+      "name": "Displace",
+      "offset": 64,
+      "type": "float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0.69999998807907104,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Displace 盛り上がり",
+        "exposed": true,
+        "maximum": 2.0999999046325684,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    },
+    {
+      "aliases": [
+        "Float8"
+      ],
+      "default": 0,
+      "displayName": "Age 経過秒",
+      "id": "77916bc1-80f7-4769-b00a-8f952dccf5e1",
+      "name": "Age",
+      "offset": 80,
+      "type": "float",
+      "ui": {
+        "category": "質感・模様",
+        "conditionId": "",
+        "control": 2,
+        "defaultSrgb": true,
+        "defaultTexture": "",
+        "defaultValue": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultsCaptured": true,
+        "description": "数値をRGBA全成分に複製します。",
+        "displayName": "Age 経過秒",
+        "exposed": true,
+        "maximum": 1,
+        "minimum": 0,
+        "range": true,
+        "showWhen": true,
+        "step": 0.0099999997764825821
+      }
+    }
+  ],
+  "pixelShader": "ExplosionSmoke.generated.PS.hlsl",
+  "renderOrder": 100,
+  "sceneRead": false,
+  "scope": 0,
+  "shadowPixelShader": "ExplosionSmoke.generated.Shadow.PS.hlsl",
+  "textures": [],
+  "vertexDeformed": true,
+  "vertexShader": "ExplosionSmoke.generated.VS.hlsl"
+}

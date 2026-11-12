@@ -287,6 +287,9 @@ enum class VisualScriptNodeType {
     IsRebinding,
     ShowBinding,
     ResetBindings,
+    // 爆発エフェクト（Source/App/ExplosionActions.h）。
+    SpawnExplosion,
+    FireExplosiveBullet,
 
 };
 
