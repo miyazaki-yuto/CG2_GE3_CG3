@@ -1,10 +1,10 @@
 #include "EditorCommands.h"
 
 #include "VisualScriptJson.h"
-#include "externals/imgui/imgui.h"
+// ショートカットはエディター（ImGui）専用。Release（USE_IMGUIなし）ではImGuiを一切使わない。
 #ifdef USE_IMGUI
+#include "externals/imgui/imgui.h"
 #include "externals/imgui/imgui_internal.h"
-#endif
 
 #include <algorithm>
 #include <cctype>
@@ -505,3 +505,4 @@ Service& Get() {
 #endif
 
 } // namespace EditorCommands
+#endif // USE_IMGUI
