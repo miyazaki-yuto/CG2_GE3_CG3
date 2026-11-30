@@ -191,7 +191,9 @@
     <ClInclude Include="Source\Core\DisplaySettings.h" />
     <ClInclude Include="Source\Core\GamePackage.h" />
     <ClCompile Include="Source\Editor\EditorDockSpace.cpp" />
-    <ClCompile Include="Source\Editor\EditorCommands.cpp" />
+    <ClCompile Include="Source\Editor\EditorCommands.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="Source\Editor\EditorCommandPalette.cpp" />
     <ClInclude Include="Source\Editor\EditorCommands.h" />
     <ClCompile Include="Source\Editor\EditorHierarchy.cpp" />

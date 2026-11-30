@@ -185,6 +185,11 @@ bool TextureManager::AllocateImGuiDescriptor(
         gpu.ptr += offset;
         return true;
     }
+    Diagnostics::Report(
+        Diagnostics::Severity::Error,
+        Diagnostics::Source::Texture,
+        "ImGui descriptor pool is full (" +
+            std::to_string(kImGuiDescriptorCount) + " slots in use).");
     return false;
 }
 
