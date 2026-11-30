@@ -16,7 +16,9 @@
 #include "TransformComponent.h"
 #include "VisualScriptComponent.h"
 #include "VisualScriptRuntime.h"
+#ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
+#endif
 #include <algorithm>
 #include <atomic>
 namespace {

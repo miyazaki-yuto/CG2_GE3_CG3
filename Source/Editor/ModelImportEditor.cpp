@@ -8,7 +8,9 @@
 #include "Scene.h"
 #include "TextureManager.h"
 #include "VisualScriptParameters.h"
+#ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
+#endif
 #include <algorithm>
 #include <array>
 #include <cstring>
